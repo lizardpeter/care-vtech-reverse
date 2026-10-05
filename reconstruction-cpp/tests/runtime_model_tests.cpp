@@ -8,6 +8,8 @@
 #include <care/audio/SunplusVoiceObject.hpp>
 #include <care/audio/SunMidi.hpp>
 #include <care/audio/SunMidiCorpus.hpp>
+#include <care/audio/RetailSequenceLayout.hpp>
+#include <care/audio/VoiceSfxBank.hpp>
 
 #include <care/runtime/ActivityRules.hpp>
 #include <care/runtime/ActivitySelection.hpp>
@@ -23,6 +25,12 @@
 using namespace care::runtime;
 using namespace care::activities;
 using namespace care::audio;
+
+static_assert(RetailSequenceRanges.front().high_start == 0x06F230);
+static_assert(RetailSequenceRanges.back().high_end == 0x07C698);
+static_assert(retail_sequence_ranges_contiguous());
+static_assert(retail_sequence_total_bytes() == 0xD468);
+static_assert(RetailSequenceRanges[7].size_bytes() == 8190);
 
 static_assert(SunMidiRetailNoteCount == 7'979);
 static_assert(SunMidiRetailDurationCount == 3'053);
@@ -338,6 +346,59 @@ int main() {
 
     voice_object[0x1C] = 20; // break mirrored size invariant
     assert(!parse_sunplus_voice_header(voice_object).has_value());
+
+    // Synthetic whole voice bank: 298 exact 42-byte SunplusTech.02 objects.
+    constexpr std::size_t synthetic_sequence_prefix_bytes = 54;
+    constexpr std::size_t synthetic_voice_object_bytes = 42;
+    std::array<
+        std::uint8_t,
+        synthetic_sequence_prefix_bytes + VoiceSfxCount * synthetic_voice_object_bytes
+    > synthetic_audio_high{};
+
+    std::array<std::uint8_t, SequenceVoicePointerCount * 4U> full_pointer_bytes{};
+    const auto write_pointer = [&full_pointer_bytes](std::size_t index, std::uint32_t value) {
+        full_pointer_bytes[index * 4U + 0U] = static_cast<std::uint8_t>(value);
+        full_pointer_bytes[index * 4U + 1U] = static_cast<std::uint8_t>(value >> 8U);
+        full_pointer_bytes[index * 4U + 2U] = static_cast<std::uint8_t>(value >> 16U);
+        full_pointer_bytes[index * 4U + 3U] = static_cast<std::uint8_t>(value >> 24U);
+    };
+    for (std::size_t i = 0; i <= SequenceCount; ++i) {
+        write_pointer(i, HighLogicalWordBase + static_cast<std::uint32_t>(i));
+    }
+    for (std::size_t voice = 0; voice < VoiceSfxCount; ++voice) {
+        const auto table_index = static_cast<std::size_t>(SequenceCount) + voice;
+        const auto word_offset = static_cast<std::uint32_t>(
+            synthetic_sequence_prefix_bytes / 2U
+            + voice * (synthetic_voice_object_bytes / 2U)
+        );
+        write_pointer(table_index, HighLogicalWordBase + word_offset);
+
+        const auto object_offset =
+            synthetic_sequence_prefix_bytes + voice * synthetic_voice_object_bytes;
+        for (std::size_t i = 0; i < SunplusVoiceSignature.size(); ++i) {
+            synthetic_audio_high[object_offset + i] = SunplusVoiceSignature[i];
+        }
+        const auto put_object_u32 =
+            [&synthetic_audio_high, object_offset](std::size_t field, std::uint32_t value) {
+                const auto offset = object_offset + field;
+                synthetic_audio_high[offset + 0U] = static_cast<std::uint8_t>(value);
+                synthetic_audio_high[offset + 1U] = static_cast<std::uint8_t>(value >> 8U);
+                synthetic_audio_high[offset + 2U] = static_cast<std::uint8_t>(value >> 16U);
+                synthetic_audio_high[offset + 3U] = static_cast<std::uint8_t>(value >> 24U);
+            };
+        put_object_u32(0x10, VoiceSampleRateHz);
+        put_object_u32(0x14, 2);
+        put_object_u32(0x18, 21);
+        put_object_u32(0x1C, 21);
+    }
+    const auto full_pointer_table =
+        parse_sequence_voice_pointer_table(full_pointer_bytes, 0);
+    assert(full_pointer_table.has_value());
+    assert(validate_retail_voice_sfx_bank(synthetic_audio_high, *full_pointer_table));
+    const auto last_voice =
+        locate_voice_sfx_object(synthetic_audio_high, *full_pointer_table, 297);
+    assert(last_voice.has_value());
+    assert(last_voice->high_end == synthetic_audio_high.size());
 
     std::array<std::uint8_t, SequenceVoicePointerCount * 4U> pointer_bytes{};
     for (std::size_t i = 0; i < SequenceVoicePointerCount; ++i) {
