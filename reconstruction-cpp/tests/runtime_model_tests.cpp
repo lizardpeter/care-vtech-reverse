@@ -74,6 +74,17 @@ static_assert(learning_adventure_entry(PersistentState{}) == ModeId::AdventureDi
 static_assert(learning_adventure_entry(PersistentState{0x0100}) == ModeId::NewGameContinue);
 static_assert(new_game_continue_target(false) == ModeId::AdventureDifficulty);
 static_assert(new_game_continue_target(true) == ModeId::LearningAdventureSelector);
+static_assert(main_menu_target(MainMenuChoice::LearningAdventure, PersistentState{})
+    == ModeId::AdventureDifficulty);
+static_assert(main_menu_target(MainMenuChoice::LearningAdventure, PersistentState{0x0100})
+    == ModeId::NewGameContinue);
+static_assert(main_menu_target(MainMenuChoice::LearningZone, PersistentState{})
+    == ModeId::LearningZoneDifficulty);
+static_assert(main_menu_target(MainMenuChoice::Options, PersistentState{})
+    == ModeId::MusicOptions);
+static_assert(hidden_audio_test_entry(ModeId::MainMenu, 2) == ModeId::HiddenAudioTest);
+static_assert(!hidden_audio_test_entry(ModeId::MainMenu, 1).has_value());
+static_assert(!hidden_audio_test_entry(ModeId::MusicOptions, 2).has_value());
 static_assert(learning_zone_after_difficulty(false) == ModeId::LearningZoneSelector);
 static_assert(learning_zone_after_difficulty(true) == ModeId::LearningZonePlayerCount);
 
