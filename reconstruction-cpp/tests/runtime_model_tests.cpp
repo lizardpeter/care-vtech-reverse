@@ -5,6 +5,7 @@
 #include <care/runtime/ActivityRules.hpp>
 #include <care/runtime/EventId.hpp>
 #include <care/runtime/ModeId.hpp>
+#include <care/runtime/ModeLifecycle.hpp>
 #include <care/runtime/ModeTransition.hpp>
 #include <care/runtime/PersistentState.hpp>
 
@@ -18,6 +19,11 @@ static_assert(to_underlying(EventId::ModeResourcesLoaded) == 0x0100);
 static_assert(to_underlying(EventId::PreUnloadRelease) == 0x0101);
 static_assert(to_underlying(EventId::ModeObjectsUnloaded) == 0x0102);
 static_assert(to_underlying(EventId::ModeEnter) == 0x201A);
+static_assert(ModeTransitionLifecycleEvents[0] == EventId::RequestModeTransition);
+static_assert(ModeTransitionLifecycleEvents[1] == EventId::PreUnloadRelease);
+static_assert(ModeTransitionLifecycleEvents[2] == EventId::ModeObjectsUnloaded);
+static_assert(ModeTransitionLifecycleEvents[3] == EventId::ModeResourcesLoaded);
+static_assert(ModeTransitionLifecycleEvents[4] == EventId::ModeEnter);
 static_assert(to_underlying(ModeId::MainMenu) == 0x1D);
 static_assert(to_underlying(ModeId::HiddenAudioTest) == 0x25);
 
