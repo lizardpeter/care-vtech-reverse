@@ -179,14 +179,28 @@ def nearby_descriptor(words: list[int], pcs: set[int], call_pc: int, descriptor_
                 hits.append((q, imm))
     return max(hits)[1] if hits else None
 
-def nearby_event(words: list[int], pcs: set[int], call_pc: int, back: int = 20) -> int | None:
+def nearby_event_evidence(
+    words: list[int], pcs: set[int], call_pc: int, back: int = 20
+) -> dict | None:
     hits = []
     for q in pcs:
         if call_pc - back <= q < call_pc:
             imm = immediate16_load(words, q)
             if imm is not None and 0x2000 <= imm <= 0x21FF:
                 hits.append((q, imm))
-    return max(hits)[1] if hits else None
+    if not hits:
+        return None
+    load_word, event_id = max(hits)
+    return {
+        "event_id": event_id,
+        "load_word": load_word,
+        "dispatch_word": call_pc,
+    }
+
+
+def nearby_event(words: list[int], pcs: set[int], call_pc: int, back: int = 20) -> int | None:
+    evidence = nearby_event_evidence(words, pcs, call_pc, back)
+    return evidence["event_id"] if evidence is not None else None
 
 def method_report(words: list[int], start: int, method_starts: set[int], descriptor_ids: set[int]) -> dict:
     pcs = walk_method(words, start, method_starts)
@@ -194,6 +208,7 @@ def method_report(words: list[int], start: int, method_starts: set[int], descrip
     globals_ = Counter()
     creates = []
     events = []
+    event_sends = []
     for pc in sorted(pcs):
         ins = decode_control(words, pc)
         if ins.kind == "call" and ins.target is not None:
@@ -201,9 +216,10 @@ def method_report(words: list[int], start: int, method_starts: set[int], descrip
             if ins.target == OBJECT_CREATE:
                 creates.append(nearby_descriptor(words, pcs, pc, descriptor_ids))
             if ins.target == EVENT_DISPATCH:
-                ev = nearby_event(words, pcs, pc)
-                if ev is not None:
-                    events.append(ev)
+                evidence = nearby_event_evidence(words, pcs, pc)
+                if evidence is not None:
+                    events.append(evidence["event_id"])
+                    event_sends.append(evidence)
         mem = direct_mem(words, pc)
         if mem is not None and mem["address"] < 0x2800:
             globals_[(mem["access"], mem["address"])] += 1
@@ -221,6 +237,7 @@ def method_report(words: list[int], start: int, method_starts: set[int], descrip
         ],
         "created_descriptors": creates,
         "sent_events": sorted(set(events)),
+        "event_sends": event_sends,
     }
 
 def class_report(words: list[int], d: dict, method_starts: set[int], descriptor_ids: set[int]) -> dict:
