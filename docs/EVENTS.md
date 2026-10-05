@@ -49,8 +49,20 @@ The common resource shutdown path at `0xC926`:
 owned child handles through `0x21338`.  It is therefore a proven
 **pre-unload / release-owned-objects** lifecycle event.
 
-`0x0102` is intentionally left as a root post-unload callback for now; only
-the bootstrap-created root descriptor `BB62` handles it.
+### `0x0102` — current mode objects unloaded
+
+The same shutdown routine makes the ordering exact:
+
+```text
+broadcast 0x0101
+call 0x212BB          // bulk runtime object teardown
+broadcast 0x0102
+```
+
+Only root descriptor `BB62` handles `0x0102`, at `0x24DC9`. That
+handler advances/reset the root's pending transition state after the old
+mode's object set has been destroyed. The event is therefore named
+**mode_objects_unloaded**.
 
 ### `0x2003` — request runtime-mode transition
 
@@ -100,6 +112,29 @@ The shared front-end controller teardown also broadcasts `0x2015` before
 destroying the current controller handle.
 
 They are therefore named **activate** and **deactivate**.
+
+## Complete mode-transition lifecycle
+
+The shared runtime transition protocol can now be expressed as:
+
+```text
+0x2003  RequestModeTransition
+   ↓
+0x0101  PreUnloadRelease
+   ↓
+        bulk object teardown (0x212BB)
+   ↓
+0x0102  ModeObjectsUnloaded
+   ↓
+        select/load 39-entry mode record
+        load mode resources
+        construct mode objects
+   ↓
+0x201A  ModeEnter
+```
+
+This is the source-level backbone for reconstructing screen/activity changes in
+C++26. The visual/timing bits carried by `0x2003` remain intentionally raw.
 
 ## Events intentionally still numeric
 
