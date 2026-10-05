@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
-from class_descriptors import scan_descriptors, words_from
+from class_descriptors import immediate16_load, scan_descriptors, words_from
+
+EVENT_DISPATCH_CALL = (0xF041, 0xC278)
 
 KNOWN = {
     0x0001: {
@@ -107,6 +109,36 @@ def require(words: list[int], addr: int, expected: list[int], label: str) -> Non
             f"expected {[hex(x) for x in expected]}, got {[hex(x) for x in actual]}"
         )
 
+
+def direct_dispatch_calls(words: list[int]) -> list[int]:
+    """Return direct calls to the shared event dispatcher at 0x1C278."""
+    first, second = EVENT_DISPATCH_CALL
+    return [
+        pc
+        for pc in range(len(words) - 1)
+        if words[pc] == first and words[pc + 1] == second
+    ]
+
+
+def nearest_event_load(
+    words: list[int],
+    call_word: int,
+    candidate_events: set[int],
+    back_words: int = 20,
+) -> tuple[int, int] | None:
+    """Find the closest preceding immediate load of a known receiver event ID.
+
+    The dispatcher ABI is still being reconstructed, so this is deliberately
+    evidence-oriented rather than register-assignment-oriented: only IDs that
+    exist in the recovered receiver vocabulary are accepted.
+    """
+    hits: list[tuple[int, int]] = []
+    for pc in range(max(0, call_word - back_words), call_word):
+        event_id = immediate16_load(words, pc)
+        if event_id in candidate_events:
+            hits.append((pc, event_id))
+    return hits[-1] if hits else None
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("rom", type=Path, help="verified LOW ROM")
@@ -171,13 +203,28 @@ def main() -> None:
     require(words, 0x25018, [0x9309, 0x201A], "mode-enter event")
     require(words, 0x2501B, [0xF041, 0xC278], "mode-enter dispatcher")
 
+    candidate_events = set(counts) | set(KNOWN)
+    senders: dict[int, list[dict]] = defaultdict(list)
+    for call_word in direct_dispatch_calls(words):
+        match = nearest_event_load(words, call_word, candidate_events)
+        if match is None:
+            continue
+        load_word, event_id = match
+        senders[event_id].append({
+            "call_word": call_word,
+            "load_word": load_word,
+        })
+
     known_rows = []
     for event, meta in sorted(KNOWN.items()):
+        event_senders = senders.get(event, [])
         known_rows.append({
             "event_id": event,
             **meta,
             "receiver_classes": counts.get(event, 0),
             "receivers": receivers.get(event, []),
+            "direct_send_sites": len(event_senders),
+            "senders": event_senders,
         })
 
     report = {
@@ -188,12 +235,20 @@ def main() -> None:
                 "event_id": event,
                 "receiver_classes": count,
                 "receivers": receivers[event],
+                "direct_send_sites": len(senders.get(event, [])),
+                "senders": senders.get(event, []),
             }
             for event, count in sorted(
                 counts.items(), key=lambda kv: (-kv[1], kv[0])
             )
             if event not in KNOWN
         ],
+        "sender_scan": {
+            "dispatcher_word": 0x1C278,
+            "direct_dispatch_calls": len(direct_dispatch_calls(words)),
+            "method": "nearest preceding immediate load restricted to recovered receiver event IDs",
+            "back_words": 20,
+        },
         "reserved_or_absent_standard_input_event": {
             "event_id": 0x2106,
             "receiver_classes": counts.get(0x2106, 0),
