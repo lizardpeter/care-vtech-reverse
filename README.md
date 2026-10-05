@@ -39,6 +39,8 @@ The first structural pass is already well beyond simple file carving:
 - **per-activity state analysis** now names core objective variables including Friend `0x0028/0x002A`, Bedtime `0x0057`, Funshine `0x0020`, and Color Champion `0x0033`, and exposes Share Bear's previously hidden dynamic `B500` gameplay objects;
 - the persistent Learning Adventure save field is decoded: `0x21FD` bits `3..7` are the five bear-completion flags, bit `8` enables Continue, mode `0x10` is New Game / Continue, and mode `0x24` is the all-five-complete final feedback screen;
 
+The planned source-level outputs are a **faithful C++26 reconstruction** and a separate **latest-stable-Rust + Vulkan 1.4 modernization**. See [`docs/RECONSTRUCTION_TARGETS.md`](docs/RECONSTRUCTION_TARGETS.md).
+
 This is an active whole-cartridge reverse-engineering project. “Mapped” above means the structure and pointers are established; it does not yet mean every gameplay routine, sequence command, graphic asset, or data table has a final semantic name.
 
 ## Quick start
