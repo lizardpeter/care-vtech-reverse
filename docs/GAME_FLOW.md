@@ -131,6 +131,44 @@ Class `0xB9D8` tests the difficulty bit at `0x17E39` and writes:
 
 It also initializes the Easy state with **4** in the associated color-count field. Those values directly match Color Champion: **6/10 rounds**, with Easy using **4 colors**.
 
+## Common completion / rating loop
+
+Multiple independent activity completion paths converge on helper **`0x295B9`**.
+The caller reduces its activity-specific performance state to a result category
+`0..3`; `0x295B9` maps those categories to four shared runtime modes:
+
+| result category | feedback mode |
+|---:|---:|
+| 0 | `0x22` |
+| 1 | `0x23` |
+| 2 | `0x21` |
+| 3 | `0x26` |
+
+These four modes all instantiate class `B99C`, use distinct feedback/audio
+IDs, and then flow into mode **`0x1E`**.  They are therefore a shared
+four-tier end-of-activity feedback/rating family, not four separate games.
+
+Mode **`0x1E`** is the common two-choice post-activity menu.  Its
+mode-specific `B4D4` confirm path proves two behaviors:
+
+- one choice returns to the appropriate game selector: mode `0x05` for
+  Learning Adventure or mode `0x1B` for Learning Zone, selected from saved
+  runtime state;
+- the other choice reuses the saved game mode in global `0x21FA`, providing
+  the replay/continue-current-activity path.
+
+This establishes the reusable flow:
+
+```text
+activity -> performance category -> 0x21/0x22/0x23/0x26
+         -> post-game menu 0x1E
+         -> replay current activity OR return to the appropriate selector
+```
+
+The four callers currently identified at `0x13F50`, `0x184E0`,
+`0x1942B`, and `0x22884` compute the shared category from
+activity-specific counters before calling `0x295B9`.
+
 ## Why the earlier nine-mode interpretation was wrong
 
 Nine modes happen to instantiate `B4D4`, but `B4D4` is the reusable menu class. The actual game activities are reached through several different mode families and object-controller classes.
