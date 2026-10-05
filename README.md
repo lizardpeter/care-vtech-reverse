@@ -17,7 +17,7 @@ The first structural pass is already well beyond simple file carving:
 
 - physical two-chip cartridge layout reconstructed into the 8 MiB logical cartridge window;
 - V.Smile / SunPlus SPG24x / 16-bit µ'nSP execution model established;
-- reset and interrupt-vector table recovered, with reset entry at µ'nSP word `0x00AFEC` (LOW byte `0x015FD8`);
+- cartridge-resident FIQ/reset/IRQ vector table recovered; its RESET target is word `0x00AFEC`, while the stronger cartridge initialization candidate remains word `0x008009` after the header at LOW `0x10000`;
 - high-confidence executable ranges mapped in LOW;
 - direct far-call graph census: **4,048 calls to 544 distinct targets** in the currently classified code ranges;
 - complete audio object census in HIGH: **35 instrument/sample objects + 298 voice/SFX objects + one ToneMaker object**;
