@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 namespace care::runtime {
 
@@ -36,6 +37,15 @@ inline constexpr std::array<IdRange, 3> HiddenAudioTestRanges{{
 [[nodiscard]] constexpr IdRange
 hidden_audio_test_range(HiddenAudioTestRow row) noexcept {
     return HiddenAudioTestRanges[static_cast<std::size_t>(row)];
+}
+
+[[nodiscard]] constexpr std::optional<std::uint8_t>
+hidden_audio_music_sequence_index(std::uint16_t id) noexcept {
+    const auto range = hidden_audio_test_range(HiddenAudioTestRow::MusicSequences);
+    if (!range.contains(id)) {
+        return std::nullopt;
+    }
+    return static_cast<std::uint8_t>(id - range.first);
 }
 
 struct HiddenAudioTestState final {
