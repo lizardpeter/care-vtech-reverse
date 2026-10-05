@@ -1,7 +1,9 @@
+#include <array>
 #include <cassert>
 
 #include <care/activities/ActivityState.hpp>
 #include <care/audio/AudioIds.hpp>
+#include <care/audio/ImaAdpcm.hpp>
 
 #include <care/runtime/ActivityRules.hpp>
 #include <care/runtime/ActivitySelection.hpp>
@@ -272,5 +274,19 @@ int main() {
     PersistentState state{0x00F8};
     assert(state.all_adventure_activities_complete());
     assert(!state.continue_available());
+
+    constexpr std::array<std::uint8_t, 8> ima_payload{
+        0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE,
+    };
+    constexpr std::array<std::int16_t, 16> expected_pcm{
+        0, 1, 4, 8, 15, 27, 47, 88,
+        82, 66, 41, 10, -28, -84, -181, -380,
+    };
+    const auto pcm = decode_voice_ima(ima_payload);
+    assert(pcm.size() == expected_pcm.size());
+    for (std::size_t i = 0; i < expected_pcm.size(); ++i) {
+        assert(pcm[i] == expected_pcm[i]);
+    }
+
     return 0;
 }
