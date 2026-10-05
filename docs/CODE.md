@@ -88,7 +88,7 @@ These xrefs have already turned several anonymous functions into strong semantic
 | `0x24393` | `0x48726` | `sprite_ram_tail_service` | direct writes to `0x2FFC..0x2FFF` |
 | `0x28C63` | `0x518C6` | `palette_ram_reader` | direct reads from `0x2B31..0x2B36` |
 
-The scene/resource interpreter at `0x159B3` is documented separately in [`SCRIPT_VM.md`](SCRIPT_VM.md). Re-run the direct-xref pass with `tools/unsp_hw_xrefs.py`.
+The startup BIOS/VTech-intro resource interpreter at `0x159B3` is documented separately in [`SCRIPT_VM.md`](SCRIPT_VM.md). Call-chain analysis shows it is a system-ROM compatibility path, not yet a Care Bears activity VM. Re-run the direct-xref pass with `tools/unsp_hw_xrefs.py`.
 
 ## Hardware-register landmarks
 
