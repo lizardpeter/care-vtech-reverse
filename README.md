@@ -19,7 +19,7 @@ The first structural pass is already well beyond simple file carving:
 - V.Smile / SunPlus SPG24x / 16-bit µ'nSP execution model established;
 - cartridge-resident FIQ/reset/IRQ vector table recovered; its RESET target is word `0x00AFEC`, while the stronger cartridge initialization candidate remains word `0x008009` after the header at LOW `0x10000`;
 - high-confidence executable ranges mapped in LOW;
-- direct far-call graph census: **4,048 calls to 544 distinct targets** in the currently classified code ranges;
+- direct far-call graph census: **4,088 calls to 561 distinct targets** in the currently classified code ranges;
 - complete audio object census in HIGH: **35 instrument/sample objects + 298 voice/SFX objects + one ToneMaker object**;
 - the game's own audio lookup tables recovered from LOW;
 - **27 SunMidi/SunMidiAr sequences** delimited exactly and now fully structurally parsed with **zero unknown words**;
@@ -39,6 +39,7 @@ The first structural pass is already well beyond simple file carving:
 - **per-activity state analysis** now names core objective variables including Friend `0x0028/0x002A`, Bedtime `0x0057`, Funshine `0x0020`, and Color Champion `0x0033`, and exposes Share Bear's previously hidden dynamic `B500` gameplay objects;
 - the persistent state word `0x21FD` is substantially decoded: bit `0x0001` = difficulty, bit `0x0002` = **two-player flag**, bit `0x0004` = music, bits `0x0008..0x0080` = the five Adventure completion flags, and bit `0x0100` enables Continue;
 - mode `0x25` is now proven to be a **hidden audio/sound test**, entered from the main menu through secret event `0x2108`; its first audition row is exactly 27 IDs (`0x8000..0x801A`), matching the 27 recovered SunMidi/SunMidiAr streams;
+- the **shared runtime event protocol** is now partially named from code: update tick, pre-unload, activate/deactivate, mode-enter, OK, Quit, Help, ABC/Learning Zone, directional input, input release, and the hidden-test gesture;
 
 The planned source-level outputs are a **faithful C++26 reconstruction** and a separate **latest-stable-Rust + Vulkan 1.4 modernization**. See [`docs/RECONSTRUCTION_TARGETS.md`](docs/RECONSTRUCTION_TARGETS.md).
 
@@ -63,6 +64,7 @@ python tools/menu_configs.py "...LOW.bin" -o build/menu_configs.json
 python tools/object_tables.py "...LOW.bin" -o build/object_tables.json\npython tools/mode_resources.py "...LOW.bin" -o build/mode_resources.json
 python tools/class_graph.py "...LOW.bin" -o build/class_graph.json\npython tools/activity_state_map.py "...LOW.bin" -o build/activity_state.json
 python tools/hidden_audio_test.py "...LOW.bin" -o build/hidden_audio_test.json
+python tools/event_vocabulary.py "...LOW.bin" -o build/event_vocabulary.json
 python tools/map_audio_tables.py "...LOW.bin" "...HIGH.bin" > build/audio_tables.json
 python tools/extract_sequences.py "...LOW.bin" "...HIGH.bin" --out build/sequences
 python tools/extract_audio.py "...HIGH.bin" --out build/audio_objects
@@ -83,6 +85,7 @@ For graphics exploration, `tools/render_tiles.py` can render raw SPG2xx 2/4/6/8-
 - [`docs/ACTIVITY_INTERNALS.md`](docs/ACTIVITY_INTERNALS.md) — per-activity controllers, counters, globals, and event-flow reverse
 - [`docs/OBJECT_TABLES.md`](docs/OBJECT_TABLES.md) — serialized object/factory lists\n- [`docs/MODE_RESOURCES.md`](docs/MODE_RESOURCES.md) — exact mode-to-resource-block and per-mode object manifests
 - [`docs/HIDDEN_AUDIO_TEST.md`](docs/HIDDEN_AUDIO_TEST.md) — secret main-menu trigger and recovered three-row sound-test namespaces
+- [`docs/EVENTS.md`](docs/EVENTS.md) — named controller/lifecycle events and unresolved event census
 - [`docs/REFERENCES.md`](docs/REFERENCES.md) — public architecture/emulation references
 
 Generated analysis metadata for this exact dump lives under `analysis/92180-us/`. Large raw ROMs and extracted copyrighted payloads are intentionally ignored.
