@@ -1,0 +1,14 @@
+# User-provided copyrighted cartridge data
+roms/
+*.bin
+*.rom
+
+# Generated analysis
+build/
+out/
+__pycache__/
+*.pyc
+
+# Ghidra local projects
+*.gpr
+*.rep/
