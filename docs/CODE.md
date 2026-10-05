@@ -61,9 +61,9 @@ These names remain numeric until their semantics are proven by callers, hardware
 
 ## Hardware-xref semantic recovery
 
-The CFG now recognizes the ROM's common bounded computed-switch idiom (`add rN, #table ; load pc, [rN]`) and recovers **29 reachable jump tables**. This eliminates the old false fall-through through switch data while restoring the actual case blocks.
+The CFG now recognizes the ROM's common bounded computed-switch idiom (`add rN, #table ; load pc, [rN]`) and recovers **29 reachable jump tables**. It also treats unresolved computed PC loads and pop-to-PC transfers as real control-flow boundaries. The current walk stops at **616 unresolved indirect transfers** instead of incorrectly decoding their following bytes as sequential code.
 
-With direct-call seeds extended through the real late code tail, the recursive CFG now reaches **48,733 instruction starts** from **566 function/call seeds**.
+With direct-call seeds extended through the real late code tail, the recursive CFG now reaches **48,598 instruction starts** from **566 function/call seeds**.
 
 A direct-memory hardware-xref pass over that corrected CFG finds **148 functions** with at least one proven direct SPG2xx hardware/RAM access, totaling **679 direct hardware xrefs**. Indirect hardware accesses and arbitrary dynamic indirect branches are still excluded, so these remain conservative lower bounds.
 
