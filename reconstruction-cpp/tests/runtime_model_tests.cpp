@@ -26,6 +26,7 @@
 #include <care/runtime/ModeLoading.hpp>
 #include <care/runtime/ModeRegistry.hpp>
 #include <care/runtime/ModeResources.hpp>
+#include <care/runtime/ModeRuntimePlan.hpp>
 #include <care/runtime/ObjectRuntime.hpp>
 #include <care/runtime/RootRuntime.hpp>
 #include <care/runtime/MenuConfig.hpp>
@@ -541,6 +542,18 @@ int main() {
     assert(menu_enter_dispatch->handler_target_word == 1520);
     assert(!event_dispatch_plan(catalog, B4D4MenuDescriptorWord, 0x9999).has_value());
 
+    constexpr std::array<std::uint16_t, 3> active_descriptors{
+        B4D4MenuDescriptorWord,
+        LearningAdventureSelectorDescriptorWord,
+        B4D4MenuDescriptorWord,
+    };
+    const auto enter_broadcast = broadcast_event_plans(
+        catalog, active_descriptors, 0x201A
+    );
+    assert(enter_broadcast.size() == 3);
+    assert(enter_broadcast[0].handler_target_word == 1520);
+    assert(enter_broadcast[1].descriptor_word == LearningAdventureSelectorDescriptorWord);
+
     const auto allocated_menu =
         allocate_instance_storage(catalog, B4D4MenuDescriptorWord);
     assert(allocated_menu.has_value());
@@ -552,7 +565,7 @@ int main() {
         const auto p = index * ModeRecordWords;
         put_word(p + 0U, static_cast<std::uint16_t>(index));
         put_word(p + 1U, 0);
-        put_word(p + 2U, 0);
+        put_word(p + 2U, static_cast<std::uint16_t>(index == 0 ? 400 : 0));
         put_word(p + 3U, 0);
         put_word(p + 4U, 0);
         put_word(p + 5U, static_cast<std::uint16_t>(0x8000U + index));
@@ -729,6 +742,21 @@ int main() {
     assert(mode_manifest->section_4643.size() == 2);
     assert(mode_manifest->section_4643[1].object.descriptor_word
         == LearningAdventureSelectorDescriptorWord);
+
+    const auto full_mode_plan = build_mode_runtime_plan(
+        rom_view,
+        *registry,
+        *resource_pointers,
+        catalog,
+        ModeId::StartupTransition
+    );
+    assert(full_mode_plan.has_value());
+    assert(full_mode_plan->load.primary_spawn_list_word == 400);
+    assert(full_mode_plan->load.resource_block_word == 800);
+    assert(full_mode_plan->top_level_spawns.records.size() == 1);
+    assert(full_mode_plan->objects.top_level_spawns.size() == 1);
+    assert(full_mode_plan->objects.compact_4443_head.has_value());
+    assert(full_mode_plan->objects.section_4643.size() == 2);
 
     // Synthetic whole voice bank: 298 exact 42-byte SunplusTech.02 objects.
     constexpr std::size_t synthetic_sequence_prefix_bytes = 54;
