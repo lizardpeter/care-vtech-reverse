@@ -56,6 +56,18 @@ def decode_control(words: list[int], pc: int) -> Insn:
         )
         return Insn(pc, 1, JUMPS[op0], bank | target_low)
 
+    # µ'nSP code frequently spells an absolute in-bank jump as
+    #   load pc, #imm16
+    # (encoding 0x9F0F + extension word).  Treating this as a normal ALU
+    # instruction causes the CFG to walk unreachable fall-through bytes and
+    # merge unrelated functions.
+    if (
+        op0 == 9 and reg_a == 7 and op1 == 4 and op_n == 1 and reg_b == 7
+        and pc + 1 < len(words)
+    ):
+        bank = pc & 0x3F0000
+        return Insn(pc, 2, "goto", bank | words[pc + 1])
+
     key = (op1 << 4) | op0
     if key in BAD_KEYS:
         return Insn(pc, length, "invalid", valid=False)
