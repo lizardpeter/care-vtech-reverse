@@ -1,0 +1,34 @@
+{
+  "method": "validated class-descriptor scan plus direct object-create call-site recovery",
+  "object_create_word": "0x212CC",
+  "descriptor_count": 78,
+  "direct_object_create_call_sites": 81,
+  "direct_calls_with_constant_descriptor_recovered": 72,
+  "distinct_directly_instantiated_descriptors": 34,
+  "bootstrap": {
+    "bootstrap_word": "0x2B9A5",
+    "startup_word": "0x2405D",
+    "root_descriptor_candidate": "0xBB62",
+    "runtime_entry_word": "0x240CA"
+  },
+  "root_descriptor": {
+    "instance_words": 10,
+    "constructor": "0x24D27",
+    "destructor": "0x24D54",
+    "handlers": {
+      "0x2003": "0x24D59",
+      "0x0102": "0x24DC9",
+      "0x0001": "0x24DE6",
+      "0x0100": "0x25005"
+    }
+  },
+  "most_directly_instantiated": [
+    {"descriptor":"0xB729","calls":11},
+    {"descriptor":"0xB9F4","calls":6},
+    {"descriptor":"0xBE85","calls":5},
+    {"descriptor":"0xBB92","calls":4},
+    {"descriptor":"0xBE55","calls":4},
+    {"descriptor":"0xB861","calls":4}
+  ],
+  "note": "Descriptor validation requires every constructor/destructor/handler slot to resolve to an in-ROM code target."
+}
