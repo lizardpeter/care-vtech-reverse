@@ -1,0 +1,107 @@
+{
+  "method": "static semantics from validated µ'nSP instructions plus MAME SPG2xx register definitions",
+  "routines": [
+    {
+      "word":"0x0286D5","byte":"0x050DAA",
+      "role":"video / sprite-DMA shutdown-reset path",
+      "evidence":[
+        "polls PPU 0x2872 (sprite DMA status/length) until clear",
+        "writes 0 to Sprite Control 0x2842",
+        "writes 0 to Page 1 Control 0x2813",
+        "writes 0 to Page 2 Control 0x2819"
+      ]
+    },
+    {
+      "word":"0x025C9F","byte":"0x04B93E",
+      "role":"video IRQ disable/ack helper",
+      "evidence":[
+        "reads 0x2862, ANDs with 0xFFF8, writes it back",
+        "writes 0x0007 to 0x2863 to acknowledge all three video IRQ status bits"
+      ]
+    },
+    {
+      "word":"0x01A07A","byte":"0x0340F4",
+      "role":"Page 1 setup / enable path",
+      "evidence":[
+        "writes initial Page 1 Control value 0x0002",
+        "updates Page 1 X/Y scroll",
+        "builds Page 1 Attributes then ORs 0x1000 before writing 0x2812",
+        "later ORs 0x0008 into Page 1 Control to enable the page"
+      ]
+    },
+    {
+      "word":"0x01A266","byte":"0x0344CC",
+      "role":"Page 2 setup / enable path",
+      "evidence":[
+        "sets Page 2 X and Y scroll to 0",
+        "writes initial Page 2 Control value 0x0006",
+        "writes Page 2 Attributes",
+        "later ORs 0x0008 into Page 2 Control to enable the page"
+      ]
+    },
+    {
+      "word":"0x01A3A4","byte":"0x034748",
+      "role":"disable Page 1",
+      "evidence":["reads Page 1 Control, ANDs with 0xFFF7, writes back (clears enable bit 3)"]
+    },
+    {
+      "word":"0x01A3B5","byte":"0x03476A",
+      "role":"disable Page 2",
+      "evidence":["reads Page 2 Control, ANDs with 0xFFF7, writes back (clears enable bit 3)"]
+    },
+    {
+      "word":"0x01A3C6","byte":"0x03478C",
+      "role":"page priority/depth update helper",
+      "evidence":[
+        "preserves Page 1/2 attribute bits outside 0x3000",
+        "replaces only attribute bits 12-13 (renderer depth/priority field)"
+      ]
+    },
+    {
+      "word":"0x00C809","byte":"0x019012",
+      "role":"runtime two-page scroll updater",
+      "evidence":[
+        "writes Page 1 X/Y scroll 0x2810/0x2811",
+        "writes Page 2 X/Y scroll 0x2816/0x2817"
+      ]
+    },
+    {
+      "word":"0x01A145","byte":"0x03428A",
+      "role":"shared page/sprite graphics setup",
+      "evidence":[
+        "clears Page 1 and Page 2 enable bit before reconfiguration",
+        "sets Sprite Control to 0x0001",
+        "writes 0x003F to I/O 0x3D2F, the SPG2xx µ'nSP Data Segment register",
+        "loads r1 from DS:[0xFFC4]",
+        "uses that loaded value for Page 1 Segment 0x2820, Page 2 Segment 0x2821, and Sprite Segment 0x2822",
+        "loads Page 1 tile-address register from internal word 0x0017",
+        "writes Page 2 tile-address register value 0x0019"
+      ],
+      "important_followup":"Resolve the value at DS=0x3F, offset 0xFFC4 in the active V.Smile memory-bank state; that value is the shared graphics segment base."
+    },
+    {
+      "word":"0x028C63","byte":"0x0518C6",
+      "role":"palette inspection/helper",
+      "evidence":["directly reads palette RAM words 0x2B31 through 0x2B36"]
+    },
+    {
+      "word":"0x024393","byte":"0x048726",
+      "role":"sprite-RAM tail writer",
+      "evidence":["writes sprite RAM 0x2FFC, 0x2FFD, 0x2FFE, 0x2FFF and then 0x2FFC again"]
+    }
+  ],
+  "register_semantics": {
+    "0x2812":"Page 1 attributes; bits 0-1 encode 2/4/6/8 bpp and bits 12-13 depth/priority",
+    "0x2813":"Page 1 control; bit 3 enables page",
+    "0x2818":"Page 2 attributes; bits 0-1 encode 2/4/6/8 bpp and bits 12-13 depth/priority",
+    "0x2819":"Page 2 control; bit 3 enables page",
+    "0x2820":"Page 1 graphics segment; renderer multiplies value by 0x40 to form word base",
+    "0x2821":"Page 2 graphics segment; renderer multiplies value by 0x40 to form word base",
+    "0x2822":"Sprite graphics segment; renderer multiplies value by 0x40 to form word base",
+    "0x2842":"Sprite control; bit 0 enables sprites",
+    "0x2870":"Sprite DMA source",
+    "0x2871":"Sprite DMA destination",
+    "0x2872":"Sprite DMA status/length",
+    "0x3D2F":"µ'nSP data segment (DS); writes call CPU set_ds(data & 0x3F)"
+  }
+}
