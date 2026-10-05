@@ -52,6 +52,13 @@ PPU_NAMES = {
     0x2842: "sprite_control",
     0x2862: "video_irq_enable",
     0x2863: "video_irq_status_ack",
+    0x2870: "sprite_dma_source",
+    0x2871: "sprite_dma_destination",
+    0x2872: "sprite_dma_status_length",
+}
+
+IO_NAMES = {
+    0x3D2F: "data_segment",
 }
 
 def region_name(address: int) -> str | None:
@@ -118,7 +125,7 @@ def recover(words: list[int], seeds: list[int], max_linear: int = 20000) -> dict
                         "address": address,
                         "region": region,
                         "access": access,
-                        "register_name": PPU_NAMES.get(address),
+                        "register_name": PPU_NAMES.get(address) or IO_NAMES.get(address),
                         "opcode": op,
                     })
 
