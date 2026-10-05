@@ -87,6 +87,46 @@ The main-menu special path can enter **mode `0x25`** before the final music menu
 
 Modes `0x1A`, `0x1B`, and `0x1C` are inside the Learning Zone navigation flow.
 
+## Shared B99C transition / feedback screens
+
+A second reusable screen controller, class **`B99C`**, owns several
+non-gameplay runtime modes.
+
+Direct handler analysis proves:
+
+- mode `0x00` transitions to main menu `0x1D`;
+- mode `0x1F` transitions to Learning Adventure selector `0x05` and sets
+  settings bit `0x0100`;
+- mode `0x24` transitions to main menu `0x1D`;
+- modes `0x21`, `0x22`, `0x23`, and `0x26` are the four common
+  end-of-activity feedback modes selected by result mapper `0x295B9`.
+
+The exact result mapping is:
+
+```text
+0 -> 0x22
+1 -> 0x23
+2 -> 0x21
+3 -> 0x26
+```
+
+Those four feedback modes then route toward common post-game mode `0x1E`.
+
+Modes `0x01..0x04` also use `B99C` with a separate shared constructor
+argument family.  They are confirmed transition/interstitial states, but their
+precise user-facing labels remain open; they should not be guessed from their
+numeric IDs.
+
+## Post-game menu `0x1E`
+
+Mode `0x1E` uses `B4D4` with two choices.  Its confirm code uses saved
+runtime state to either:
+
+- return to selector `0x05` (Learning Adventure) or `0x1B` (Learning Zone);
+- replay/continue the saved current activity mode held in global `0x21FA`.
+
+This is the common menu reached after the four `B99C` rating screens.
+
 ## Five-choice Learning Adventure selector
 
 Mode **`0x05`** does **not** use B4D4. It spawns class **`0xB448`**, whose handlers prove that it is the five-choice Learning Adventure character/game selector:
