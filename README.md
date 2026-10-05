@@ -35,7 +35,7 @@ The first structural pass is already well beyond simple file carving:
 - the root runtime has a proven **39-entry mode registry** (`0x00..0x26`) and zero-terminated per-mode object spawn lists;
 - mode `0x05` spawns class `0xB448`, a proven **five-choice Learning Adventure selector** whose five selections route into five distinct gameplay-mode families;
 - class `0xB4D4`, previously suspected to be a nine-game wrapper, is now proven to be a reusable **menu/navigation controller**, and that earlier interpretation has been retired;
-- all **nine retail learning activities** are now tied to runtime mode families: Friend `0x0A`, Bedtime `0x0B/0x0C`, Tenderheart `0x0E`, Share `0x0D`, Funshine `0x06/0x08`; Alphabet `0x12`, Number Matching `0x18/0x19`, Shape Sorter `0x14..0x17`, Color Champion `0x13`, with multiple mappings independently confirmed by exact Easy/Difficult target counts;
+- all **nine retail learning activities** are now tied to runtime mode families: Friend `0x0A`, Share `0x0B/0x0C`, Tenderheart `0x0E`, Bedtime `0x0D`, Funshine `0x06/0x08`; Alphabet `0x12`, Number Matching `0x18/0x19`, Shape Sorter `0x14..0x17`, Color Champion `0x13`, with multiple mappings independently confirmed by exact Easy/Difficult target counts;
 
 This is an active whole-cartridge reverse-engineering project. “Mapped” above means the structure and pointers are established; it does not yet mean every gameplay routine, sequence command, graphic asset, or data table has a final semantic name.
 
