@@ -20,6 +20,7 @@
 #include <care/runtime/FeedbackController.hpp>
 #include <care/runtime/GameplayFlow.hpp>
 #include <care/runtime/HiddenAudioTest.hpp>
+#include <care/runtime/HiddenAudioController.hpp>
 #include <care/runtime/Input.hpp>
 #include <care/runtime/LearningAdventureSelector.hpp>
 #include <care/runtime/ModeId.hpp>
@@ -158,6 +159,15 @@ static_assert(to_underlying(DirectionMask::Up) == 0x0010);
 static_assert(to_underlying(DirectionMask::Down) == 0x0020);
 static_assert(has_direction(0x0020, DirectionMask::Down));
 static_assert(!has_direction(0x0020, DirectionMask::Up));
+
+static_assert(HiddenAudioControllerConstructorWord == 0x2350D);
+static_assert(HiddenAudioModeEnterHandlerWord == 0x2357A);
+static_assert(HiddenAudioConfirmHandlerWord == 0x235C3);
+static_assert(HiddenAudioNavigationHandlerWord == 0x2360A);
+static_assert(HiddenAudioBackHandlerWord == 0x236BB);
+static_assert(HiddenAudioHelpHandlerWord == 0x236D9);
+static_assert(HiddenAudioAbcHandlerWord == 0x23704);
+static_assert(hidden_audio_back_target() == ModeId::MainMenu);
 
 static_assert(HiddenAudioInputMask == 0x0520);
 static_assert(HiddenAudioNeutralBase == 0x0500);
@@ -418,15 +428,52 @@ static_assert(b99c_new_game_transition_flow());
 
 constexpr bool hidden_audio_test_state_round_trip() {
     HiddenAudioTestState state{};
-    if (!state.selection_in_range() || state.selected_id != 0x8000) {
+    if (!state.selection_in_range() || state.selected_id() != 0x8000) {
         return false;
     }
+
+    state.next_id_wrapped();
+    if (state.selected_id() != 0x8001) {
+        return false;
+    }
+
     state.select_row(HiddenAudioTestRow::Row1);
-    if (!state.selection_in_range() || state.selected_id != 0x2000) {
+    if (!state.selection_in_range() || state.selected_id() != 0x2000) {
         return false;
     }
+    state.set_selected_id(0x2100);
+    if (state.selected_id() != 0x2100) {
+        return false;
+    }
+
+    state.select_row(HiddenAudioTestRow::MusicSequences);
+    if (state.selected_id() != 0x8001) {
+        return false; // independent row selection must be preserved
+    }
+    state.previous_id_wrapped();
+    if (state.selected_id() != 0x8000) {
+        return false;
+    }
+    state.previous_id_wrapped();
+    if (state.selected_id() != 0x801A) {
+        return false;
+    }
+
+    const auto music = hidden_audio_audition_plan(state);
+    if (music.kind != HiddenAudioAuditionKind::MusicSequence
+        || music.selected_id != 0x801A
+        || music.reset_service_word != StopResetSequenceServiceWord
+        || music.playback_service_word != PlaySequenceServiceWord) {
+        return false;
+    }
+
     state.select_row(HiddenAudioTestRow::Row2);
-    return state.selection_in_range() && state.selected_id == 0xC000;
+    const auto effect = hidden_audio_audition_plan(state);
+    return state.selection_in_range()
+        && state.selected_id() == 0xC000
+        && effect.kind == HiddenAudioAuditionKind::EffectAudio
+        && effect.reset_service_word == ResetEffectSlotServiceWord
+        && effect.playback_service_word == EffectAudioServiceWord;
 }
 
 static_assert(hidden_audio_test_state_round_trip());
