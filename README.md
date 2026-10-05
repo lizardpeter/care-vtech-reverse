@@ -1,45 +1,63 @@
-# care-vtech-reverse
+# Care Bears: A Lesson in Caring (V.Smile) reverse engineering
 
-Reverse engineering of **VTech V.Smile – Care Bears: A Lesson in Caring (USA, 80-092180)**.
+Reproducible reverse-engineering notes and tools for the US VTech V.Smile cartridge **Care Bears: A Lesson in Caring**, product **80-092180 / 92180**.
 
-The retail cartridge is a two-ROM-chip title. The original ROM bytes are **not** stored in this repository. Put your own dumps in a local `roms/` directory.
+This repository does **not** contain the copyrighted cartridge ROM. Supply your own verified dump as two chip images:
 
-## Verified dump
+| chip | size | CRC32 | SHA-1 |
+|---|---:|---|---|
+| LOW | 4 MiB | `f0f2bd0f` | `a27f105fe32c3bfeb0ac4d745faafe1a12859045` |
+| HIGH | 2 MiB | `ffb5790d` | `f84a8af1859e8f749856c3293f5d2fb01a7c1449` |
 
-| chip | size | cartridge offset | CRC32 | SHA-1 |
-|---|---:|---:|---|---|
-| LOW | 0x400000 | 0x000000 | f0f2bd0f | a27f105fe32c3bfeb0ac4d745faafe1a12859045 |
-| HIGH | 0x200000 | 0x400000 | ffb5790d | f84a8af1859e8f749856c3293f5d2fb01a7c1449 |
+The hashes match the known-good MAME software-list dump.
 
-MAME defines an 8 MiB V.Smile software-list region for this cartridge: LOW at `0x000000`, HIGH at `0x400000`, with the remaining `0x600000..0x7fffff` unpopulated.
+## Current reverse-engineering status
 
-## Architecture
+The first structural pass is already well beyond simple file carving:
 
-V.Smile uses the SunPlus/GeneralPlus **SPG24x** family with a 16-bit **µ'nSP** CPU. The program words in these dumps decode as little-endian µ'nSP words.
+- physical two-chip cartridge layout reconstructed into the 8 MiB logical cartridge window;
+- V.Smile / SunPlus SPG24x / 16-bit µ'nSP execution model established;
+- reset and interrupt-vector table recovered, with reset entry at µ'nSP word `0x00AFEC` (LOW byte `0x015FD8`);
+- high-confidence executable ranges mapped in LOW;
+- direct far-call graph census: **4,048 calls to 544 distinct targets** in the currently classified code ranges;
+- complete audio object census in HIGH: **35 instrument/sample objects + 298 voice/SFX objects + one ToneMaker object**;
+- the game's own audio lookup tables recovered from LOW;
+- **27 SunMidi/SunMidiAr sequences** delimited exactly, all ending on the expected `0x2000` terminator;
+- the 298-entry voice table resolves one-for-one to every discovered voice/SFX object;
+- the segmented instrument table resolves all 35 instrument/sample objects plus ToneMaker;
+- SPG2xx graphics format notes and a generic packed-tile renderer are included for the ongoing graphics pass.
 
-Current verified reverse-engineering notes are in [docs/initial-findings.md](docs/initial-findings.md).
+This is an active whole-cartridge reverse-engineering project. “Mapped” above means the structure and pointers are established; it does not yet mean every gameplay routine, sequence command, graphic asset, or data table has a final semantic name.
 
-## Tools
+## Quick start
 
 ```bash
-python tools/build_rom.py roms/LOW.bin roms/HIGH.bin build/care_bears_8m.bin
-python tools/rom_report.py roms/LOW.bin roms/HIGH.bin -o analysis/rom_report.json
+python tools/assemble_rom.py \
+  "Care Bears - A Lesson in Caring 92180(US) [TWO CHIP] LOW.bin" \
+  "Care Bears - A Lesson in Caring 92180(US) [TWO CHIP] HIGH.bin" \
+  build/care_bears_92180_us_8m.bin
+
+python tools/scan_rom.py "...LOW.bin" > build/low_scan.json
+python tools/scan_rom.py "...HIGH.bin" > build/high_scan.json
+python tools/unsp_vectors.py "...LOW.bin"
+python tools/unsp_calls.py "...LOW.bin" > build/calls.json
+python tools/map_audio_tables.py "...LOW.bin" "...HIGH.bin" > build/audio_tables.json
+python tools/extract_sequences.py "...LOW.bin" "...HIGH.bin" --out build/sequences
+python tools/extract_audio.py "...HIGH.bin" --out build/audio_objects
 ```
 
-The tools validate the known retail dump, reproduce the cartridge address layout, profile occupancy/entropy, and identify the first executable areas without checking ROM data into Git.
+For graphics exploration, `tools/render_tiles.py` can render raw SPG2xx 2/4/6/8-bpp tile data to a portable PGM image without external dependencies.
 
-## Goal
+## Documentation
 
-The end state is a source-backed reverse of the complete title:
+- [`docs/ROM_LAYOUT.md`](docs/ROM_LAYOUT.md) — cartridge mapping and occupied regions
+- [`docs/CODE.md`](docs/CODE.md) — µ'nSP code map, vectors, calls, and Ghidra workflow
+- [`docs/AUDIO.md`](docs/AUDIO.md) — audio formats, complete object census, and recovered tables
+- [`docs/GRAPHICS.md`](docs/GRAPHICS.md) — SPG2xx packed graphics model and current asset-bank findings
+- [`docs/REFERENCES.md`](docs/REFERENCES.md) — public architecture/emulation references
 
-- executable code and control flow
-- hardware/BIOS interfaces
-- game state and scene logic
-- controller/input handling
-- graphics, palettes, sprites/tilemaps and animation
-- fonts and text
-- music, speech and sound effects
-- resource tables and compression
-- all Learning Adventure and Learning Zone activities
+Generated analysis metadata for this exact dump lives under `analysis/92180-us/`. Large raw ROMs and extracted copyrighted payloads are intentionally ignored.
 
-All findings should be reproducible from a user-supplied original dump.
+## Address conventions
+
+µ'nSP code addresses are **16-bit word addresses**. A LOW-chip raw byte offset is normally `word_address * 2`. HIGH-chip pointers are also stored as µ'nSP word addresses in the cartridge address space; the analysis tools convert them back to offsets relative to the HIGH chip when reporting assets.
