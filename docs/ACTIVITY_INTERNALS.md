@@ -1,0 +1,117 @@
+# Activity internals
+
+The top-level mode mapping is now complete enough to reverse each of the nine
+retail activities independently.  This document records the first proven
+activity-level state variables and controller classes.
+
+## Learning Adventure
+
+| activity | runtime mode(s) | main recovered controller(s) | proven state |
+|---|---|---|---|
+| Friend Bear — Matching | `0x0A` | `B5D3` | global `0x002A` is the target pair count: **9 Easy / 15 Difficult** |
+| Share Bear — Shapes and Colors | `0x0B/0x0C` | dynamic `B500` | gameplay global block `0x0080–0x0095`; setup is entered through `0x1129B` |
+| Tenderheart Bear — Colors | `0x0E` | `BD91`, `B5AB`, `B6BD` | `BD91` instance field +1 is **4 / 6** missing colors; globals `0x0008–0x0011` are shared rainbow/color state |
+| Bedtime Bear — Numbers and Counting | `0x0D` | `B7B9` | global `0x0057` is the requested number: **8..10 Easy / 11..20 Difficult** |
+| Funshine Bear — Letters | `0x06/0x08` | `BAEA` | global `0x0020` is the target letter count: **12 / 16**; globals `0x001B/0x001C` are repeatedly written per spawned letter/object |
+
+### Friend Bear
+
+Difficulty setup at `0x219B3` writes the objective directly:
+
+```text
+Easy      -> [0x002A] = 9
+Difficult -> [0x002A] = 15
+```
+
+Class `B5D3` directly creates `BE55`, `BCE3`, and `B8C1` children and
+owns additional globals `0x0028–0x0046`.  The next reverse target is to
+separate current matched-pair count, remaining cards/objects, and completion
+state within that block.
+
+### Share Bear
+
+Modes `0x0B/0x0C` have no ordinary primary spawn list; callback `0x1129B`
+initializes the gameplay family instead.  Static recovery now proves that this
+family creates **class `B500` at `0x111A6`**.
+
+`B500` is a 12-word, 9-event gameplay object.  It reads/writes the
+`0x0080–0x0095` state block and emits events `0x201D`, `0x201E`,
+`0x201F`, and `0x2034`.  This removes Share Bear from the remaining
+"unknown controller" category; the remaining work is field-level semantics.
+
+### Tenderheart Bear
+
+At `0x27826`, `BD91` reads difficulty bit `[0x21FD] & 1` and places
+either **4** or **6** into its activity state.  The same controller initializes
+the rainbow/color state and creates `BE55` and `BB32`.
+
+`B5AB` and `B6BD` form additional activity subcontrollers and use shared
+globals `0x000A–0x0011`.
+
+### Bedtime Bear
+
+Helper `0x1E5C4` writes global `0x0057`:
+
+- Easy: random remainder 0..2 + 8 -> **8..10**
+- Difficult: random remainder 0..9 + 11 -> **11..20**
+
+That value then directly controls population/object construction.  `B7B9`
+heavily uses `0x0064/0x0065` and creates `BE55` and `BB1A`.
+
+### Funshine Bear
+
+The setup at `0x1F069` selects the objective count from difficulty and stores
+it in global **`0x0020`**: 12 on Easy, 16 on Difficult.
+
+`BAEA` creates `BE55`, `BCCF`, repeated `B9F4` children, and `BC43`.
+The repeated `B9F4` class is therefore a strong candidate for the individual
+letter/gameplay objects.
+
+## Learning Zone
+
+| activity | runtime mode(s) | recovered controller(s) | proven state |
+|---|---|---|---|
+| Alphabet Adventure | `0x12` | `BD1F`, setup `0x2AD74` | **10 / 15** Star Buddies |
+| Number Matching | `0x18/0x19` | `BA2C`, `BBC2`, setup `0x25316` | **6 / 9** pairs |
+| Shape Sorter | `0x14..0x17` | four `BAB8` objects + common setup `0x2B4B5` | moving/falling object controller; events `0x2004` and `0x2010` |
+| Color Champion | `0x13` | `B9D8` | global `0x0033` is **6 / 10** round target; Easy initializes related color state `0x0045` to 4 |
+
+### Color Champion
+
+At `0x17E39` the difficulty branch writes:
+
+```text
+Easy:
+  [0x0033] = 6
+  [0x0045] = 4
+
+Difficult:
+  [0x0033] = 10
+  [0x0045] = 1
+```
+
+`B9D8` also uses `0x0034/0x0035` and `0x0042` repeatedly, making those
+the next candidates for current-round/progress state.
+
+## Global settings bits
+
+The generic menu controller has now separated two superficially similar
+two-choice screens:
+
+- mode `0x0F` writes **bit 0 (`0x0001`)** of `0x21FD`; this is the
+  Easy/Difficult bit read by the gameplay initializers.
+- mode `0x20` writes **bit 2 (`0x0004`)** of `0x21FD`; this is the
+  Music On/Off setting and both choices return to main-menu mode `0x1D`.
+
+The special mode-`0x1D` main-menu path can enter mode `0x25` first; that
+screen is part of the Options flow but is not the final two-choice music menu.
+Its exact transition role is still being traced.
+
+## Reproducibility
+
+```bash
+python tools/activity_state_map.py "...LOW.bin" -o build/activity_state.json
+```
+
+This generated report is intended to grow as counters and event IDs receive
+semantic names.
