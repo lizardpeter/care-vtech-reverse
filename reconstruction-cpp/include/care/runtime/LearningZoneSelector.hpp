@@ -5,6 +5,7 @@
 #include <optional>
 
 #include <care/runtime/ModeId.hpp>
+#include <care/runtime/PersistentState.hpp>
 
 namespace care::runtime {
 
@@ -20,7 +21,7 @@ enum class LearningZoneSelectorChoice : std::uint8_t {
 
 enum class LearningZoneSelectionKind : std::uint8_t {
     Deterministic,
-    NumberMatchingSpecialVariant,
+    NumberMatchingPlayerCountVariant,
     RemainderSelectedFamily,
 };
 
@@ -34,9 +35,9 @@ struct LearningZoneSelectionPlan final {
         if (candidate_count == 0) {
             return std::nullopt;
         }
-        if (kind == LearningZoneSelectionKind::NumberMatchingSpecialVariant) {
-            // The retail B4D4 N=0 special branch decides 0x18 vs 0x19.
-            // Its exact branch input/polarity remains unresolved.
+        if (kind == LearningZoneSelectionKind::NumberMatchingPlayerCountVariant) {
+            // This path requires saved player-count state and therefore cannot
+            // be selected from a remainder value alone.
             return std::nullopt;
         }
         return candidates[selector_value % candidate_count];
@@ -55,7 +56,7 @@ learning_zone_selection_plan(LearningZoneSelectorChoice choice) noexcept {
 
     case LearningZoneSelectorChoice::NumberMatching:
         return {
-            .kind = LearningZoneSelectionKind::NumberMatchingSpecialVariant,
+            .kind = LearningZoneSelectionKind::NumberMatchingPlayerCountVariant,
             .candidates = {ModeId::NumberMatchingA, ModeId::NumberMatchingB},
             .candidate_count = 2,
         };
@@ -80,6 +81,31 @@ learning_zone_selection_plan(LearningZoneSelectorChoice choice) noexcept {
         };
     }
     return {};
+}
+
+// Number Matching's two retail variants converge with two independent proofs:
+// - settings bit 0x0002 triggers the second 0x2536E player-state setup;
+// - mode 0x19 contains approximately doubled BEA2/BEAE gameplay populations
+//   compared with mode 0x18.
+// Therefore the player-count flag is the semantic selector for this N=0
+// B4D4 special branch.
+[[nodiscard]] constexpr ModeId
+number_matching_mode(const PersistentState& persistent) noexcept {
+    return persistent.two_player()
+        ? ModeId::NumberMatchingB
+        : ModeId::NumberMatchingA;
+}
+
+[[nodiscard]] constexpr std::optional<ModeId>
+learning_zone_target(
+    LearningZoneSelectorChoice choice,
+    const PersistentState& persistent,
+    std::uint32_t selector_value = 0
+) noexcept {
+    if (choice == LearningZoneSelectorChoice::NumberMatching) {
+        return number_matching_mode(persistent);
+    }
+    return learning_zone_selection_plan(choice).select_by_remainder(selector_value);
 }
 
 [[nodiscard]] constexpr std::optional<ModeId>
