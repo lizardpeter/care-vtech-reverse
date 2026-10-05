@@ -13,6 +13,7 @@
 
 #include <care/runtime/ActivityRules.hpp>
 #include <care/runtime/ClassDescriptor.hpp>
+#include <care/runtime/ClassId.hpp>
 #include <care/runtime/ActivitySelection.hpp>
 #include <care/runtime/EventId.hpp>
 #include <care/runtime/GameplayFlow.hpp>
@@ -97,6 +98,13 @@ static_assert(sequence_index_from_test_id(0x801A) == 26);
 static_assert(voice_sfx_pointer_table_index(0) == 27);
 static_assert(voice_sfx_pointer_table_index(297) == 324);
 static_assert(!voice_sfx_pointer_table_index(298).has_value());
+
+static_assert(to_underlying(ClassId::RootRuntime) == 0xBB62);
+static_assert(to_underlying(ClassId::MenuNavigationController) == 0xB4D4);
+static_assert(to_underlying(ClassId::LearningAdventureSelector) == 0xB448);
+static_assert(to_underlying(ClassId::SharedFeedbackController) == 0xB99C);
+static_assert(to_underlying(ClassId::HiddenAudioTestController) == 0xB6E1);
+static_assert(to_underlying(ClassId::ShapeSorterFallingObject) == 0xBAB8);
 
 static_assert(to_underlying(EventId::OkConfirm) == 0x2101);
 static_assert(to_underlying(EventId::HiddenTestGesture) == 0x2108);
