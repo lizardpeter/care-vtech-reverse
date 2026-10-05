@@ -78,6 +78,23 @@ it in global **`0x0020`**: 12 on Easy, 16 on Difficult.
 The repeated `B9F4` class is therefore a strong candidate for the individual
 letter/gameplay objects.
 
+## Learning Adventure completion persistence
+
+The per-activity completion flags are now proven against the five selector
+indices and the shared persistence helper:
+
+| activity | persistent bit | completion path |
+|---|---:|---|
+| Friend | `0x08` | `B5D3` calls `0x29614` with compact flag `1`, target mode `0x02` |
+| Share | `0x10` | Share-family `BA10` calls `0x29614` with compact flag `2`, target mode `0x03` |
+| Tenderheart | `0x20` | `B5AB` calls `0x29614` with compact flag `4`, target mode `0x04` |
+| Bedtime | `0x40` | inline completion merge, then `0x295EC` |
+| Funshine | `0x80` | Funshine-family completion object calls `0x29614` with compact flag `16`, target mode `0x01` |
+
+Routine `0x26174` independently reads the completion field as compact masks
+`1,2,4,8,16` for selector indices `0..4`, which locks the saved-bit
+ordering to Friend, Share, Tenderheart, Bedtime, and Funshine.
+
 ## Learning Zone
 
 | activity | runtime mode(s) | recovered controller(s) | proven state |
