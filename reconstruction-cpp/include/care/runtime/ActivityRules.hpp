@@ -35,17 +35,35 @@ struct AlphabetAdventureRules {
     [[nodiscard]] static constexpr std::uint16_t target_star_buddies(Difficulty difficulty) noexcept {
         return difficulty == Difficulty::Easy ? 10 : 15;
     }
+
+    [[nodiscard]] static constexpr std::uint8_t player_progress_slots(bool two_player) noexcept {
+        return two_player ? 2 : 1;
+    }
 };
 
 struct NumberMatchingRules {
     [[nodiscard]] static constexpr std::uint16_t target_pairs(Difficulty difficulty) noexcept {
         return difficulty == Difficulty::Easy ? 6 : 9;
     }
+
+    // Retail initializer 0x25316 always calls 0x2536E once, then repeats it
+    // for player two when persistent-state bit 0x0002 is set.
+    [[nodiscard]] static constexpr std::uint8_t player_setup_passes(bool two_player) noexcept {
+        return two_player ? 2 : 1;
+    }
 };
 
 struct ColorChampionRules {
     [[nodiscard]] static constexpr std::uint16_t target_rounds(Difficulty difficulty) noexcept {
         return difficulty == Difficulty::Easy ? 6 : 10;
+    }
+
+    [[nodiscard]] static constexpr std::uint16_t initial_color_state(Difficulty difficulty) noexcept {
+        return difficulty == Difficulty::Easy ? 4 : 1;
+    }
+
+    [[nodiscard]] static constexpr std::uint8_t player_state_slots(bool two_player) noexcept {
+        return two_player ? 2 : 1;
     }
 };
 
