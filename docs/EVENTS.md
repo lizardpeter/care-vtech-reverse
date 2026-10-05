@@ -92,19 +92,30 @@ name.  High-frequency examples still under active analysis include:
 - `0x2028`
 - `0x200B`
 
-`0x0103` is now narrowed to a **resource/event notification** rather than a
-generic lifecycle event. It is emitted inside hot service `0xF330`, which
-indexes the shared resource/event tables at `0x0655..0x0660`, routes either
-through SunMidi sequence playback `0x1C7D1` or the effect/event service
-`0x258EA`, and then dispatches `0x0103` with the resolved resource context.
-**69 classes** subscribe to it. Several handlers increment per-object resource
-reference/state counters or launch follow-up cues.
+### `0x0103` — audio slot released / cue completed
 
-The paired event `0x0105` is emitted by the same service and is handled by a
-single class (`B52C`), where it clears matching active resource state. Until
-the exact producer/consumer contract of that pair is completely named,
-`0x0103` remains labeled `resource_event_notification_candidate` rather
-than overcommitted to a narrower name such as "audio started".
+The hot 100-slot service `0xF330` is now proven to be in the audio path: it
+routes `0x8000..` IDs through SunMidi playback `0x1C7D1` and other effect
+IDs through `0x258EA`. Its slot-release path broadcasts **`0x0103`**.
+
+The independent forced-release routine `0xF525` converges on the same
+notification: it unregisters the active slot context, arranges event
+`0x0103`, and then clears the slot tables at `0x065E/0x065F/0x0660` to
+`0xFFFF`.
+
+The receiver side is equally strong. There are **69 descriptor subscriptions
+covering 64 unique `0x0103` handler functions**, and **62 of those 64 unique
+handlers call back into `0xF330`** before the next known method entry. This is
+the characteristic pattern of objects waiting for narration/effect completion
+and then advancing or launching their next queued cue.
+
+Accordingly `0x0103` is named **audio_slot_released**. "Released" is used
+rather than only "natural playback finished" because the forced teardown path
+emits the same event.
+
+The related `0x0104` / `0x0105` notifications are emitted by the same
+audio-slot service. `0x0105` has one class receiver (`B52C`); their exact
+narrower meanings remain open.
 
 ## Reproducibility
 
