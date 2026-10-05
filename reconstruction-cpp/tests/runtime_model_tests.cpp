@@ -1,11 +1,14 @@
 #include <cassert>
 
+#include <care/activities/ActivityState.hpp>
+
 #include <care/runtime/ActivityRules.hpp>
 #include <care/runtime/EventId.hpp>
 #include <care/runtime/ModeId.hpp>
 #include <care/runtime/PersistentState.hpp>
 
 using namespace care::runtime;
+using namespace care::activities;
 
 static_assert(to_underlying(EventId::OkConfirm) == 0x2101);
 static_assert(to_underlying(EventId::HiddenTestGesture) == 0x2108);
@@ -29,6 +32,19 @@ static_assert(NumberMatchingRules::target_pairs(Difficulty::Easy) == 6);
 static_assert(NumberMatchingRules::target_pairs(Difficulty::Difficult) == 9);
 static_assert(ColorChampionRules::target_rounds(Difficulty::Easy) == 6);
 static_assert(ColorChampionRules::target_rounds(Difficulty::Difficult) == 10);
+
+static_assert(FriendMatchingState::for_difficulty(Difficulty::Easy).target_pairs == 9);
+static_assert(FriendMatchingState::for_difficulty(Difficulty::Difficult).target_pairs == 15);
+static_assert(FriendMatchingState{9, 9}.complete());
+static_assert(!FriendMatchingState{8, 9}.complete());
+
+static_assert(BedtimeNumberState::choose_requested_number(Difficulty::Easy, 0) == 8);
+static_assert(BedtimeNumberState::choose_requested_number(Difficulty::Easy, 5) == 10);
+static_assert(BedtimeNumberState::choose_requested_number(Difficulty::Difficult, 0) == 11);
+static_assert(BedtimeNumberState::choose_requested_number(Difficulty::Difficult, 19) == 20);
+
+static_assert(ColorChampionState{6, 6}.complete());
+static_assert(!ColorChampionState{10, 9}.complete());
 
 constexpr bool persistent_state_round_trip() {
     PersistentState state{};
