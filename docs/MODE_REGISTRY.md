@@ -211,10 +211,10 @@ The currently proven selection-to-mode routing is:
 | selector index | initial gameplay mode/family |
 |---:|---|
 | 0 | `0x0A` |
-| 1 | `0x0B` or `0x0C`, selected from saved state |
+| 1 | `0x0B` or `0x0C`, selected from saved difficulty bit `[0x21FD] & 1` |
 | 2 | `0x0E` |
 | 3 | `0x0D` |
-| 4 | `0x06` or `0x08`, selected from saved state |
+| 4 | `0x06` or `0x08`, selected from platform parity/status (`[0x3D2C] + [0x3D2D]`) |
 
 These are the five Learning Adventure branches. Cross-checking the selector topology against the retail five-bear screen and then validating the resulting branches against exact Easy/Difficult gameplay constants resolves the mapping:
 
