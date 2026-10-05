@@ -22,9 +22,44 @@ This makes the `B448` selector topology correspond to the retail five-bear layou
 
 - mode **`0x1D`**: main menu — three choices, matching Learning Adventure / Learning Zone / Options.
 - mode **`0x20`**: Options/music menu — two choices and exit target `0x1D`.
+- mode **`0x10`**: Learning Adventure **New Game / Continue** menu.
+- mode **`0x0F`**: Easy/Difficult selector.
+- mode **`0x1F`**: new-game setup transition that marks Learning Adventure progress as established, then enters `0x05`.
 - mode **`0x05`**: Learning Adventure five-bear selection screen, class `0xB448`.
 
 The reusable `0xB4D4` class is a **menu/navigation controller**, not a nine-game activity wrapper.
+
+## Learning Adventure persistent completion state
+
+Global `0x21FD` contains both settings and persistent Learning Adventure
+progress:
+
+- bit `0x0001`: Easy/Difficult;
+- bit `0x0002`: another two-choice saved setting whose final user-facing name
+  is still open;
+- bit `0x0004`: Music On/Off;
+- bits `0x0008..0x0080`: five one-hot Learning Adventure completion flags;
+- bit `0x0100`: Learning Adventure has established progress / Continue is
+  available.
+
+The main-menu Learning Adventure path at `0x18A19` checks bit `0x0100`.
+With no saved progress it goes directly to difficulty mode `0x0F`; with
+saved progress it opens mode `0x10`, whose two choices are exactly New Game
+(`0x0F`) and Continue (`0x05`). After choosing difficulty, mode `0x1F`
+sets `0x0100` and enters `0x05`.
+
+The five completion flags are:
+
+| bear/activity | saved bit |
+|---|---:|
+| Friend | `0x08` |
+| Share | `0x10` |
+| Tenderheart | `0x20` |
+| Funshine | `0x40` |
+| Bedtime | `0x80` |
+
+When all five are set, `0x295EC` routes to final feedback mode `0x24`
+instead of the ordinary post-game menu.
 
 ## Learning Adventure: complete mode mapping
 
