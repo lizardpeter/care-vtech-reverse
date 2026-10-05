@@ -1,0 +1,97 @@
+#pragma once
+
+#include <cstdint>
+
+#include <care/runtime/ActivityRules.hpp>
+
+namespace care::activities {
+
+struct FriendMatchingState final {
+    // Retail globals: current_pair_index = 0x0028, target_pairs = 0x002A.
+    std::uint16_t current_pair_index{};
+    std::uint16_t target_pairs{};
+
+    [[nodiscard]] static constexpr FriendMatchingState
+    for_difficulty(runtime::Difficulty difficulty) noexcept {
+        return {0, runtime::FriendMatchingRules::target_pairs(difficulty)};
+    }
+
+    [[nodiscard]] constexpr bool complete() const noexcept {
+        return current_pair_index == target_pairs;
+    }
+};
+
+struct TenderheartColorState final {
+    // Recovered BD91 instance field +1.
+    std::uint16_t missing_colors{};
+
+    [[nodiscard]] static constexpr TenderheartColorState
+    for_difficulty(runtime::Difficulty difficulty) noexcept {
+        return {runtime::TenderheartColorRules::missing_colors(difficulty)};
+    }
+};
+
+struct BedtimeNumberState final {
+    // Retail global 0x0057.
+    std::uint16_t requested_number{};
+
+    [[nodiscard]] static constexpr std::uint16_t
+    choose_requested_number(runtime::Difficulty difficulty, std::uint16_t random_value) noexcept {
+        if (difficulty == runtime::Difficulty::Easy) {
+            return static_cast<std::uint16_t>((random_value % 3U) + 8U);
+        }
+        return static_cast<std::uint16_t>((random_value % 10U) + 11U);
+    }
+};
+
+struct FunshineLetterState final {
+    // Retail global 0x0020.
+    std::uint16_t target_letters{};
+
+    [[nodiscard]] static constexpr FunshineLetterState
+    for_difficulty(runtime::Difficulty difficulty) noexcept {
+        return {runtime::FunshineLetterRules::target_letters(difficulty)};
+    }
+};
+
+struct AlphabetAdventureState final {
+    std::uint16_t target_star_buddies{};
+    // Retail globals 0x008A/0x008B on the proven paired-player path.
+    std::uint16_t player1_progress{};
+    std::uint16_t player2_progress{};
+
+    [[nodiscard]] static constexpr AlphabetAdventureState
+    for_difficulty(runtime::Difficulty difficulty) noexcept {
+        return {
+            runtime::AlphabetAdventureRules::target_star_buddies(difficulty),
+            0,
+            0,
+        };
+    }
+};
+
+struct NumberMatchingState final {
+    std::uint16_t target_pairs{};
+
+    [[nodiscard]] static constexpr NumberMatchingState
+    for_difficulty(runtime::Difficulty difficulty) noexcept {
+        return {runtime::NumberMatchingRules::target_pairs(difficulty)};
+    }
+};
+
+struct ColorChampionState final {
+    // Retail globals: target_rounds = 0x0033, completed_rounds = 0x0034.
+    std::uint16_t target_rounds{};
+    std::uint16_t completed_rounds{};
+
+    [[nodiscard]] static constexpr ColorChampionState
+    for_difficulty(runtime::Difficulty difficulty) noexcept {
+        return {runtime::ColorChampionRules::target_rounds(difficulty), 0};
+    }
+
+    [[nodiscard]] constexpr bool complete() const noexcept {
+        return completed_rounds == target_rounds;
+    }
+};
+
+} // namespace care::activities
