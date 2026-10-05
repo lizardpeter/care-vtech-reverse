@@ -3,6 +3,7 @@
 
 #include <care/activities/ActivityState.hpp>
 #include <care/audio/AudioIds.hpp>
+#include <care/audio/AudioImageLayout.hpp>
 #include <care/audio/ImaAdpcm.hpp>
 #include <care/audio/SunplusVoiceObject.hpp>
 #include <care/audio/SunMidi.hpp>
@@ -328,6 +329,28 @@ int main() {
 
     voice_object[0x1C] = 20; // break mirrored size invariant
     assert(!parse_sunplus_voice_header(voice_object).has_value());
+
+    std::array<std::uint8_t, SequenceVoicePointerCount * 4U> pointer_bytes{};
+    for (std::size_t i = 0; i < SequenceVoicePointerCount; ++i) {
+        const auto value = HighLogicalWordBase + static_cast<std::uint32_t>(i);
+        pointer_bytes[i * 4U + 0U] = static_cast<std::uint8_t>(value);
+        pointer_bytes[i * 4U + 1U] = static_cast<std::uint8_t>(value >> 8U);
+        pointer_bytes[i * 4U + 2U] = static_cast<std::uint8_t>(value >> 16U);
+        pointer_bytes[i * 4U + 3U] = static_cast<std::uint8_t>(value >> 24U);
+    }
+    const auto pointer_table = parse_sequence_voice_pointer_table(pointer_bytes, 0);
+    assert(pointer_table.has_value());
+    assert(pointer_table->monotonic());
+    assert(high_offset_from_word_address(HighLogicalWordBase) == 0);
+    assert(voice_sfx_high_offset(*pointer_table, 0) == 54);
+
+    std::array<std::uint8_t, 650> synthetic_high{};
+    synthetic_high[0] = 0x00;
+    synthetic_high[1] = 0x20;
+    const auto sequence0 = sequence_bytes(synthetic_high, *pointer_table, 0);
+    assert(sequence0.has_value());
+    assert(sequence0->size() == 2);
+    assert((*sequence0)[0] == 0x00 && (*sequence0)[1] == 0x20);
 
     constexpr std::array<std::uint8_t, 20> sunmidi_stream{
         0x03, 0x02,             // program: channel 2, program 3
