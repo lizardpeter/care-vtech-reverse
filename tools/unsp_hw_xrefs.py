@@ -13,7 +13,7 @@ import json
 from collections import Counter, deque
 from pathlib import Path
 
-from unsp_cfg import decode_control
+from unsp_cfg import decode_control, decode_switch_targets
 
 REGIONS = (
     ("ppu", 0x2800, 0x28FF),
@@ -99,6 +99,14 @@ def recover(words: list[int], seeds: list[int], max_linear: int = 20000) -> dict
             if pc in seen_owner:
                 break
 
+            switch_targets = decode_switch_targets(words, pc)
+            if switch_targets is not None:
+                seen_owner[pc] = owner
+                for target in switch_targets:
+                    todo.append((target, owner))
+                stops["switch"] += 1
+                break
+
             ins = decode_control(words, pc)
             if not ins.valid:
                 stops[ins.kind] += 1
@@ -171,7 +179,7 @@ def recover(words: list[int], seeds: list[int], max_linear: int = 20000) -> dict
         "method": "direct-memory hardware xrefs over recursive µ'nSP CFG",
         "limitations": [
             "indirect hardware accesses are not reported",
-            "computed jump-table case targets are not yet fully recovered unless independently seeded",
+            "common bounded load-pc jump tables are recovered; arbitrary indirect branches remain unresolved",
             "function ownership follows first-reached CFG ownership for shared blocks",
         ],
         "seed_count": len(seeds),
