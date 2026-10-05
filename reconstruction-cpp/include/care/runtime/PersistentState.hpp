@@ -16,7 +16,7 @@ class PersistentState final {
 public:
     static constexpr std::uint16_t DifficultyMask = 0x0001;
     static constexpr std::uint16_t TwoPlayerMask = 0x0002;
-    static constexpr std::uint16_t MusicOptionMask = 0x0004;
+    static constexpr std::uint16_t MusicEnabledMask = 0x0004;
     static constexpr std::uint16_t AdventureCompletionMask = 0x00F8;
     static constexpr std::uint16_t ContinueAvailableMask = 0x0100;
 
@@ -33,9 +33,8 @@ public:
         return (raw_ & TwoPlayerMask) != 0;
     }
 
-    // Polarity of the retail Music On/Off choice is still being verified.
-    [[nodiscard]] constexpr bool music_option_bit() const noexcept {
-        return (raw_ & MusicOptionMask) != 0;
+    [[nodiscard]] constexpr bool music_enabled() const noexcept {
+        return (raw_ & MusicEnabledMask) != 0;
     }
 
     [[nodiscard]] constexpr bool continue_available() const noexcept {
@@ -52,7 +51,7 @@ public:
 
     constexpr void set_difficult(bool value) noexcept { assign_bit(DifficultyMask, value); }
     constexpr void set_two_player(bool value) noexcept { assign_bit(TwoPlayerMask, value); }
-    constexpr void set_music_option_bit(bool value) noexcept { assign_bit(MusicOptionMask, value); }
+    constexpr void set_music_enabled(bool value) noexcept { assign_bit(MusicEnabledMask, value); }
     constexpr void set_continue_available(bool value) noexcept { assign_bit(ContinueAvailableMask, value); }
 
     constexpr void set_adventure_complete(AdventureActivity activity, bool value = true) noexcept {
