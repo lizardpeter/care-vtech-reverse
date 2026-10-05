@@ -78,7 +78,7 @@ The pointer immediately following each sequence gives its exact end. All 27 stre
 | 25 | `0x07BC86` | `0x07C10C` | 1158 |
 | 26 | `0x07C10C` | `0x07C698` | 1420 |
 
-`tools/extract_sequences.py` reproduces these boundaries and performs a conservative command census. Current parsing recognizes program changes, tempo-like commands, duration/hold commands, note-like events, extended/pitch-like commands, and the `0x2000` end marker. Some command semantics are still intentionally labeled unknown rather than guessed.
+`tools/extract_sequences.py` now parses every byte of all 27 streams structurally. The corrected note family is `0x8...–0xF...` (not only `0x80–0x8F`), with the channel in the low nibble of the first word. Tempo commands are `0x28..–0x2F..`. Across the complete bank the parser sees **7,979 notes, 3,053 duration/hold commands, 144 program changes, 27 tempo commands, and 27 end markers, with zero unknown words**. Observed channels are 0–5 and 9; program selectors span exactly 0–13.
 
 ## Instrument / ToneMaker table
 
@@ -108,10 +108,14 @@ The pointer entries themselves resolve **all 35 instrument/sample headers plus t
 | 22,321 | 7 |
 | 31,250 | 1 |
 
+## Program-selection lead
+
+Immediately after the sequence/voice pointer area is a 14-entry `u16` table at LOW `0x1017D8`. Its values are `1, 2, 4, 7, 8, 9, 15, 21, 22, 24, 27, 28, 29, 31`. The SunMidi corpus uses exactly 14 program selectors (`0..13`), and every table value is a valid index within the 35-object instrument bank. This is therefore the leading candidate for the program→instrument remap, but it remains labeled **high-confidence / not yet code-xref-proven** until the playback routine that consumes it is identified.
+
 ## Next audio work
 
-1. fully specify the SunMidi/SunMidiAr command stream;
-2. map sequence program numbers through the segmented instrument table;
+1. prove the 14-entry program→instrument remap through playback-code xrefs;
+2. determine the remaining SunMidi field semantics (`DT`, note-word upper byte, volume-word upper byte, and tempo scaling);
 3. identify which game screens/characters invoke each sequence/voice ID from code xrefs;
 4. name voice/SFX entries from decoded audio and call sites;
 5. determine the exact instrument object payload/header semantics and convert instruments losslessly.
