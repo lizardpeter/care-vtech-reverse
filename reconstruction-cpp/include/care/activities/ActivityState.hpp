@@ -19,6 +19,20 @@ struct FriendMatchingState final {
     [[nodiscard]] constexpr bool complete() const noexcept {
         return current_pair_index == target_pairs;
     }
+
+    enum class ProgressAction : std::uint8_t {
+        ContinueBoard,
+        CompleteActivity,
+    };
+
+    // Retail 0x21A96 compares [0x0028] directly against [0x002A].
+    // Equality is the completed/exhausted path; otherwise the current
+    // progress index continues to address the active board/object entry.
+    [[nodiscard]] constexpr ProgressAction progress_action() const noexcept {
+        return complete()
+            ? ProgressAction::CompleteActivity
+            : ProgressAction::ContinueBoard;
+    }
 };
 
 struct TenderheartColorState final {
