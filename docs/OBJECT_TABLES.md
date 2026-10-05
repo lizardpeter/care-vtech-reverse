@@ -1,65 +1,128 @@
 # Serialized object/factory tables
 
-A second large data-driven object layer is now recovered from the LOW data bank.
+The per-mode resource format contains **two distinct serialized object
+sections**, both consumed by the common resource loader and both ultimately
+feeding the runtime class/object system.
 
-## Record format
+The earlier reverse only modeled the second section.  The complete census is
+now:
 
-There are **476 validated seven-word records**. Every record has a known class descriptor in word +5 and the constant marker **`0x4643`** in word +6:
+- **287 objects** in optional `0x4443`-tagged sections across 17 modes;
+- **476 objects** in mandatory `0x4643`-tagged sections across all 39 modes;
+- **763 serialized objects total**.
+
+## Resource-block anchor
+
+Every public mode ID selects one resource block through
+`0xADA7[mode_id]`.  The object sections begin at resource-relative word
+offset **`0x12C`**.
+
+See [`MODE_RESOURCES.md`](MODE_RESOURCES.md) for the code proof of the
+mode-to-resource join.
+
+## Optional `0x4443` section
+
+17 of the 39 modes begin the object area with a compact five-word head:
 
 ```text
-+0  field0
-+1  field1
-+2  field2
-+3  field3
-+4  field4
-+5  class descriptor
-+6  0x4643
++0 field0
++1 field1
++2 object count
++3 class descriptor
++4 0x4443
 ```
 
-The first five fields are intentionally left generically named until their owning loader is fully decompiled. Many later records look position/resource-like, but assigning coordinate or asset semantics prematurely would be unsafe.
+The head counts as the first object.  It is followed by exactly
+`count - 1` ordinary seven-word records:
 
-## Group structure
+```text
++0 field0
++1 field1
++2 field2
++3 field3
++4 field4
++5 class descriptor
++6 0x4443
+```
 
-The 476 records form **39 consecutive groups** at exact seven-word stride.
+A two-word trailer ends this section.
 
-A useful internal validation is now complete: the first record of each group contains the group's record count in field +3. After recovering the previously missed 19-handler class `0xB06C`, **all 39 groups match their embedded count exactly**.
+The count/stride invariant validates in all 17 modes.  Section populations are:
 
-This is strong evidence that these are intentional serialized object/factory lists rather than coincidental class-pointer patterns.
+```text
+06:13  07:8   08:12  09:7
+0B:70  0C:88  0D:22  0E:6
+12:12
+14:8   15:9   16:8   17:8
+21:5   22:5   23:2   26:4
+```
 
-The most frequently referenced descriptors in these tables include:
+The exceptionally large Share Bear populations (70 / 88) explain a large body
+of mode-local objects that was absent from the first 0x4643-only census.
 
-- `0xBB92`: 140 records
-- `0xB2F6`: 91 records
-- `0xBC6B`: 59 records
-- `0xBBAA`: 21 records
-- `0xBED2`: 19 records
-- `0xBEA2`: 18 records
-- `0xBEAE`: 18 records
-- `0xB27E`: 11 records
+## Mandatory `0x4643` section
 
-## Large controller families
+All 39 resource blocks then contain a seven-word `0x4643` section:
 
-Five descriptors stand out as a tightly related 14-handler family:
+```text
++0 field0
++1 field1
++2 field2
++3 field3
++4 field4
++5 class descriptor
++6 0x4643
+```
 
-| descriptor | instance words | records | constructor |
-|---:|---:|---:|---:|
-| `0xB101` | 29 | 4 | `0x11F49` |
-| `0xB141` | 14 | 1 | `0x1FA1C` |
-| `0xB181` | 27 | 1 | `0x16AB5` |
-| `0xB1C1` | 22 | 3 | `0x136C4` |
-| `0xB201` | 32 | 1 | `0x12B6B` |
+For the first record, field +3 is also the exact section object count.  The
+loader then consumes precisely that many seven-word records.  A final
+seven-word record with class=0 and marker=0 terminates the section.
 
-They share most of the same `0x210x` and `0x201x` event vocabulary and are instantiated through serialized data rather than ordinary nearby constant calls. They remain a notable related controller family, but they are **not currently identified as the five Learning Adventure roots**. The actual five-way Learning Adventure branch is now proven at selector class `0xB448` in runtime mode `0x05`; these serialized classes require a separate linkage before receiving gameplay names.
+All **39 / 39** embedded counts match the recovered record count.
 
-Other large classes include `0xB27E`, `0xB332`, and `0xB3A8`, but the earlier grouping that also treated `0xB448` as a possible Learning Zone controller is retired. `0xB448` is now proven to be the **five-choice Learning Adventure selector**. The remaining serialized controller families are being left unnamed until their owning runtime modes/resources are directly established.
+## Proven field semantics
 
-## Shared child class
+The first five ordinary fields are no longer completely anonymous.
 
-Static class-creation analysis shows many of the large controller candidates create the same child descriptor `0xB7DD` from events `0x2102` and/or `0x2104`. `B7DD` itself implements the `0x210x` lifecycle family, making it a strong shared UI/service-object candidate rather than an activity root.
+Class `B3A8` in Color Champion provides direct code evidence:
+
+- **field +0 = resource/object type ID.**  Its constructor reads the first
+  serialized word and explicitly dispatches IDs `0x0431..0x0434`.
+- **field +1 / +2 = X / Y placement coordinates.**  The constructor advances
+  through the far record, reads these two words consecutively, and passes them
+  together into the visual/object placement routine.  The data independently
+  agrees: the four Color Champion objects use X=`0x60,0xA0,0xE0,0x120`
+  with a common Y=`0x50`.
+- **field +3 = per-object state/config value.**  It is read separately after
+  X/Y and passed to the shared object-state service at `0xEF45`.  Its exact
+  universal semantic name is still being narrowed because different classes
+  use this field differently.
+- **field +4** remains unambiguously present but is not yet assigned a
+  universal semantic name.  It is frequently zero; special/header records
+  also use `0xFFFF`.
+
+The loader passes a far pointer to the serialized record into the class
+constructor, which is why individual classes can consume the fields
+differently while sharing the same record envelope.
+
+## Construction loops
+
+The common mode-resource loader beginning at `0xC021` contains **two
+separate object-construction loops**.  Both ultimately call central object
+creator `0x212CC`; this matches the two marker sections rather than one flat
+table.
+
+The loader uses SPG24x system DMA registers `0x3E00..0x3E03` to pull
+resource words into working RAM while iterating the sections.
 
 ## Reproducibility
 
 ```bash
 python tools/object_tables.py "...LOW.bin" -o build/object_tables.json
+python tools/mode_resources.py "...LOW.bin" -o build/mode_resources.json
 python tools/class_graph.py "...LOW.bin" -o build/class_graph.json
 ```
+
+The next record-format target is field +4 and a more precise universal name
+for field +3.  Those require following several classes with different uses of
+the same envelope, rather than extrapolating from Color Champion alone.
