@@ -39,9 +39,10 @@ The first structural pass is already well beyond simple file carving:
 - **per-activity state analysis** now names core objective variables including Friend `0x0028/0x002A`, Bedtime `0x0057`, Funshine `0x0020`, and Color Champion `0x0033`, and exposes Share Bear's previously hidden dynamic `B500` gameplay objects;
 - the persistent state word `0x21FD` is substantially decoded: bit `0x0001` = difficulty, bit `0x0002` = **two-player flag**, bit `0x0004` = **music enabled**, bits `0x0008..0x0080` = the five Adventure completion flags, and bit `0x0100` enables Continue;
 - mode `0x25` is now proven to be a **hidden audio/sound test**, entered from the main menu through secret event `0x2108`; its first audition row is exactly 27 IDs (`0x8000..0x801A`), matching the 27 recovered SunMidi/SunMidiAr streams;
-- the **shared runtime event protocol** is now partially named from code: update tick, pre-unload, activate/deactivate, mode-enter, OK, Quit, Help, ABC/Learning Zone, directional input, input release, and the hidden-test gesture;
+- the **shared runtime event protocol** is now partially named from code: update tick, pre-unload, **audio-slot released**, activate/deactivate, mode-enter, OK, Quit, Help, ABC/Learning Zone, directional input, input release, and the hidden-test gesture;
+- the **C++26 reconstruction is now compiling and tested**, with typed runtime modes/events, persistent settings/progress, rating flow, proven activity rules, and initial per-activity state models;
 
-The planned source-level outputs are a **faithful C++26 reconstruction** and a separate **latest-stable-Rust + Vulkan 1.4 modernization**. See [`docs/RECONSTRUCTION_TARGETS.md`](docs/RECONSTRUCTION_TARGETS.md).
+The source-level work has now begun with a **compilable C++26 faithful reconstruction** under [`reconstruction-cpp/`](reconstruction-cpp/); a separate **latest-stable-Rust + Vulkan 1.4 modernization** remains the later second implementation. See [`docs/RECONSTRUCTION_TARGETS.md`](docs/RECONSTRUCTION_TARGETS.md).
 
 This is an active whole-cartridge reverse-engineering project. “Mapped” above means the structure and pointers are established; it does not yet mean every gameplay routine, sequence command, graphic asset, or data table has a final semantic name.
 
