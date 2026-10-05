@@ -78,6 +78,15 @@ static_assert(to_underlying(DirectionMask::Down) == 0x0020);
 static_assert(has_direction(0x0020, DirectionMask::Down));
 static_assert(!has_direction(0x0020, DirectionMask::Up));
 
+static_assert(HiddenAudioInputMask == 0x0520);
+static_assert(HiddenAudioNeutralBase == 0x0500);
+static_assert(HiddenAudioDownBit == 0x0020);
+static_assert(hidden_audio_input_gate(0x0520));
+static_assert(!hidden_audio_input_gate(0x0500));
+static_assert(hidden_audio_selector_index(0x046E) == 0);
+static_assert(hidden_audio_selector_index(0x0480) == 18);
+static_assert(!hidden_audio_selector_index(0x0481).has_value());
+
 static_assert(hidden_audio_test_range(HiddenAudioTestRow::MusicSequences).first == 0x8000);
 static_assert(hidden_audio_test_range(HiddenAudioTestRow::MusicSequences).last == 0x801A);
 static_assert(hidden_audio_test_range(HiddenAudioTestRow::MusicSequences).count() == 27);
