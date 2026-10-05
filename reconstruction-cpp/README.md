@@ -21,6 +21,8 @@ The project targets **C++26**. Use the newest practical conforming toolchain rat
 - the public-mode-ID → non-ordered registry record → per-mode resource-table join used by the retail mode loader;
 - the `B4D4` five-word menu header, six-word choice records, far-pointer target lists, and `N=0` special-action representation;
 - the `B448` five-entry Learning Adventure selector state and its proven activity/completion/mode-family mapping;
+- Learning Zone selector routing, including resolved Number Matching `0x18` single-player / `0x19` two-player selection from persistent bit `0x0002`;
+- a source-level `BB62` transition phase model and an end-to-end transition execution plan joining old-object release, destructor targets, root-only `0x0102/0x0100` boundaries, new-mode construction, and final `0x201A` broadcasts;
 - proven shared lifecycle/input event IDs and the exact five-event mode-transition lifecycle;
 - typed `0x2003` mode-transition request while its control-bit semantics remain raw;
 - persistent settings/progress word `0x21FD`: difficulty, one/two-player, music, Continue, and five Adventure completion bits;
