@@ -9,6 +9,7 @@ enum class EventId : std::uint16_t {
     PreUnloadRelease = 0x0101,
     AudioSlotReleased = 0x0103,
 
+    RequestModeTransition = 0x2003,
     Activate = 0x2014,
     Deactivate = 0x2015,
     ModeEnter = 0x201A,
