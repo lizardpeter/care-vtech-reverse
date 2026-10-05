@@ -7,18 +7,62 @@
   "spawn_record_words": 3,
   "common_nine_mode_descriptor": "0xB4D4",
   "common_nine_mode_ids": [
-    "0x0F","0x10","0x11","0x1A","0x1B","0x1C","0x1D","0x1E","0x20"
+    "0x0F",
+    "0x10",
+    "0x11",
+    "0x1A",
+    "0x1B",
+    "0x1C",
+    "0x1D",
+    "0x1E",
+    "0x20"
   ],
   "common_nine_mode_configs": [
-    {"mode":"0x1D","config":"0x2D0C1","flags":"0x8003"},
-    {"mode":"0x10","config":"0x2D0DD","flags":"0x8006"},
-    {"mode":"0x0F","config":"0x2D0F2","flags":"0x8006"},
-    {"mode":"0x11","config":"0x2D105","flags":"0x8006"},
-    {"mode":"0x20","config":"0x2D165","flags":"0x8006"},
-    {"mode":"0x1A","config":"0x2D118","flags":"0x8006"},
-    {"mode":"0x1C","config":"0x2D12B","flags":"0x8006"},
-    {"mode":"0x1B","config":"0x2D13E","flags":"0x8001"},
-    {"mode":"0x1E","config":"0x2D178","flags":"0x8006"}
+    {
+      "mode": "0x1D",
+      "config": "0x2D0C1",
+      "flags": "0x8003"
+    },
+    {
+      "mode": "0x10",
+      "config": "0x2D0DD",
+      "flags": "0x8006"
+    },
+    {
+      "mode": "0x0F",
+      "config": "0x2D0F2",
+      "flags": "0x8006"
+    },
+    {
+      "mode": "0x11",
+      "config": "0x2D105",
+      "flags": "0x8006"
+    },
+    {
+      "mode": "0x20",
+      "config": "0x2D165",
+      "flags": "0x8006"
+    },
+    {
+      "mode": "0x1A",
+      "config": "0x2D118",
+      "flags": "0x8006"
+    },
+    {
+      "mode": "0x1C",
+      "config": "0x2D12B",
+      "flags": "0x8006"
+    },
+    {
+      "mode": "0x1B",
+      "config": "0x2D13E",
+      "flags": "0x8001"
+    },
+    {
+      "mode": "0x1E",
+      "config": "0x2D178",
+      "flags": "0x8006"
+    }
   ],
   "evidence": [
     "0x24EBD indexes the registry in 10-word strides and copies exactly ten words.",
@@ -26,5 +70,35 @@
     "B4D4 event 0x201A switches on global current mode ID 0x21FE across the 0x0F..0x20 range.",
     "The nine B4D4 mode records each supply a different far configuration pointer."
   ],
-  "interpretation": "Strong candidate for the common launch/config layer of the nine documented learning activities; exact activity-name mapping remains unproven."
+  "interpretation": "The nine B4D4 records are menu/settings/navigation states, not the nine learning games. Mode 0x05 instead spawns B448, a proven five-choice Learning Adventure selector.",
+  "common_nine_mode_role": "reusable menu/navigation controller",
+  "learning_adventure_selector": {
+    "mode": "0x05",
+    "descriptor": "0xB448",
+    "choices": 5,
+    "exit_target": "0x1D",
+    "learning_zone_target": "0x1A",
+    "selection_routes": [
+      {
+        "index": 0,
+        "target": "0x0A"
+      },
+      {
+        "index": 1,
+        "target": "0x0B or 0x0C (saved-state dependent)"
+      },
+      {
+        "index": 2,
+        "target": "0x0E"
+      },
+      {
+        "index": 3,
+        "target": "0x0D"
+      },
+      {
+        "index": 4,
+        "target": "0x06 or 0x08 (saved-state dependent)"
+      }
+    ]
+  }
 }
