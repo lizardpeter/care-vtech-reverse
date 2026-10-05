@@ -13,6 +13,21 @@
 
 namespace care::runtime {
 
+// Retail 0x212CC returns an object identity/handle used by later event and
+// ownership paths. Its numeric encoding/table slot layout is not yet proven,
+// so the reconstruction keeps the value strongly typed but opaque.
+struct ObjectHandle final {
+    std::uint16_t raw{};
+
+    friend constexpr bool operator==(ObjectHandle, ObjectHandle) noexcept = default;
+};
+
+inline constexpr ObjectHandle NullObjectHandle{0};
+
+[[nodiscard]] constexpr bool valid_object_handle(ObjectHandle handle) noexcept {
+    return handle != NullObjectHandle;
+}
+
 struct ClassCatalog final {
     std::vector<ClassDescriptor> descriptors{};
 
@@ -31,6 +46,19 @@ struct ClassCatalog final {
 make_class_catalog(std::vector<ClassDescriptor> descriptors) {
     return ClassCatalog{.descriptors = std::move(descriptors)};
 }
+
+struct ObjectCreateRequest final {
+    std::uint16_t descriptor_word{};
+    std::uint16_t constructor_arg0{};
+    std::uint16_t constructor_arg1{};
+};
+
+struct ObjectCreateResult final {
+    ObjectHandle handle{};
+    std::uint16_t descriptor_word{};
+    std::uint16_t instance_words{};
+    std::uint32_t constructor_target_word{};
+};
 
 struct ObjectConstructionPlan final {
     std::uint16_t descriptor_word{};
@@ -62,6 +90,29 @@ struct SpawnObjectConstructionPlan final {
     std::uint16_t constructor_arg0{};
     std::uint16_t constructor_arg1{};
 };
+
+[[nodiscard]] inline std::optional<ObjectCreateResult>
+object_create_result_contract(
+    const ClassCatalog& catalog,
+    ObjectCreateRequest request,
+    ObjectHandle returned_handle
+) noexcept {
+    if (!valid_object_handle(returned_handle)) {
+        return std::nullopt;
+    }
+
+    const auto plan = object_construction_plan(catalog, request.descriptor_word);
+    if (!plan) {
+        return std::nullopt;
+    }
+
+    return ObjectCreateResult{
+        .handle = returned_handle,
+        .descriptor_word = request.descriptor_word,
+        .instance_words = plan->instance_words,
+        .constructor_target_word = plan->constructor_target_word,
+    };
+}
 
 [[nodiscard]] inline std::optional<SpawnObjectConstructionPlan>
 spawn_object_construction_plan(
