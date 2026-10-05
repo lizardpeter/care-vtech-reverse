@@ -49,6 +49,9 @@ static_assert(hidden_audio_test_range(HiddenAudioTestRow::MusicSequences).last =
 static_assert(hidden_audio_test_range(HiddenAudioTestRow::MusicSequences).count() == 27);
 static_assert(hidden_audio_test_range(HiddenAudioTestRow::Row1).count() == 397);
 static_assert(hidden_audio_test_range(HiddenAudioTestRow::Row2).count() == 32);
+static_assert(hidden_audio_music_sequence_index(0x8000) == 0);
+static_assert(hidden_audio_music_sequence_index(0x801A) == 26);
+static_assert(!hidden_audio_music_sequence_index(0x801B).has_value());
 
 static_assert(learning_adventure_mode_family(LearningAdventureActivity::Friend).count == 1);
 static_assert(learning_adventure_mode_family(LearningAdventureActivity::Friend)[0] == ModeId::FriendMatching);
