@@ -112,6 +112,20 @@ The pointer entries themselves resolve **all 35 instrument/sample headers plus t
 
 Immediately after the sequence/voice pointer area is a 14-entry `u16` table at LOW `0x1017D8`. Its values are `1, 2, 4, 7, 8, 9, 15, 21, 22, 24, 27, 28, 29, 31`. The SunMidi corpus uses exactly 14 program selectors (`0..13`), and every table value is a valid index within the 35-object instrument bank. This is therefore the leading candidate for the program→instrument remap, but it remains labeled **high-confidence / not yet code-xref-proven** until the playback routine that consumes it is identified.
 
+## Runtime audio slot service
+
+The shared runtime service around `0xF330` maintains up to **100 indexed
+audio slots** using tables rooted at `0x0655..0x0661`.
+
+The service can dispatch SunMidi/music through `0x1C7D1` and effect/event
+audio through `0x258EA`. When a slot becomes free it broadcasts runtime event
+**`0x0103`**. Forced slot teardown at `0xF525` generates the same event
+before clearing the slot metadata to `0xFFFF`.
+
+This event is now named **audio_slot_released**. 62 of the 64 unique class
+handlers subscribed to it call back into `0xF330`, tying the notification
+directly to queued narration/effect progression across the game.
+
 ## Hidden audio/sound test
 
 A hidden cartridge test screen is now recovered as runtime mode **`0x25`**.
