@@ -1,6 +1,7 @@
 #include <cassert>
 
 #include <care/activities/ActivityState.hpp>
+#include <care/audio/AudioIds.hpp>
 
 #include <care/runtime/ActivityRules.hpp>
 #include <care/runtime/ActivitySelection.hpp>
@@ -15,6 +16,22 @@
 
 using namespace care::runtime;
 using namespace care::activities;
+using namespace care::audio;
+
+static_assert(SequenceCount == 27);
+static_assert(VoiceSfxCount == 298);
+static_assert(SequenceVoicePointerCount == 325);
+static_assert(InstrumentObjectCount == 35);
+static_assert(RuntimeAudioSlotCount == 100);
+static_assert(VoiceSampleRateHz == 11'025);
+static_assert(sequence_test_id(0) == 0x8000);
+static_assert(sequence_test_id(26) == 0x801A);
+static_assert(!sequence_test_id(27).has_value());
+static_assert(sequence_index_from_test_id(0x8000) == 0);
+static_assert(sequence_index_from_test_id(0x801A) == 26);
+static_assert(voice_sfx_pointer_table_index(0) == 27);
+static_assert(voice_sfx_pointer_table_index(297) == 324);
+static_assert(!voice_sfx_pointer_table_index(298).has_value());
 
 static_assert(to_underlying(EventId::OkConfirm) == 0x2101);
 static_assert(to_underlying(EventId::HiddenTestGesture) == 0x2108);
