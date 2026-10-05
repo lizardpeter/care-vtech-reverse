@@ -7,8 +7,7 @@ namespace care::runtime {
 enum class EventId : std::uint16_t {
     UpdateTick = 0x0001,
     PreUnloadRelease = 0x0101,
-    // 0x0103 is intentionally unresolved. Do not invent a semantic name yet.
-    Unknown0103 = 0x0103,
+    AudioSlotReleased = 0x0103,
 
     Activate = 0x2014,
     Deactivate = 0x2015,
