@@ -1,0 +1,55 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+namespace care::runtime {
+
+enum class HiddenAudioTestRow : std::uint8_t {
+    MusicSequences = 0,
+    Row1 = 1,
+    Row2 = 2,
+};
+
+struct IdRange final {
+    std::uint16_t first{};
+    std::uint16_t last{};
+
+    [[nodiscard]] constexpr bool contains(std::uint16_t value) const noexcept {
+        return value >= first && value <= last;
+    }
+
+    [[nodiscard]] constexpr std::uint16_t count() const noexcept {
+        return static_cast<std::uint16_t>(last - first + 1U);
+    }
+};
+
+// B6E1 constructor 0x2350D initializes these exact inclusive bounds.
+// Only row 0 has a fully proven namespace name today.
+inline constexpr std::array<IdRange, 3> HiddenAudioTestRanges{{
+    {0x8000, 0x801A},
+    {0x2000, 0x218C},
+    {0xC000, 0xC01F},
+}};
+
+[[nodiscard]] constexpr IdRange
+hidden_audio_test_range(HiddenAudioTestRow row) noexcept {
+    return HiddenAudioTestRanges[static_cast<std::size_t>(row)];
+}
+
+struct HiddenAudioTestState final {
+    HiddenAudioTestRow row{HiddenAudioTestRow::MusicSequences};
+    std::uint16_t selected_id{HiddenAudioTestRanges[0].first};
+
+    [[nodiscard]] constexpr bool selection_in_range() const noexcept {
+        return hidden_audio_test_range(row).contains(selected_id);
+    }
+
+    constexpr void select_row(HiddenAudioTestRow new_row) noexcept {
+        row = new_row;
+        selected_id = hidden_audio_test_range(row).first;
+    }
+};
+
+} // namespace care::runtime
