@@ -69,6 +69,20 @@ def decode_control(words: list[int], pc: int) -> Insn:
         return Insn(pc, 2, "goto", bank | words[pc + 1])
 
     key = (op1 << 4) | op0
+
+    # Any remaining load into PC from indirect memory is a computed transfer.
+    # The common bounded switch idiom is recovered separately by
+    # decode_switch_targets(); arbitrary forms must stop linear fall-through.
+    if op0 == 9 and reg_a == 7 and op1 == 3:
+        return Insn(pc, 1, "indirect_goto")
+
+    # µ'nSP pop can restore a register range including PC.  This is used by
+    # the runtime for indirect constructor/handler invocation.  Once PC is in
+    # the restored range there is no valid sequential fall-through.
+    if key == 0x29 and reg_a + 1 < 8 and reg_a + op_n < 8:
+        if reg_a + op_n >= 7:
+            return Insn(pc, 1, "indirect_goto")
+
     if key in BAD_KEYS:
         return Insn(pc, length, "invalid", valid=False)
 
@@ -236,6 +250,11 @@ def walk(words: list[int], seeds: list[int], max_linear: int = 20000) -> dict:
                 edges.append((pc, ins.target, "goto"))
                 if ins.target is not None and 0 <= ins.target < len(words):
                     todo.append(ins.target)
+                break
+
+            if ins.kind == "indirect_goto":
+                edges.append((pc, None, "indirect_goto"))
+                stops["indirect_goto"] += 1
                 break
 
             if ins.kind.startswith("j"):
