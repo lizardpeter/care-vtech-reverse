@@ -22,6 +22,11 @@ KNOWN = {
         "confidence": "high",
         "meaning": "regular runtime/gameplay update or service tick",
     },
+    0x0100: {
+        "name": "mode_resources_loaded",
+        "confidence": "proven",
+        "meaning": "root-only notification emitted after new-mode resource/video setup; root finalizes then broadcasts mode-enter",
+    },
     0x0101: {
         "name": "pre_unload_release",
         "confidence": "high",
@@ -137,6 +142,10 @@ def main() -> None:
     require(words, 0x24B63, [0x990C, 0x2105], "directional event")
     require(words, 0x24AA4, [0x990C, 0x2107], "input release event")
     require(words, 0x24A80, [0x990C, 0x2108, 0x9642], "hidden test event")
+
+    # Resource/video load completion reaches the root through 0x0100.
+    require(words, 0x0C7FE, [0x990C, 0x0100, 0xD8C8, 0xF041, 0xC278],
+            "mode resources loaded event")
 
     # Resource shutdown broadcasts 0x0101 immediately before the bulk object
     # teardown service, then emits the root-only 0x0102 callback.
