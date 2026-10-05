@@ -141,6 +141,48 @@ static_assert(root_runtime_handler(EventId::ModeObjectsUnloaded) == 0x24DC9);
 static_assert(root_runtime_handler(EventId::UpdateTick) == 0x24DE6);
 static_assert(root_runtime_handler(EventId::ModeResourcesLoaded) == 0x25005);
 
+constexpr bool root_runtime_transition_flow() {
+    RootRuntimeState root{};
+    if (!root_transition_sequence_valid(root)) {
+        return false;
+    }
+
+    root.request_transition({ModeId::FriendMatching, 0x0804});
+    if (root.phase != RootTransitionPhase::ReleaseRequested
+        || !root_transition_sequence_valid(root)) {
+        return false;
+    }
+
+    root.mode_objects_unloaded();
+    if (root.phase != RootTransitionPhase::OldObjectsDestroyed) {
+        return false;
+    }
+
+    root.begin_loading_pending_mode();
+    if (root.phase != RootTransitionPhase::LoadingNewMode) {
+        return false;
+    }
+
+    root.mode_resources_loaded();
+    if (root.phase != RootTransitionPhase::ResourcesReady) {
+        return false;
+    }
+
+    root.mode_enter_broadcast_complete();
+    if (root.phase != RootTransitionPhase::Entered
+        || root.current_mode != ModeId::FriendMatching
+        || root.transition_pending()) {
+        return false;
+    }
+
+    root.settle();
+    return root.phase == RootTransitionPhase::Idle
+        && root.current_mode == ModeId::FriendMatching
+        && root_transition_sequence_valid(root);
+}
+
+static_assert(root_runtime_transition_flow());
+
 static_assert(to_underlying(ClassId::RootRuntime) == 0xBB62);
 static_assert(to_underlying(ClassId::MenuNavigationController) == 0xB4D4);
 static_assert(to_underlying(ClassId::LearningAdventureSelector) == 0xB448);
