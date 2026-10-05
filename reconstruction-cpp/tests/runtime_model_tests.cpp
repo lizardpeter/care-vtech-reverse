@@ -187,6 +187,23 @@ constexpr bool root_runtime_transition_flow() {
 
 static_assert(root_runtime_transition_flow());
 
+static_assert(ResourceModeIndexGlobal == 0x2052);
+static_assert(SavedCurrentActivityModeGlobal == 0x21FA);
+static_assert(PersistentSettingsProgressGlobal == 0x21FD);
+static_assert(CurrentRuntimeModeGlobal == 0x21FE);
+
+constexpr bool retail_global_mode_flow() {
+    RetailRuntimeGlobals globals{};
+    globals.select_mode(ModeId::ColorChampion);
+    if (globals.current_mode != ModeId::ColorChampion
+        || globals.resource_mode_index != 0x13) {
+        return false;
+    }
+    globals.remember_current_activity();
+    return globals.saved_current_activity_mode == ModeId::ColorChampion;
+}
+static_assert(retail_global_mode_flow());
+
 static_assert(to_underlying(ClassId::RootRuntime) == 0xBB62);
 static_assert(to_underlying(ClassId::MenuNavigationController) == 0xB4D4);
 static_assert(to_underlying(ClassId::LearningAdventureSelector) == 0xB448);
