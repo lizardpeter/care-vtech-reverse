@@ -100,6 +100,94 @@ def decode_control(words: list[int], pc: int) -> Insn:
     return Insn(pc, length, "normal")
 
 
+def decode_switch_targets(
+    words: list[int],
+    pc: int,
+    code_lo: int = 0x8000,
+    code_hi: int = 0x2BC00,
+) -> list[int] | None:
+    """Recover the common bounded local jump-table idiom.
+
+    Care Bears frequently compiles switches as:
+
+        ... normalize index in rN ...
+        cmp rN, #MAX
+        jbe in_range
+        goto default
+    in_range:
+        add rN, #TABLE
+        load pc, [rN]
+
+    TABLE contains low 16-bit in-bank code addresses.  Only this strongly
+    validated shape is recovered; arbitrary indirect PC loads remain unknown.
+    """
+    if not (0 <= pc < len(words)):
+        return None
+
+    op = words[pc]
+    op0 = op >> 12
+    reg_a = (op >> 9) & 7
+    op1 = (op >> 6) & 7
+    op_n = (op >> 3) & 7
+    reg_b = op & 7
+
+    # load pc, [rN] with no post/pre increment.
+    if not (op0 == 9 and reg_a == 7 and op1 == 3 and (op_n & 3) == 0):
+        return None
+    index_reg = reg_b
+
+    # Immediately preceding two-word instruction must be:
+    #   add rN, #TABLE
+    add_pc = pc - 2
+    if add_pc < 0:
+        return None
+    add = words[add_pc]
+    a0 = add >> 12
+    aa = (add >> 9) & 7
+    a1 = (add >> 6) & 7
+    an = (add >> 3) & 7
+    ab = add & 7
+    if not (a0 == 0 and aa == index_reg and a1 == 4 and an == 1 and ab == index_reg):
+        return None
+    table = words[add_pc + 1]
+
+    # Find the nearby upper-bound comparison on the same normalized index.
+    bound = None
+    for q in range(add_pc - 1, max(-1, add_pc - 10), -1):
+        cmpop = words[q]
+        c0 = cmpop >> 12
+        ca = (cmpop >> 9) & 7
+        c1 = (cmpop >> 6) & 7
+        cn = (cmpop >> 3) & 7
+        cb = cmpop & 7
+
+        # cmp rN, #imm6
+        if c0 == 4 and ca == index_reg and c1 == 1:
+            bound = cmpop & 0x3F
+            break
+
+        # cmp rN, #imm16
+        if (
+            q + 1 < add_pc
+            and c0 == 4 and ca == index_reg and c1 == 4
+            and cn == 1 and cb == index_reg
+        ):
+            bound = words[q + 1]
+            break
+
+    if bound is None or bound > 0x100:
+        return None
+    if table + bound >= len(words):
+        return None
+
+    bank = pc & 0x3F0000
+    targets = [bank | words[table + i] for i in range(bound + 1)]
+    if not all(code_lo <= target < code_hi for target in targets):
+        return None
+
+    return targets
+
+
 def walk(words: list[int], seeds: list[int], max_linear: int = 20000) -> dict:
     todo = deque(seeds)
     starts = set(seeds)
@@ -118,6 +206,15 @@ def walk(words: list[int], seeds: list[int], max_linear: int = 20000) -> dict:
                 break
             if not (0 <= pc < len(words)):
                 stops["outside_rom"] += 1
+                break
+
+            switch_targets = decode_switch_targets(words, pc)
+            if switch_targets is not None:
+                seen.add(pc)
+                for target in switch_targets:
+                    edges.append((pc, target, "switch"))
+                    todo.append(target)
+                stops["switch"] += 1
                 break
 
             ins = decode_control(words, pc)
