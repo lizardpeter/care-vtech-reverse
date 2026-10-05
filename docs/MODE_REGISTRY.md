@@ -131,6 +131,13 @@ numeric IDs.
 Bits **3..7** (`0x00F8`) of saved settings word `0x21FD` form a five-bit
 Learning Adventure completion field.
 
+The selector independently validates the bit order. Around `0x26174`, the code
+shifts `0x21FD` right by three and tests compact masks `1,2,4,8,16`; the five
+successful branches assign selector indices `0,1,2,3,4` respectively. Those
+indices are the already-mapped Friend, Share, Tenderheart, Bedtime, and
+Funshine slots. This makes the bear-to-bit mapping direct code evidence rather
+than elimination.
+
 Helper `0x29614` preserves the rest of `0x21FD`, ORs a one-hot
 five-bit activity mask into the compact field, shifts it into bits 3..7,
 persists the word through `0x1610D`, and then performs the requested
@@ -143,11 +150,11 @@ Four activity families call it with the following proven masks:
 | Friend Bear | `0x01` | `0x08` | `0x02` |
 | Share Bear | `0x02` | `0x10` | `0x03` |
 | Tenderheart Bear | `0x04` | `0x20` | `0x04` |
-| Bedtime Bear | `0x10` | `0x80` | `0x01` |
+| Funshine Bear | `0x10` | `0x80` | `0x01` |
 
-The remaining completion bit is `0x40` (compact mask `0x08`), so it belongs
-to Funshine Bear; the relevant completion family writes that bit directly
-instead of going through `0x29614`.
+The remaining completion bit is `0x40` (compact mask `0x08`) and belongs to
+Bedtime Bear; the relevant completion family writes that bit directly instead
+of going through `0x29614`.
 
 Helper `0x295EC` tests:
 
@@ -162,7 +169,7 @@ all-five-adventures-completed final feedback screen.
 
 Modes `0x01..0x04` are therefore not generic unknown interstitials anymore:
 they are the four activity-specific `B99C` completion/transition screens
-requested by Bedtime, Friend, Share, and Tenderheart respectively. Funshine
+requested by Funshine, Friend, Share, and Tenderheart respectively. Bedtime
 uses the direct-bit path and proceeds through the common completion check
 without one of these four mode IDs.
 
