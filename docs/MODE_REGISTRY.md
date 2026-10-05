@@ -37,31 +37,62 @@ Each record is passed to the central object creator `0x212CC`.
 
 This explains many class instantiations that never appear as a constant immediately before a direct `call 0x212CC`: the descriptor comes from the mode table instead.
 
-## Nine-mode activity family
+## Reusable menu/navigation controller `0xB4D4`
 
-Nine registry records have the same single spawned class, descriptor **`0xB4D4`**, but pass different far configuration pointers:
+Nine registry records spawn class **`0xB4D4`** with different far configuration blocks. Follow-up handler analysis proves that this is a reusable **menu/navigation controller**, not a nine-game gameplay wrapper.
 
-| mode | B4D4 config | flags |
-|---:|---:|---:|
-| `0x0F` | `0x2D0F2` | `0x8006` |
-| `0x10` | `0x2D0DD` | `0x8006` |
-| `0x11` | `0x2D105` | `0x8006` |
-| `0x1A` | `0x2D118` | `0x8006` |
-| `0x1B` | `0x2D13E` | `0x8001` |
-| `0x1C` | `0x2D12B` | `0x8006` |
-| `0x1D` | `0x2D0C1` | `0x8003` |
-| `0x1E` | `0x2D178` | `0x8006` |
-| `0x20` | `0x2D165` | `0x8006` |
+Its configuration begins with five words:
 
-This is the strongest current structural candidate for the game's **common nine-activity launch/config layer**, because the retail game contains exactly five Learning Adventure activities and four Learning Zone activities. It is not yet sufficient to assign names such as Tenderheart Bear or Alphabet Adventure to individual mode IDs.
+```text
++0  menu style/state field
++1  help/instruction audio/event ID
++2  Learning Zone shortcut target mode (or 0xFFFF)
++3  Exit/back target mode (or 0xFFFF)
++4  selectable-item count
+```
 
-Additional evidence comes from `B4D4` itself:
+Those five words are followed by `count` six-word selectable-entry records. Each entry contains four selection/display fields plus a far pointer to an action descriptor.
 
-- its constructor stores and reads the supplied far configuration;
-- event `0x201A` explicitly switches on global current-mode word `0x21FE` across the `0x0F..0x20` range;
-- other `B4D4` handlers generate mode-dependent events and create shared child class `0xBB92`.
+The behavioral evidence is direct:
 
-This interpretation remains labeled **candidate** until the nine configuration blocks are tied to specific visible activities/resources.
+- event `0x2105` consumes directional-input bits and changes the selected item;
+- event `0x2102` reads config field +3 and routes to that mode — **Exit/back**;
+- event `0x2104` reads config field +2 and routes to that mode — **Learning Zone shortcut**;
+- event `0x2103` uses config field +1 through the shared audio/event service;
+- the constructor reads config field +4 as the number of menu choices.
+
+The nine B4D4 modes are therefore menu/settings/navigation states.
+
+### Identified menu states
+
+Mode **`0x1D`** is the strongest current **main-menu** identification. Its B4D4 config has three choices and no Exit/back mode; its actions route into the Learning Adventure, Learning Zone, and Options flows.
+
+Mode **`0x20`** has two choices, Exit/back target `0x1D`, and matching menu-controller behavior; it is the strongest current **Options / music-setting menu** candidate.
+
+Modes `0x1A`, `0x1B`, and `0x1C` are inside the Learning Zone navigation flow. Exact human-facing labels are still being assigned from their action records and resources.
+
+## Five-choice Learning Adventure selector
+
+Mode **`0x05`** does **not** use B4D4. It spawns class **`0xB448`**, whose handlers prove that it is the five-choice Learning Adventure character/game selector:
+
+- it initializes and manages exactly **five selectable entries**;
+- event `0x2105` moves the selection through indices `0..4`;
+- event `0x2102` exits to mode `0x1D` (main menu);
+- event `0x2104` jumps to mode `0x1A` (Learning Zone flow);
+- event `0x2103` invokes the selector's help/instruction audio;
+- event `0x2101` confirms the selected index and routes it into one of five gameplay-mode families.
+
+The currently proven selection-to-mode routing is:
+
+| selector index | initial gameplay mode/family |
+|---:|---|
+| 0 | `0x0A` |
+| 1 | `0x0B` or `0x0C`, selected from saved state |
+| 2 | `0x0E` |
+| 3 | `0x0D` |
+| 4 | `0x06` or `0x08`, selected from saved state |
+
+These are the five Learning Adventure branches. The exact mapping of indices 0–4 to Tenderheart, Share, Bedtime, Friend, and Funshine is being proven from their voice/resource IDs rather than guessed from screen position.
 
 ## Reproducibility
 
