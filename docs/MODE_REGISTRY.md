@@ -63,6 +63,18 @@ The behavioral evidence is direct:
 
 The nine B4D4 modes are therefore menu/settings/navigation states.
 
+### Action target-list format
+
+The far pointer at the end of each six-word choice record does **not** point to an opcode stream. Its first word is a candidate count `N`, followed by `N` runtime-mode IDs:
+
+```text
+N, target_0, target_1, ... target_(N-1)
+```
+
+For `N > 0`, event `0x2101` selects a target using the runtime remainder helper; `N=1` is therefore deterministic and `N=4` selects one of four variants. `N=0` enters menu/mode-specific special handling. `tools/menu_configs.py` reproduces this decoding.
+
+The nine B4D4 modes are therefore menu/settings/navigation states.
+
 ### Identified menu states
 
 Mode **`0x1D`** is the strongest current **main-menu** identification. Its B4D4 config has three choices and no Exit/back mode; its actions route into the Learning Adventure, Learning Zone, and Options flows.
@@ -92,7 +104,37 @@ The currently proven selection-to-mode routing is:
 | 3 | `0x0D` |
 | 4 | `0x06` or `0x08`, selected from saved state |
 
-These are the five Learning Adventure branches. The exact mapping of indices 0–4 to Tenderheart, Share, Bedtime, Friend, and Funshine is being proven from their voice/resource IDs rather than guessed from screen position.
+These are the five Learning Adventure branches. Cross-checking the selector topology against the retail five-bear screen and then validating the resulting branches against exact Easy/Difficult gameplay constants resolves the mapping:
+
+| selector index | bear / activity | mode family | independent code check |
+|---:|---|---|---|
+| 0 | Friend Bear — Matching | `0x0A` | controller selects **9 / 15** pairs |
+| 1 | Bedtime Bear — Numbers and Counting | `0x0B / 0x0C` | two saved-state variants of the same center-bear branch |
+| 2 | Tenderheart Bear — Colors | `0x0E` | controller selects **4 / 6** missing colors |
+| 3 | Share Bear — Shapes and Colors | `0x0D` | ordered collection branch; Easy structures use the 12-item target |
+| 4 | Funshine Bear — Letters | `0x06 / 0x08` | shared family selects **12 / 16** letters |
+
+The exact constants make Friend, Tenderheart, and Funshine especially strong identifications; Bedtime and Share are also fixed by the proven selector layout plus elimination/gameplay structure.
+
+## Four-choice Learning Zone selector
+
+Mode **`0x1B`** is the four-choice Learning Zone game-selection menu. Its four B4D4 action records resolve as:
+
+| choice | action | resolved game |
+|---:|---|---|
+| 0 | deterministic target `0x12` | **Alphabet Adventure** |
+| 1 | special path selecting `0x18` or `0x19` | **Number Matching** |
+| 2 | four-target family `0x14,0x15,0x16,0x17` | **Shape Sorter** |
+| 3 | deterministic target `0x13` | **Color Champion** |
+
+These names are not based only on menu order. The gameplay initializers independently reproduce the retail difficulty targets:
+
+- `0x12` writes **10 / 15** — Alphabet Adventure's Star Buddy counts.
+- `0x18/0x19` writes **6 / 9** — Number Matching's pair counts.
+- `0x14..0x17` share the same falling-object engine — Shape Sorter variants.
+- `0x13` writes **6 / 10** rounds and initializes Easy with **4 colors** — Color Champion.
+
+See [`GAME_FLOW.md`](GAME_FLOW.md) for the consolidated activity map.
 
 ## Reproducibility
 
