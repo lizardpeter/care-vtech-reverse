@@ -79,9 +79,13 @@ The nine B4D4 modes are therefore menu/settings/navigation states.
 
 Mode **`0x1D`** is the strongest current **main-menu** identification. Its B4D4 config has three choices and no Exit/back mode; its actions route into the Learning Adventure, Learning Zone, and Options flows.
 
-Mode **`0x20`** has two choices, Exit/back target `0x1D`, and matching menu-controller behavior; it is the strongest current **Options / music-setting menu** candidate.
+Mode **`0x20`** is now proven to be the final **Music On/Off** menu. Its confirm branch at `0x18AF9` sets or clears bit **`0x0004`** in global settings word `0x21FD`; both visible choices then use the same deterministic target list returning to mode `0x1D`.
 
-Modes `0x1A`, `0x1B`, and `0x1C` are inside the Learning Zone navigation flow. Exact human-facing labels are still being assigned from their action records and resources.
+Mode **`0x0F`** is the corresponding **Easy/Difficult** selector. Its mode-specific confirm branch at `0x18AB6` writes bit **`0x0001`** of `0x21FD`, the same bit later read by the gameplay initializers for all proven difficulty-dependent target counts.
+
+The main-menu special path can enter **mode `0x25`** before the final music menu. Mode `0x25` spawns class `B6E1` and has an explicit back path to `0x1D`; it is therefore part of the Options flow, but its exact intermediate presentation/transition role is still being traced.
+
+Modes `0x1A`, `0x1B`, and `0x1C` are inside the Learning Zone navigation flow.
 
 ## Five-choice Learning Adventure selector
 
