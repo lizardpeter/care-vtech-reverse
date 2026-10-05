@@ -5,6 +5,9 @@ Care Bears stores class metadata as:
   [instance_words, handler_count, ctor_slot, dtor_slot,
    event_id, handler_slot, ...]
 
+A declared event entry may be the explicit null pair (0, 0).  These are real
+records used by several descriptors and must not invalidate the class.
+
 Each *_slot points to a two-word far function pointer:
   [segment, offset] -> (segment << 16) | offset
 
@@ -58,13 +61,38 @@ def parse_descriptor(
         pairs.append((words[p], words[p + 1]))
         p += 2
 
-    slots = [ctor_slot, dtor_slot] + [slot for _, slot in pairs]
-    if not all(slot_lo <= slot < slot_hi for slot in slots):
+    # Constructor/destructor are always live far-pointer slots.
+    if not (slot_lo <= ctor_slot < slot_hi and slot_lo <= dtor_slot < slot_hi):
+        return None
+    ctor_target = far_target(words, ctor_slot)
+    dtor_target = far_target(words, dtor_slot)
+    if not (
+        ctor_target is not None and code_lo <= ctor_target < code_hi
+        and dtor_target is not None and code_lo <= dtor_target < code_hi
+    ):
         return None
 
-    targets = [far_target(words, slot) for slot in slots]
-    if not all(t is not None and code_lo <= t < code_hi for t in targets):
-        return None
+    handlers = []
+    for event_id, slot in pairs:
+        if event_id == 0 and slot == 0:
+            handlers.append({
+                "event_id": 0,
+                "slot_word": 0,
+                "target_word": None,
+                "null": True,
+            })
+            continue
+        if not (slot_lo <= slot < slot_hi):
+            return None
+        target = far_target(words, slot)
+        if target is None or not (code_lo <= target < code_hi):
+            return None
+        handlers.append({
+            "event_id": event_id,
+            "slot_word": slot,
+            "target_word": target,
+            "null": False,
+        })
 
     return {
         "descriptor_word": start,
@@ -72,17 +100,10 @@ def parse_descriptor(
         "instance_words": instance_words,
         "handler_count": handler_count,
         "constructor_slot_word": ctor_slot,
-        "constructor_target_word": targets[0],
+        "constructor_target_word": ctor_target,
         "destructor_slot_word": dtor_slot,
-        "destructor_target_word": targets[1],
-        "handlers": [
-            {
-                "event_id": event_id,
-                "slot_word": slot,
-                "target_word": targets[i + 2],
-            }
-            for i, (event_id, slot) in enumerate(pairs)
-        ],
+        "destructor_target_word": dtor_target,
+        "handlers": handlers,
     }
 
 def scan_descriptors(
