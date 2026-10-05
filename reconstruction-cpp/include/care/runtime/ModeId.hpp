@@ -7,6 +7,12 @@ namespace care::runtime {
 enum class ModeId : std::uint16_t {
     StartupTransition = 0x00,
 
+    // Activity-specific Learning Adventure completion/interstitial screens.
+    FunshineCompletionInterstitial = 0x01,
+    FriendCompletionInterstitial = 0x02,
+    ShareCompletionInterstitial = 0x03,
+    TenderheartCompletionInterstitial = 0x04,
+
     LearningAdventureSelector = 0x05,
     FunshineA = 0x06,
     FunshineB = 0x08,
