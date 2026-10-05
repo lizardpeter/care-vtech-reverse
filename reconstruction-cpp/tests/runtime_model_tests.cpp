@@ -2,6 +2,7 @@
 #include <cassert>
 
 #include <care/activities/ActivityState.hpp>
+#include <care/activities/ShapeSorter.hpp>
 #include <care/audio/AudioIds.hpp>
 #include <care/audio/AudioImageLayout.hpp>
 #include <care/audio/ImaAdpcm.hpp>
@@ -415,6 +416,18 @@ static_assert(AlphabetAdventureState::active_player_progress_slots(false) == 1);
 static_assert(AlphabetAdventureState::active_player_progress_slots(true) == 2);
 static_assert(NumberMatchingState::player_setup_passes(false) == 1);
 static_assert(NumberMatchingState::player_setup_passes(true) == 2);
+static_assert(ShapeSorterInitializerWord == 0x2B4B5);
+static_assert(ShapeSorterCompanionDescriptorWord == 0xBE45);
+static_assert(ShapeSorterFallingDescriptorWord == 0xBAB8);
+static_assert(ShapeSorterFallingObjectCount == 4);
+static_assert(ShapeSorterEvent2004 == 0x2004);
+static_assert(ShapeSorterEvent2010 == 0x2010);
+static_assert(ShapeSorterSharedStateWord0 == 0x0010);
+static_assert(ShapeSorterSharedStateWord1 == 0x0011);
+static_assert(is_shape_sorter_mode(ModeId::ShapeSorterA));
+static_assert(is_shape_sorter_mode(ModeId::ShapeSorterD));
+static_assert(!is_shape_sorter_mode(ModeId::ColorChampion));
+static_assert(shape_sorter_runtime_layout(ModeId::ShapeSorterC).falling_object_count == 4);
 
 static_assert(ColorChampionState::for_difficulty(Difficulty::Easy).target_rounds == 6);
 static_assert(ColorChampionState::for_difficulty(Difficulty::Easy).color_state == 4);
