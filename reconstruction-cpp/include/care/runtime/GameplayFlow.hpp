@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <optional>
 
+#include <care/runtime/ActivityRules.hpp>
 #include <care/runtime/ModeId.hpp>
 #include <care/runtime/PersistentState.hpp>
 
@@ -35,6 +36,53 @@ learning_zone_after_difficulty(bool player_count_screen_available) noexcept {
     return player_count_screen_available
         ? ModeId::LearningZonePlayerCount
         : ModeId::LearningZoneSelector;
+}
+
+
+constexpr void set_difficulty(PersistentState& state, Difficulty difficulty) noexcept {
+    state.set_difficult(difficulty == Difficulty::Difficult);
+}
+
+// Adventure Easy/Difficult mode 0x0F writes bit 0 and proceeds through the
+// new-game transition screen 0x1F.
+[[nodiscard]] constexpr ModeId
+choose_adventure_difficulty(PersistentState& state, Difficulty difficulty) noexcept {
+    set_difficulty(state, difficulty);
+    return ModeId::NewGameTransition;
+}
+
+// B99C mode 0x1F establishes Continue/progress bit 0x0100 before entering the
+// five-bear selector.
+[[nodiscard]] constexpr ModeId
+establish_new_adventure_progress(PersistentState& state) noexcept {
+    state.set_continue_available(true);
+    return ModeId::LearningAdventureSelector;
+}
+
+// Learning Zone Easy/Difficult mode 0x1A writes the same difficulty bit, then
+// the IOC5-backed platform gate decides whether player-count mode 0x1C appears.
+[[nodiscard]] constexpr ModeId
+choose_learning_zone_difficulty(
+    PersistentState& state,
+    Difficulty difficulty,
+    bool player_count_screen_available
+) noexcept {
+    set_difficulty(state, difficulty);
+    return learning_zone_after_difficulty(player_count_screen_available);
+}
+
+// Learning Zone one/two-player mode 0x1C writes bit 0x0002 and enters 0x1B.
+[[nodiscard]] constexpr ModeId
+choose_learning_zone_player_count(PersistentState& state, bool two_player) noexcept {
+    state.set_two_player(two_player);
+    return ModeId::LearningZoneSelector;
+}
+
+// Options mode 0x20 sets/clears music bit 0x0004 and both choices return 0x1D.
+[[nodiscard]] constexpr ModeId
+choose_music_enabled(PersistentState& state, bool enabled) noexcept {
+    state.set_music_enabled(enabled);
+    return ModeId::MainMenu;
 }
 
 [[nodiscard]] constexpr AdventureCompletionTransition
