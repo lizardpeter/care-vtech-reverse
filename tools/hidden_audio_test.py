@@ -46,9 +46,11 @@ def main() -> None:
     require(words, 0x2352B, [0x6309, 0x8000], "row0 base")
     require(words, 0x23538, [0x9309, 0x2000], "row1 base")
     require(words, 0x23545, [0x6309, 0x4000], "row2 base")
-    # Maxima are materialized using negated-immediate forms:
-    # -0x7FE6 = 0x801A, -0x3E74 = 0xC18C?  We report the values proven
-    # from the navigation limits below rather than relying only on comments.
+    # Maxima are materialized directly/through negated-immediate forms:
+    # -0x7FE6 = 0x801A and -0x3FE1 = 0xC01F.
+    require(words, 0x23531, [0x690C, 0x7FE6], "row0 maximum")
+    require(words, 0x2353E, [0x950A, 0x218C], "row1 maximum")
+    require(words, 0x2354A, [0x690C, 0x3FE1], "row2 maximum")
 
     rows = [
         {"row": 0, "start": 0x8000, "end": 0x801A, "count": 0x1B,
