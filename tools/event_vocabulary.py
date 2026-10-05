@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Recover and validate the Care Bears runtime event vocabulary.
+
+The class descriptors provide the receiver side of the protocol.  A handful of
+engine/input call sites provide enough independent evidence to assign semantic
+names to the shared lifecycle and controller events below.
+
+Unknown gameplay-specific 0x20xx events remain numeric by design.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+
+from class_descriptors import scan_descriptors, words_from
+
+KNOWN = {
+    0x0001: {
+        "name": "update_tick",
+        "confidence": "high",
+        "meaning": "regular runtime/gameplay update or service tick",
+    },
+    0x0101: {
+        "name": "pre_unload_release",
+        "confidence": "high",
+        "meaning": "pre-unload cleanup; handlers release/destroy owned runtime objects",
+    },
+    0x2014: {
+        "name": "activate",
+        "confidence": "high",
+        "meaning": "activate/enable an object or controller",
+    },
+    0x2015: {
+        "name": "deactivate",
+        "confidence": "high",
+        "meaning": "deactivate/disable an object or controller",
+    },
+    0x201A: {
+        "name": "mode_enter",
+        "confidence": "high",
+        "meaning": "mode/object entry initialization after mode objects are constructed",
+    },
+    0x2101: {
+        "name": "ok_confirm",
+        "confidence": "proven",
+        "meaning": "V.Smile OK button / confirm",
+    },
+    0x2102: {
+        "name": "quit_back",
+        "confidence": "proven",
+        "meaning": "V.Smile Quit button / back",
+    },
+    0x2103: {
+        "name": "help",
+        "confidence": "proven",
+        "meaning": "V.Smile Help button",
+    },
+    0x2104: {
+        "name": "abc_learning_zone",
+        "confidence": "proven",
+        "meaning": "V.Smile ABC button; used by Care Bears as Learning Zone shortcut",
+    },
+    0x2105: {
+        "name": "directional_input",
+        "confidence": "proven",
+        "meaning": "joystick/directional movement with encoded direction bits",
+    },
+    0x2107: {
+        "name": "input_release",
+        "confidence": "high",
+        "meaning": "combined controller state returned to neutral / input released",
+    },
+    0x2108: {
+        "name": "hidden_test_gesture",
+        "confidence": "proven",
+        "meaning": "hidden gesture/test event; only B4D4 handles it, entering sound test",
+    },
+}
+
+def require(words: list[int], addr: int, expected: list[int], label: str) -> None:
+    actual = words[addr:addr + len(expected)]
+    if actual != expected:
+        raise SystemExit(
+            f"{label} signature mismatch at {addr:#x}: "
+            f"expected {[hex(x) for x in expected]}, got {[hex(x) for x in actual]}"
+        )
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("rom", type=Path, help="verified LOW ROM")
+    ap.add_argument("-o", "--output", type=Path)
+    args = ap.parse_args()
+
+    words = words_from(args.rom.read_bytes())
+    descriptors = scan_descriptors(
+        words, 0xB000, 0xC000, 0xB000, 0xD000, 0x8000, 0x2BC00
+    )
+
+    counts = Counter()
+    receivers: dict[int, list[dict]] = {}
+    for d in descriptors:
+        for h in d["handlers"]:
+            if h.get("null"):
+                continue
+            event = h["event_id"]
+            counts[event] += 1
+            receivers.setdefault(event, []).append({
+                "descriptor_word": d["descriptor_word"],
+                "handler_word": h["target_word"],
+            })
+
+    # Low-level controller decoder: internal button values 1..4 map directly
+    # to the four standard V.Smile buttons.
+    require(words, 0x24B10, [0x990C, 0x2101], "OK event")
+    require(words, 0x24B14, [0x990C, 0x2102], "Quit event")
+    require(words, 0x24B18, [0x990C, 0x2103], "Help event")
+    require(words, 0x24B1C, [0x990C, 0x2104], "ABC event")
+
+    # Directional and release events.
+    require(words, 0x24B63, [0x990C, 0x2105], "directional event")
+    require(words, 0x24AA4, [0x990C, 0x2107], "input release event")
+    require(words, 0x24A80, [0x990C, 0x2108, 0x9642], "hidden test event")
+
+    # Resource shutdown broadcasts 0x0101 immediately before the bulk object
+    # teardown service, then emits the root-only 0x0102 callback.
+    require(words, 0x0C96A, [0x990C, 0x0101], "pre-unload event")
+    require(words, 0x0C96D, [0xF041, 0xC278], "pre-unload dispatcher")
+    require(words, 0x0C96F, [0xF042, 0x12BB], "bulk object teardown")
+    require(words, 0x0C975, [0x990C, 0x0102], "post-unload root event")
+
+    # Root mode entry broadcasts 0x201A after constructing all mode objects.
+    require(words, 0x25018, [0x9309, 0x201A], "mode-enter event")
+    require(words, 0x2501B, [0xF041, 0xC278], "mode-enter dispatcher")
+
+    known_rows = []
+    for event, meta in sorted(KNOWN.items()):
+        known_rows.append({
+            "event_id": event,
+            **meta,
+            "receiver_classes": counts.get(event, 0),
+            "receivers": receivers.get(event, []),
+        })
+
+    report = {
+        "descriptor_count": len(descriptors),
+        "known_events": known_rows,
+        "unresolved_events": [
+            {
+                "event_id": event,
+                "receiver_classes": count,
+                "receivers": receivers[event],
+            }
+            for event, count in sorted(
+                counts.items(), key=lambda kv: (-kv[1], kv[0])
+            )
+            if event not in KNOWN
+        ],
+        "reserved_or_absent_standard_input_event": {
+            "event_id": 0x2106,
+            "receiver_classes": counts.get(0x2106, 0),
+            "note": "no validated class descriptor handles 0x2106",
+        },
+    }
+
+    encoded = json.dumps(report, indent=2) + "\n"
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(encoded, encoding="utf-8")
+    else:
+        print(encoded, end="")
+
+if __name__ == "__main__":
+    main()
