@@ -11,7 +11,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-DEFAULT_RANGES=[(0x010000,0x011000),(0x014000,0x01F000),(0x020000,0x02E000),(0x030000,0x057000)]
+DEFAULT_RANGES=[(0x010000,0x011000),(0x014000,0x01F000),(0x020000,0x02E000),(0x030000,0x057800)]
 
 def u16le(data: bytes, off: int) -> int:
     return data[off] | (data[off+1]<<8)
