@@ -34,6 +34,7 @@
 #include <care/runtime/ObjectRuntime.hpp>
 #include <care/runtime/RootRuntime.hpp>
 #include <care/runtime/RetailGlobals.hpp>
+#include <care/runtime/RuntimeTransitionPlan.hpp>
 #include <care/runtime/MenuConfig.hpp>
 #include <care/runtime/MenuController.hpp>
 #include <care/runtime/ModeTransition.hpp>
@@ -992,6 +993,22 @@ int main() {
     assert(full_mode_plan->objects.top_level_spawns.size() == 1);
     assert(full_mode_plan->objects.compact_4443_head.has_value());
     assert(full_mode_plan->objects.section_4643.size() == 2);
+
+    const auto transition_plan = build_runtime_transition_plan(
+        rom_view,
+        *registry,
+        *resource_pointers,
+        catalog,
+        *mode_manifest,
+        ModeTransitionRequest{ModeId::StartupTransition, 0x0804}
+    );
+    assert(transition_plan.has_value());
+    assert(transition_plan->request.target == ModeId::StartupTransition);
+    assert(transition_plan->old_mode_pre_unload.size() == 5);
+    assert(transition_plan->old_mode_destruction.size() == 5);
+    assert(transition_plan->new_mode.load.resource_block_word == 800);
+    assert(transition_plan->new_mode.objects.top_level_spawns.size() == 1);
+    assert(transition_plan->new_mode_enter.size() == 5);
 
     // Synthetic whole voice bank: 298 exact 42-byte SunplusTech.02 objects.
     constexpr std::size_t synthetic_sequence_prefix_bytes = 54;
