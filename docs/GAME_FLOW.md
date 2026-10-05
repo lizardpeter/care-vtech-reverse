@@ -65,6 +65,36 @@ The five completion flags are:
 When all five are set, `0x295EC` routes to final feedback mode `0x24`
 instead of the ordinary post-game menu.
 
+### Adventure completion writes and interstitial modes
+
+The activity completion paths now line up exactly with the selector bit order:
+
+| activity | compact flag value | persisted bit in `0x21FD` | completion transition |
+|---|---:|---:|---|
+| Friend | `1` | `0x08` | delayed helper `0x29614` -> mode `0x02` |
+| Share | `2` | `0x10` | delayed helper `0x29614` -> mode `0x03` |
+| Tenderheart | `4` | `0x20` | delayed helper `0x29614` -> mode `0x04` |
+| Bedtime | `8` | `0x40` | inline mask update -> direct `0x295EC` check |
+| Funshine | `16` | `0x80` | delayed helper `0x29614` -> mode `0x01` |
+
+Helper `0x29614` is now decoded as a three-argument completion-transition
+service.  It merges the compact one-hot completion flag into bits `3..7`,
+persists `0x21FD`, and sends event `0x2003` carrying the requested
+interstitial mode and delay.
+
+The four direct helper callers prove the mode mapping:
+
+- Funshine completion -> mode `0x01`;
+- Friend completion -> mode `0x02`;
+- Share completion -> mode `0x03`;
+- Tenderheart completion -> mode `0x04`.
+
+Bedtime is the exception: its `0x40` completion update is inlined and it
+immediately invokes `0x295EC`, so it has no `0x01..0x04` interstitial.
+
+Modes `0x01..0x04` therefore form **activity-specific Learning Adventure
+completion/interstitial screens**, not four unrelated transition states.
+
 ## Learning Adventure: complete mode mapping
 
 Class `0xB448` manages five indices. Its navigation and per-index highlight events match the retail screen arrangement:
