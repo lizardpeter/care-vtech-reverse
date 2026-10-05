@@ -12,6 +12,12 @@ struct FriendMatchingRules {
     }
 };
 
+struct ShareBearRules {
+    [[nodiscard]] static constexpr std::uint16_t target_kites(Difficulty difficulty) noexcept {
+        return difficulty == Difficulty::Easy ? 12 : 18;
+    }
+};
+
 struct TenderheartColorRules {
     [[nodiscard]] static constexpr std::uint16_t missing_colors(Difficulty difficulty) noexcept {
         return difficulty == Difficulty::Easy ? 4 : 6;
