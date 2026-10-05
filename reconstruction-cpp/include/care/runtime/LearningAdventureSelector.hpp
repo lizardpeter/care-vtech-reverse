@@ -34,6 +34,25 @@ persistent_activity(LearningAdventureActivity activity) noexcept {
     return AdventureActivity::Friend;
 }
 
+// The selector condition for Share is exactly the saved difficulty bit.
+// Which polarity selects 0x0B vs 0x0C is intentionally left unresolved here.
+[[nodiscard]] constexpr bool
+share_variant_selector_bit(const PersistentState& persistent) noexcept {
+    return persistent.difficult();
+}
+
+// Funshine uses platform status derived from the sum of I/O words
+// 0x3D2C + 0x3D2D. The recovered branch is parity/status based, but the
+// 0x06/0x08 polarity is intentionally not guessed.
+[[nodiscard]] constexpr bool
+funshine_variant_selector_parity(
+    std::uint16_t io_3d2c,
+    std::uint16_t io_3d2d
+) noexcept {
+    return ((static_cast<std::uint32_t>(io_3d2c)
+        + static_cast<std::uint32_t>(io_3d2d)) & 1U) != 0;
+}
+
 struct LearningAdventureSelectorState final {
     std::uint8_t selected_index{};
 
