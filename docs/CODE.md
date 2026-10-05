@@ -35,10 +35,10 @@ The routine reached by the cartridge-resident RESET vector, `0x00AFEC`, immediat
 
 ## Direct-call census
 
-Scanning only the current high-confidence executable ranges produces:
+Scanning the current high-confidence executable ranges, now extended through byte `0x057800` so the late bootstrap at `0x2B9A5` is included, produces:
 
-- **4,048** direct far-call sites
-- **544** distinct direct call targets
+- **4,088** direct far-call sites
+- **561** distinct direct call targets
 - **60** direct far-goto sites
 - **48** distinct direct goto targets
 
@@ -53,15 +53,17 @@ The hottest call targets are useful anchors for identifying shared engine/runtim
 | `0x0258EA` | `0x04B1D4` | 128 |
 | `0x00F525` | `0x01EA4A` | 125 |
 | `0x00F23F` | `0x01E47E` | 122 |
-| `0x021338` | `0x042670` | 105 |
-| `0x00F330` | `0x01E660` | 98 |
+| `0x021338` | `0x042670` | 106 |
+| `0x00F330` | `0x01E660` | 99 |
 | `0x00EF45` | `0x01DE8A` | 93 |
 
 These names remain numeric until their semantics are proven by callers, hardware accesses, or runtime behavior.
 
 ## Hardware-xref semantic recovery
 
-A direct-memory hardware-xref pass over the call-assisted CFG currently recovers **547 function starts**. **139 functions** have at least one proven direct access to SPG2xx hardware/RAM, totaling **644 direct hardware xrefs**. This deliberately excludes indirect accesses, so these are lower bounds.
+Hardware xref counts remain deliberately conservative while computed jump tables are being added to the CFG. Instructions such as `load pc, [r1]` are real indirect switches; treating them as fall-through inflates reachability, while stopping at them can miss unseeded switch cases. The named hardware anchors below are independently validated even where aggregate coverage is still being recomputed.
+
+A direct-memory hardware-xref pass over the call-assisted CFG previously recovered **547 function starts**. **139 functions** have at least one proven direct access to SPG2xx hardware/RAM, totaling **644 direct hardware xrefs**. This deliberately excludes indirect accesses, so these are lower bounds.
 
 Current direct-xref totals are:
 
