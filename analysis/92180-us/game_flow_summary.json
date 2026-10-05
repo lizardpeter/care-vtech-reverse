@@ -143,5 +143,26 @@
     "color_champion_difficulty_branch": "0x17E39",
     "bedtime_target_generator": "0x1E5C4"
   },
-  "interpretation_note": "B4D4 is menu/navigation infrastructure. Share/Bedtime labels were corrected after direct gameplay analysis: 0x0D contains the Bedtime number-range generator; 0x0B/0x0C is the Share branch."
+  "interpretation_note": "B4D4 is menu/navigation infrastructure. Share/Bedtime labels were corrected after direct gameplay analysis: 0x0D contains the Bedtime number-range generator; 0x0B/0x0C is the Share branch.",
+  "common_completion_flow": {
+    "rating_helper": "0x295B9",
+    "category_to_mode": {
+      "0": "0x22",
+      "1": "0x23",
+      "2": "0x21",
+      "3": "0x26"
+    },
+    "feedback_class": "0xB99C",
+    "post_game_menu": "0x1E",
+    "post_game_actions": [
+      "replay/continue saved current activity via global 0x21FA",
+      "return to Learning Adventure selector 0x05 or Learning Zone selector 0x1B"
+    ],
+    "known_rating_callers": [
+      "0x13F50",
+      "0x184E0",
+      "0x1942B",
+      "0x22884"
+    ]
+  }
 }
