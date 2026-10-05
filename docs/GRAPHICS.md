@@ -2,9 +2,17 @@
 
 ## SPG2xx rendering model
 
-The SPG2xx renderer uses packed indexed pixels with **2, 4, 6, or 8 bits per pixel**. Background tiles and sprites can use widths/heights of **8, 16, 32, or 64 pixels** depending on attributes. Palette RAM holds 16-bit RGB555 values; bit 15 participates in transparency handling.
+The SPG2xx renderer uses packed indexed pixels with **2, 4, 6, or 8 bits per pixel**. Background tiles and sprites can use widths/heights of **8, 16, 32, or 64 pixels** depending on attributes. Palette RAM is at word addresses `0x2B00–0x2BFF` and stores 16-bit RGB555-like entries used by the PPU.
 
-The renderer consumes packed pixel bits MSB-first. `tools/render_tiles.py` implements a source-neutral raw tile-sheet view of these packed formats. It renders palette indices to grayscale by default, so it is useful before the correct runtime palette has been associated with an asset.
+MAME's SPG2xx implementation confirms the core V.Smile video map:
+
+- `0x2800–0x28FF`: PPU/video registers
+- `0x2900–0x29FF`: scroll RAM
+- `0x2A00–0x2AFF`: horizontal-compression RAM
+- `0x2B00–0x2BFF`: palette RAM
+- `0x2C00–0x2FFF`: sprite RAM
+
+The renderer consumes packed pixel bits MSB-first. `tools/render_tiles.py` implements a source-neutral raw tile-sheet view of these packed formats.
 
 ## Current cartridge findings
 
@@ -12,18 +20,64 @@ The renderer consumes packed pixel bits MSB-first. `tools/render_tiles.py` imple
 
 `0x000000–0x007FFF` is a compact graphics-like bank. Interpreting it as raw/indexed image data exposes coherent repeated shapes rather than code or audio structure. After `0x008000`, HIGH is zero until the audio/music region begins near `0x035E66`.
 
-### LOW
+### LOW: main graphics bank
 
 Two major non-code data/asset banks are evident:
 
 - `0x090000–0x10FFFF`
 - `0x200000–0x3FFFFF`
 
-The second occupies roughly the final half of LOW and is the strongest candidate for the game's main packed graphics payload. Exact per-object boundaries are still being derived from pointer tables and rendering call sites; large monotonic-looking numeric runs are **not** being labeled as pointer tables until target validation proves them.
+The start of the second bank is now substantially stronger than a generic entropy classification. LOW `0x200000–0x200013` is zero, and rendering from **LOW `0x200014`** as **4-bpp, MSB-first packed pixels with 8×8 tile granularity** immediately produces coherent sprite/tile silhouettes. Equivalent 8-bpp views are visibly inconsistent/striped. This makes `0x200014` a high-confidence start of a real 4-bpp graphics stream.
+
+This does **not** imply that every byte through `0x3FFFFF` uses the same tile dimensions or mode; later portions visibly change structure and still need descriptor-driven boundaries.
+
+## Code → PPU cross-references
+
+`tools/unsp_hw_xrefs.py` performs a conservative direct-memory hardware-xref pass over the same recursive µ'nSP CFG used by the code analysis. On the verified US LOW dump it recovers **644 direct hardware references** from 48,243 decoded instruction starts.
+
+For graphics specifically:
+
+- **54 direct PPU-register references**: 43 writes, 11 reads, across 10 first-reached function owners.
+- **6 direct palette-RAM reads** from one routine.
+- **6 direct sprite-RAM references**: 5 writes and 1 read.
+- no direct references to `0x2900–0x2AFF`; those RAM windows are therefore likely reached indirectly in the recovered paths.
+
+The hottest PPU clusters are:
+
+| function word | LOW byte | PPU refs | significance |
+|---:|---:|---:|---|
+| `0x00C021` | `0x018042` | 12 | writes both page tile/attribute/segment state |
+| `0x01A145` | `0x03428A` | 10 | page-control/attribute update cluster |
+| `0x01A07A` | `0x0340F4` | 7 | page-1 control/scroll/attribute path |
+| `0x01A266` | `0x0344CC` | 6 | page-2 scroll/control/attribute path |
+| `0x00C809` | `0x019012` | 4 | page-1/page-2 X/Y scroll setup |
+| `0x01A3C6` | `0x03478C` | 4 | PPU update helper |
+| `0x0286D5` | `0x050DAA` | 4 | sprite/PPU status path |
+
+These addresses line up with MAME's named SPG2xx registers, including:
+
+- `0x2812/0x2818`: Page 1/2 attributes — depth, palette, dimensions, flips, and **BPP**
+- `0x2813/0x2819`: Page 1/2 controls
+- `0x2814/0x281A`: Page 1/2 tile addresses
+- `0x2815/0x281B`: Page 1/2 attribute addresses
+- `0x2820/0x2821`: Page 1/2 segment addresses
+- `0x2822`: sprite segment address
+- `0x2842`: sprite control
+- `0x2862/0x2863`: video IRQ enable / status-acknowledge
+
+That gives us concrete routines from which to propagate ROM graphics bases and BPP/palette settings instead of guessing them from image appearance.
+
+### Palette and sprite anchors
+
+Function **`0x028C63`** (LOW byte `0x0518C6`) directly reads palette RAM entries `0x2B31–0x2B36` in sequence. This is currently the cleanest palette-side code anchor.
+
+Function **`0x024393`** (LOW byte `0x048726`) writes the final sprite-RAM words `0x2FFC–0x2FFF`, including a second write to `0x2FFC`. That is a concrete sprite-list/update anchor.
+
+Exact machine-generated counts live in `analysis/hardware_xrefs_summary.json`.
 
 ## Why a raw tile sheet is not enough
 
-A correct reconstruction needs several pieces that can be selected dynamically by code:
+A correct reconstruction still needs the runtime-selected combination of:
 
 - graphics base/segment;
 - tile or sprite index;
@@ -34,13 +88,13 @@ A correct reconstruction needs several pieces that can be selected dynamically b
 - background tilemap / extra-attribute map;
 - runtime palette contents.
 
-Therefore the graphics plan is to combine static bank discovery with code xrefs to PPU registers and, where useful, MAME debugger traces. This avoids “pretty but wrong” extraction where bit depth or tile dimensions are guessed from visual noise.
+The static 4-bpp result at `0x200014` tells us a real format boundary. The PPU xrefs tell us where the game supplies the missing runtime parameters.
 
 ## Next graphics work
 
-1. identify routines writing PPU graphics-base and tilemap registers;
-2. propagate constant/far-pointer values feeding those writes;
-3. recover tile/sprite tables and palette sources;
-4. emit manifest entries tying source ROM ranges to format parameters;
-5. export lossless PNGs/sheets only after parameters are proven;
-6. correlate assets with the five Learning Adventure games and four Learning Zone games/screens.
+1. propagate register values through the `0x00C021` / `0x01Axxx` PPU writer families;
+2. resolve segment + tile-address pairs to exact ROM byte ranges;
+3. trace palette initialization/writes, including indirect palette-RAM population;
+4. decode the sprite list around the `0x024393` writer;
+5. emit a graphics manifest tying ROM ranges to BPP, dimensions, palette, and owning scene;
+6. correlate recovered assets with the five Learning Adventure games and four Learning Zone games/screens.
