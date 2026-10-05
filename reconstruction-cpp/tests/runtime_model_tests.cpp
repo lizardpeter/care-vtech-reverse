@@ -17,6 +17,7 @@
 #include <care/runtime/ClassId.hpp>
 #include <care/runtime/ActivitySelection.hpp>
 #include <care/runtime/EventId.hpp>
+#include <care/runtime/FeedbackController.hpp>
 #include <care/runtime/GameplayFlow.hpp>
 #include <care/runtime/HiddenAudioTest.hpp>
 #include <care/runtime/Input.hpp>
@@ -29,6 +30,7 @@
 #include <care/runtime/ModeRuntimePlan.hpp>
 #include <care/runtime/ObjectRuntime.hpp>
 #include <care/runtime/RootRuntime.hpp>
+#include <care/runtime/RetailGlobals.hpp>
 #include <care/runtime/MenuConfig.hpp>
 #include <care/runtime/ModeTransition.hpp>
 #include <care/runtime/PersistentState.hpp>
@@ -204,6 +206,36 @@ static_assert(learning_zone_mode_family(LearningZoneActivity::ShapeSorter).count
 static_assert(learning_zone_mode_family(LearningZoneActivity::ShapeSorter)[3] == ModeId::ShapeSorterD);
 static_assert(learning_zone_mode_family(LearningZoneActivity::ColorChampion)[0] == ModeId::ColorChampion);
 
+static_assert(feedback_screen_role(ModeId::StartupTransition)
+    == FeedbackScreenRole::StartupTransition);
+static_assert(feedback_screen_role(ModeId::FriendCompletionInterstitial)
+    == FeedbackScreenRole::AdventureCompletionInterstitial);
+static_assert(feedback_screen_role(ModeId::NewGameTransition)
+    == FeedbackScreenRole::NewAdventureTransition);
+static_assert(feedback_screen_role(ModeId::RatingCategory0)
+    == FeedbackScreenRole::ActivityRating);
+static_assert(feedback_screen_role(ModeId::AllAdventureActivitiesComplete)
+    == FeedbackScreenRole::AllAdventureComplete);
+static_assert(!feedback_screen_role(ModeId::MainMenu).has_value());
+static_assert(feedback_fixed_target(ModeId::StartupTransition) == ModeId::MainMenu);
+static_assert(feedback_fixed_target(ModeId::AllAdventureActivitiesComplete) == ModeId::MainMenu);
+static_assert(feedback_fixed_target(ModeId::RatingCategory2) == ModeId::PostActivityMenu);
+static_assert(!feedback_fixed_target(ModeId::FriendCompletionInterstitial).has_value());
+static_assert(post_activity_target(
+    PostActivityChoice::ReturnToSelector, true, ModeId::FriendMatching
+) == ModeId::LearningAdventureSelector);
+static_assert(post_activity_target(
+    PostActivityChoice::ReturnToSelector, false, ModeId::AlphabetAdventure
+) == ModeId::LearningZoneSelector);
+static_assert(post_activity_target(
+    PostActivityChoice::ReplayCurrentActivity, true, ModeId::FriendMatching
+) == ModeId::FriendMatching);
+static_assert(ResultCategoryMapperWord == 0x295B9);
+static_assert(AdventureCompletionPersistTransitionWord == 0x29614);
+static_assert(AdventureAllCompleteCheckWord == 0x295EC);
+static_assert(SavedCurrentActivityModeGlobal == 0x21FA);
+static_assert(PersistentSettingsProgressGlobal == 0x21FD);
+
 static_assert(to_underlying(rating_mode(RatingCategory::Category0)) == 0x22);
 static_assert(to_underlying(rating_mode(RatingCategory::Category1)) == 0x23);
 static_assert(to_underlying(rating_mode(RatingCategory::Category2)) == 0x21);
@@ -374,6 +406,15 @@ constexpr bool menu_saved_state_flow() {
 }
 
 static_assert(menu_saved_state_flow());
+
+constexpr bool b99c_new_game_transition_flow() {
+    PersistentState state{};
+    const auto target = complete_new_adventure_transition(state);
+    return target == ModeId::LearningAdventureSelector
+        && state.continue_available();
+}
+
+static_assert(b99c_new_game_transition_flow());
 
 constexpr bool hidden_audio_test_state_round_trip() {
     HiddenAudioTestState state{};
