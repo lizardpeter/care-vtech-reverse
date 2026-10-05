@@ -39,10 +39,18 @@ static_assert(FunshineLetterRules::target_letters(Difficulty::Easy) == 12);
 static_assert(FunshineLetterRules::target_letters(Difficulty::Difficult) == 16);
 static_assert(AlphabetAdventureRules::target_star_buddies(Difficulty::Easy) == 10);
 static_assert(AlphabetAdventureRules::target_star_buddies(Difficulty::Difficult) == 15);
+static_assert(AlphabetAdventureRules::player_progress_slots(false) == 1);
+static_assert(AlphabetAdventureRules::player_progress_slots(true) == 2);
 static_assert(NumberMatchingRules::target_pairs(Difficulty::Easy) == 6);
 static_assert(NumberMatchingRules::target_pairs(Difficulty::Difficult) == 9);
+static_assert(NumberMatchingRules::player_setup_passes(false) == 1);
+static_assert(NumberMatchingRules::player_setup_passes(true) == 2);
 static_assert(ColorChampionRules::target_rounds(Difficulty::Easy) == 6);
 static_assert(ColorChampionRules::target_rounds(Difficulty::Difficult) == 10);
+static_assert(ColorChampionRules::initial_color_state(Difficulty::Easy) == 4);
+static_assert(ColorChampionRules::initial_color_state(Difficulty::Difficult) == 1);
+static_assert(ColorChampionRules::player_state_slots(false) == 1);
+static_assert(ColorChampionRules::player_state_slots(true) == 2);
 
 static_assert(FriendMatchingState::for_difficulty(Difficulty::Easy).target_pairs == 9);
 static_assert(FriendMatchingState::for_difficulty(Difficulty::Difficult).target_pairs == 15);
@@ -54,8 +62,19 @@ static_assert(BedtimeNumberState::choose_requested_number(Difficulty::Easy, 5) =
 static_assert(BedtimeNumberState::choose_requested_number(Difficulty::Difficult, 0) == 11);
 static_assert(BedtimeNumberState::choose_requested_number(Difficulty::Difficult, 19) == 20);
 
-static_assert(ColorChampionState{6, 6}.complete());
-static_assert(!ColorChampionState{10, 9}.complete());
+static_assert(AlphabetAdventureState::active_player_progress_slots(false) == 1);
+static_assert(AlphabetAdventureState::active_player_progress_slots(true) == 2);
+static_assert(NumberMatchingState::player_setup_passes(false) == 1);
+static_assert(NumberMatchingState::player_setup_passes(true) == 2);
+
+static_assert(ColorChampionState::for_difficulty(Difficulty::Easy).target_rounds == 6);
+static_assert(ColorChampionState::for_difficulty(Difficulty::Easy).color_state == 4);
+static_assert(ColorChampionState::for_difficulty(Difficulty::Difficult).target_rounds == 10);
+static_assert(ColorChampionState::for_difficulty(Difficulty::Difficult).color_state == 1);
+static_assert(ColorChampionState::active_player_state_slots(false) == 1);
+static_assert(ColorChampionState::active_player_state_slots(true) == 2);
+static_assert(ColorChampionState{6, 6, 0, 0, 4}.complete());
+static_assert(!ColorChampionState{10, 9, 0, 0, 1}.complete());
 
 constexpr bool persistent_state_round_trip() {
     PersistentState state{};
