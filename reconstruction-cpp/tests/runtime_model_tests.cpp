@@ -21,6 +21,7 @@
 #include <care/runtime/LearningAdventureSelector.hpp>
 #include <care/runtime/ModeId.hpp>
 #include <care/runtime/ModeLifecycle.hpp>
+#include <care/runtime/ModeLoading.hpp>
 #include <care/runtime/ModeRegistry.hpp>
 #include <care/runtime/ModeResources.hpp>
 #include <care/runtime/MenuConfig.hpp>
@@ -560,6 +561,22 @@ int main() {
     assert(resource_pointers.has_value());
     assert(resource_pointers->resource_block_words[0] == 800);
     assert(resource_pointers->resource_block_words[38] == 838);
+
+    // The real registry is not stored in public mode-ID order. Simulate that
+    // explicitly while keeping each record's original table_index.
+    auto shuffled_registry = *registry;
+    const auto temp_record = shuffled_registry.records[0];
+    shuffled_registry.records[0] = shuffled_registry.records[26];
+    shuffled_registry.records[26] = temp_record;
+
+    const auto learning_zone_plan = build_mode_load_plan(
+        shuffled_registry,
+        *resource_pointers,
+        ModeId::LearningZoneDifficulty
+    );
+    assert(learning_zone_plan.has_value());
+    assert(learning_zone_plan->registry_index == 26);
+    assert(learning_zone_plan->resource_block_word == 826);
 
     // Resource block 800 -> object area 1100. Exercise both retail loaders.
     constexpr std::uint32_t resource_block_word = 800;
