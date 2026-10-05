@@ -109,12 +109,12 @@ These are the five Learning Adventure branches. Cross-checking the selector topo
 | selector index | bear / activity | mode family | independent code check |
 |---:|---|---|---|
 | 0 | Friend Bear — Matching | `0x0A` | controller selects **9 / 15** pairs |
-| 1 | Bedtime Bear — Numbers and Counting | `0x0B / 0x0C` | two saved-state variants of the same center-bear branch |
+| 1 | Share Bear — Shapes and Colors | `0x0B / 0x0C` | branch contains live **12 / 18** gameplay-state values |
 | 2 | Tenderheart Bear — Colors | `0x0E` | controller selects **4 / 6** missing colors |
-| 3 | Share Bear — Shapes and Colors | `0x0D` | ordered collection branch; Easy structures use the 12-item target |
+| 3 | Bedtime Bear — Numbers and Counting | `0x0D` | helper `0x1E5C4` generates **8..10** Easy and **11..20** Difficult target numbers |
 | 4 | Funshine Bear — Letters | `0x06 / 0x08` | shared family selects **12 / 16** letters |
 
-The exact constants make Friend, Tenderheart, and Funshine especially strong identifications; Bedtime and Share are also fixed by the proven selector layout plus elimination/gameplay structure.
+Friend, Tenderheart, Funshine, and Bedtime are now independently identified by exact gameplay constants/ranges. Share is the remaining `0x0B/0x0C` branch and additionally contains live 12/18 gameplay-state constants matching the kite objective.
 
 ## Four-choice Learning Zone selector
 
