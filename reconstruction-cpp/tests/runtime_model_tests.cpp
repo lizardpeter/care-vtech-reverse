@@ -223,6 +223,12 @@ static_assert(LearningAdventureSelectorState{0}.selected_activity_complete(selec
 static_assert(!LearningAdventureSelectorState{1}.selected_activity_complete(selector_progress));
 static_assert(LearningAdventureSelectorState{2}.selected_activity_complete(selector_progress));
 static_assert(LearningAdventureSelectorState{4}.selected_mode_family()->count == 2);
+static_assert(!share_variant_selector_bit(PersistentState{}));
+static_assert(share_variant_selector_bit(PersistentState{PersistentState::DifficultyMask}));
+static_assert(!funshine_variant_selector_parity(0, 0));
+static_assert(funshine_variant_selector_parity(1, 0));
+static_assert(funshine_variant_selector_parity(0, 1));
+static_assert(!funshine_variant_selector_parity(1, 1));
 
 static_assert(learning_adventure_mode_family(LearningAdventureActivity::Friend).count == 1);
 static_assert(learning_adventure_mode_family(LearningAdventureActivity::Friend)[0] == ModeId::FriendMatching);
