@@ -67,7 +67,7 @@ progress:
 - bit `0x0001`: Easy/Difficult;
 - bit `0x0002`: **two-player mode**; clear = single-player state paths,
   set = paired player-state paths;
-- bit `0x0004`: Music On/Off;
+- bit `0x0004`: **music enabled**; clear skips background-music playback, set reaches sequence playback;
 - bits `0x0008..0x0080`: five one-hot Learning Adventure completion flags;
 - bit `0x0100`: Learning Adventure has established progress / Continue is
   available.
