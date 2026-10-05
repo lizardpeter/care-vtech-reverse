@@ -1,0 +1,78 @@
+#pragma once
+
+#include <optional>
+#include <vector>
+
+#include <care/rom/WordView.hpp>
+#include <care/runtime/ModeObjectLifecycle.hpp>
+#include <care/runtime/ModeRuntimePlan.hpp>
+#include <care/runtime/ModeTransition.hpp>
+
+namespace care::runtime {
+
+// Source-level representation of the proven retail transition choreography:
+//
+//   0x2003 request
+//   -> 0x0101 broadcast to old objects
+//   -> 0x212BB bulk teardown / per-class destructors
+//   -> 0x0102 root-only notification
+//   -> load target mode/resource/object set
+//   -> 0x0100 root-only notification
+//   -> 0x201A broadcast to new objects
+//
+// The exact allocator handle-table mechanics remain intentionally outside this
+// plan until 0x212CC/0x212BB storage metadata is fully recovered.
+struct RuntimeTransitionPlan final {
+    ModeTransitionRequest request{};
+
+    std::vector<EventDispatchPlan> old_mode_pre_unload{};
+    std::vector<ObjectDestructionPlan> old_mode_destruction{};
+
+    ModeRuntimePlan new_mode{};
+    std::vector<EventDispatchPlan> new_mode_enter{};
+};
+
+[[nodiscard]] inline std::optional<RuntimeTransitionPlan>
+build_runtime_transition_plan(
+    const rom::WordView& rom,
+    const ModeRegistry& registry,
+    const ModeResourcePointerTable& resource_table,
+    const ClassCatalog& classes,
+    const ModeObjectConstructionManifest& old_mode_manifest,
+    ModeTransitionRequest request
+) {
+    const auto old_lifecycle = build_mode_object_lifecycle_plan(
+        classes,
+        old_mode_manifest
+    );
+    const auto old_destruction = bulk_destruction_plans(
+        classes,
+        old_mode_manifest
+    );
+
+    const auto new_mode = build_mode_runtime_plan(
+        rom,
+        registry,
+        resource_table,
+        classes,
+        request.target
+    );
+    if (!new_mode) {
+        return std::nullopt;
+    }
+
+    const auto new_lifecycle = build_mode_object_lifecycle_plan(
+        classes,
+        new_mode->objects
+    );
+
+    return RuntimeTransitionPlan{
+        .request = request,
+        .old_mode_pre_unload = old_lifecycle.pre_unload_release,
+        .old_mode_destruction = old_destruction,
+        .new_mode = *new_mode,
+        .new_mode_enter = new_lifecycle.mode_enter,
+    };
+}
+
+} // namespace care::runtime
