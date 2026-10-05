@@ -7,6 +7,7 @@
 #include <care/runtime/ModeObjectLifecycle.hpp>
 #include <care/runtime/ModeRuntimePlan.hpp>
 #include <care/runtime/ModeTransition.hpp>
+#include <care/runtime/RootRuntime.hpp>
 
 namespace care::runtime {
 
@@ -25,10 +26,21 @@ namespace care::runtime {
 struct RuntimeTransitionPlan final {
     ModeTransitionRequest request{};
 
+    // Root BB62 receives the transition request directly.
+    std::uint32_t request_mode_transition_handler_word{};
+
     std::vector<EventDispatchPlan> old_mode_pre_unload{};
     std::vector<ObjectDestructionPlan> old_mode_destruction{};
 
+    // Root-only notification after bulk teardown.
+    std::uint32_t mode_objects_unloaded_handler_word{};
+
     ModeRuntimePlan new_mode{};
+
+    // Root-only notification after graphics/resources/new objects are ready.
+    std::uint32_t mode_resources_loaded_handler_word{};
+
+    // 0x25005 then broadcasts ModeEnter to the complete new object set.
     std::vector<EventDispatchPlan> new_mode_enter{};
 };
 
@@ -68,9 +80,15 @@ build_runtime_transition_plan(
 
     return RuntimeTransitionPlan{
         .request = request,
+        .request_mode_transition_handler_word =
+            root_runtime_handler(EventId::RequestModeTransition),
         .old_mode_pre_unload = old_lifecycle.pre_unload_release,
         .old_mode_destruction = old_destruction,
+        .mode_objects_unloaded_handler_word =
+            root_runtime_handler(EventId::ModeObjectsUnloaded),
         .new_mode = *new_mode,
+        .mode_resources_loaded_handler_word =
+            root_runtime_handler(EventId::ModeResourcesLoaded),
         .new_mode_enter = new_lifecycle.mode_enter,
     };
 }
