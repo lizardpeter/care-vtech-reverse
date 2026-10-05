@@ -184,6 +184,38 @@ constexpr bool adventure_completion_flow() {
 
 static_assert(adventure_completion_flow());
 
+constexpr bool menu_saved_state_flow() {
+    PersistentState state{};
+
+    if (choose_adventure_difficulty(state, Difficulty::Difficult)
+        != ModeId::NewGameTransition || !state.difficult()) {
+        return false;
+    }
+    if (establish_new_adventure_progress(state)
+        != ModeId::LearningAdventureSelector || !state.continue_available()) {
+        return false;
+    }
+    if (choose_learning_zone_difficulty(state, Difficulty::Easy, true)
+        != ModeId::LearningZonePlayerCount || state.difficult()) {
+        return false;
+    }
+    if (choose_learning_zone_player_count(state, true)
+        != ModeId::LearningZoneSelector || !state.two_player()) {
+        return false;
+    }
+    if (choose_music_enabled(state, true)
+        != ModeId::MainMenu || !state.music_enabled()) {
+        return false;
+    }
+    if (choose_music_enabled(state, false)
+        != ModeId::MainMenu || state.music_enabled()) {
+        return false;
+    }
+    return true;
+}
+
+static_assert(menu_saved_state_flow());
+
 constexpr bool hidden_audio_test_state_round_trip() {
     HiddenAudioTestState state{};
     if (!state.selection_in_range() || state.selected_id != 0x8000) {
