@@ -63,9 +63,16 @@ post_adventure_completion_target(const PersistentState& state) noexcept {
         : ModeId::PostActivityMenu;
 }
 
+// Record the completion bit and return the retail *immediate* transition.
 constexpr ModeId
 record_adventure_completion(PersistentState& state, AdventureActivity activity) noexcept {
     state.set_adventure_complete(activity);
+    const auto transition = adventure_completion_transition(activity);
+    if (transition.interstitial_mode.has_value()) {
+        return *transition.interstitial_mode;
+    }
+    // Bedtime is the one inlined exception: it has no activity-specific
+    // interstitial and immediately executes the common all-five check.
     return post_adventure_completion_target(state);
 }
 
