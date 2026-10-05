@@ -147,7 +147,9 @@ two-choice screens:
   switch from single progress-state paths to paired adjacent player-state
   counters when this bit is set.
 - mode `0x20` writes **bit 2 (`0x0004`)** of `0x21FD`; this is the
-  Music On/Off setting and both choices return to main-menu mode `0x1D`.
+  **music-enabled flag**. The mode loader at `0x24EFD` skips the background
+  sequence call when the bit is clear and reaches `0x1C7D1` when it is set;
+  both menu choices return to main-menu mode `0x1D`.
 
 The Learning Zone difficulty path uses helper `0x2B8A3` to test SPG2xx GPIO
 Port C bit IOC5. If the probe is clear, player-count mode `0x1C` is skipped;
