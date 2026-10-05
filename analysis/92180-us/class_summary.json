@@ -4,8 +4,16 @@
   "descriptor_count": 95,
   "strict_non_null_descriptor_count": 86,
   "descriptors_recovered_by_null_slot_support": [
-    "0xB06C","0xB2CE","0xB2F6","0xB300","0xB30A","0xB31E",
-    "0xB97E","0xBAB8","0xBBF0","0xBD91"
+    "0xB06C",
+    "0xB2CE",
+    "0xB2F6",
+    "0xB300",
+    "0xB30A",
+    "0xB31E",
+    "0xB97E",
+    "0xBAB8",
+    "0xBBF0",
+    "0xBD91"
   ],
   "direct_object_create_call_sites": 81,
   "direct_calls_with_constant_descriptor_recovered": 74,
@@ -28,16 +36,77 @@
     }
   },
   "most_common_events": [
-    {"event":"0x0101","classes":78},
-    {"event":"0x0103","classes":68},
-    {"event":"0x2014","classes":39},
-    {"event":"0x2015","classes":39},
-    {"event":"0x201A","classes":32},
-    {"event":"0x0001","classes":26},
-    {"event":"0x2034","classes":20},
-    {"event":"0x2004","classes":16},
-    {"event":"0x2102","classes":13},
-    {"event":"0x2104","classes":13}
+    {
+      "event": "0x0101",
+      "classes": 79,
+      "name": "pre_unload_release"
+    },
+    {
+      "event": "0x0103",
+      "classes": 69,
+      "name": "resource_event_notification_candidate"
+    },
+    {
+      "event": "0x2014",
+      "classes": 40,
+      "name": "activate"
+    },
+    {
+      "event": "0x2015",
+      "classes": 40,
+      "name": "deactivate"
+    },
+    {
+      "event": "0x201A",
+      "classes": 33,
+      "name": "mode_enter"
+    },
+    {
+      "event": "0x0001",
+      "classes": 27,
+      "name": "update_tick"
+    },
+    {
+      "event": "0x2034",
+      "classes": 21,
+      "name": null
+    },
+    {
+      "event": "0x2004",
+      "classes": 16,
+      "name": null
+    },
+    {
+      "event": "0x2102",
+      "classes": 14,
+      "name": "quit_back"
+    },
+    {
+      "event": "0x2104",
+      "classes": 14,
+      "name": "abc_learning_zone"
+    },
+    {
+      "event": "0x2105",
+      "classes": 13,
+      "name": "directional_input"
+    },
+    {
+      "event": "0x2107",
+      "classes": 13,
+      "name": "input_release"
+    },
+    {
+      "event": "0x2103",
+      "classes": 13,
+      "name": "help"
+    },
+    {
+      "event": "0x2101",
+      "classes": 12,
+      "name": "ok_confirm"
+    }
   ],
-  "note": "Nine additional records are recovered by accepting explicit null event slots; B06C is additionally recovered by allowing the observed 19-handler descriptor instead of imposing a 16-handler ceiling."
+  "note": "Nine additional records are recovered by accepting explicit null event slots; B06C is additionally recovered by allowing the observed 19-handler descriptor instead of imposing a 16-handler ceiling.",
+  "event_vocabulary_doc": "docs/EVENTS.md"
 }
