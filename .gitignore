@@ -12,3 +12,12 @@ __pycache__/
 # Ghidra local projects
 *.gpr
 *.rep/
+*.st2i
+*.st2v
+*.wav
+*.mid
+*.png
+*.pgm
+output/
+dist/
+.venv/
