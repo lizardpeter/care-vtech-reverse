@@ -339,6 +339,10 @@ static_assert(ColorChampionState::active_player_state_slots(false) == 1);
 static_assert(ColorChampionState::active_player_state_slots(true) == 2);
 static_assert(ColorChampionState{6, 6, 0, 0, 4}.complete());
 static_assert(!ColorChampionState{10, 9, 0, 0, 1}.complete());
+static_assert(ColorChampionState{6, 6, 0, 0, 4}.progress_action()
+    == ColorChampionState::ProgressAction::CompleteActivity);
+static_assert(ColorChampionState{10, 9, 0, 0, 1}.progress_action()
+    == ColorChampionState::ProgressAction::ContinueActivity);
 
 constexpr bool persistent_state_round_trip() {
     PersistentState state{};
