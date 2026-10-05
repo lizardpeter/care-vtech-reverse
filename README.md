@@ -22,9 +22,10 @@ The first structural pass is already well beyond simple file carving:
 - direct far-call graph census: **4,048 calls to 544 distinct targets** in the currently classified code ranges;
 - complete audio object census in HIGH: **35 instrument/sample objects + 298 voice/SFX objects + one ToneMaker object**;
 - the game's own audio lookup tables recovered from LOW;
-- **27 SunMidi/SunMidiAr sequences** delimited exactly, all ending on the expected `0x2000` terminator;
+- **27 SunMidi/SunMidiAr sequences** delimited exactly and now fully structurally parsed with **zero unknown words**;
 - the 298-entry voice table resolves one-for-one to every discovered voice/SFX object;
 - the segmented instrument table resolves all 35 instrument/sample objects plus ToneMaker;
+- all 298 voice/SFX object boundaries are now proven from their own headers and a direct standard-IMA WAV decoder is included;
 - SPG2xx graphics format notes and a generic packed-tile renderer are included for the ongoing graphics pass.
 
 This is an active whole-cartridge reverse-engineering project. “Mapped” above means the structure and pointers are established; it does not yet mean every gameplay routine, sequence command, graphic asset, or data table has a final semantic name.
