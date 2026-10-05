@@ -6,28 +6,142 @@
     "mode": "0x05",
     "class": "0xB448",
     "index_to_activity": [
-      {"index":0,"bear":"Friend Bear","mode_family":["0x0A"],"curriculum":"Matching","difficulty_targets":[9,15]},
-      {"index":1,"bear":"Bedtime Bear","mode_family":["0x0B","0x0C"],"curriculum":"Numbers and Counting"},
-      {"index":2,"bear":"Tenderheart Bear","mode_family":["0x0E"],"curriculum":"Colors","difficulty_targets":[4,6]},
-      {"index":3,"bear":"Share Bear","mode_family":["0x0D"],"curriculum":"Shapes and Colors","difficulty_targets":[12,18]},
-      {"index":4,"bear":"Funshine Bear","mode_family":["0x06","0x08"],"internal_related_modes":["0x07","0x09"],"curriculum":"Letters and Letter Order","difficulty_targets":[12,16]}
+      {
+        "index": 0,
+        "bear": "Friend Bear",
+        "mode_family": [
+          "0x0A"
+        ],
+        "curriculum": "Matching",
+        "difficulty_targets": [
+          9,
+          15
+        ]
+      },
+      {
+        "index": 1,
+        "bear": "Share Bear",
+        "mode_family": [
+          "0x0B",
+          "0x0C"
+        ],
+        "curriculum": "Shapes and Colors",
+        "difficulty_targets": [
+          12,
+          18
+        ],
+        "evidence": "branch contains live 12/18 gameplay-state values"
+      },
+      {
+        "index": 2,
+        "bear": "Tenderheart Bear",
+        "mode_family": [
+          "0x0E"
+        ],
+        "curriculum": "Colors",
+        "difficulty_targets": [
+          4,
+          6
+        ]
+      },
+      {
+        "index": 3,
+        "bear": "Bedtime Bear",
+        "mode_family": [
+          "0x0D"
+        ],
+        "curriculum": "Numbers and Counting",
+        "difficulty_range_easy": [
+          8,
+          10
+        ],
+        "difficulty_range_difficult": [
+          11,
+          20
+        ],
+        "manual_difficult_range": [
+          10,
+          20
+        ],
+        "evidence": "0x1E5C4 random target-number generator"
+      },
+      {
+        "index": 4,
+        "bear": "Funshine Bear",
+        "mode_family": [
+          "0x06",
+          "0x08"
+        ],
+        "internal_related_modes": [
+          "0x07",
+          "0x09"
+        ],
+        "curriculum": "Letters and Letter Order",
+        "difficulty_targets": [
+          12,
+          16
+        ]
+      }
     ]
   },
   "learning_zone_selector": {
     "choice_to_activity": [
-      {"choice":0,"title":"Alphabet Adventure","mode_family":["0x12"],"difficulty_targets":[10,15]},
-      {"choice":1,"title":"Number Matching","mode_family":["0x18","0x19"],"difficulty_targets":[6,9]},
-      {"choice":2,"title":"Shape Sorter","mode_family":["0x14","0x15","0x16","0x17"],"role":"four runtime variants of one falling-shape game"},
-      {"choice":3,"title":"Color Champion","mode_family":["0x13"],"difficulty_targets":[6,10],"easy_color_count":4}
+      {
+        "choice": 0,
+        "title": "Alphabet Adventure",
+        "mode_family": [
+          "0x12"
+        ],
+        "difficulty_targets": [
+          10,
+          15
+        ]
+      },
+      {
+        "choice": 1,
+        "title": "Number Matching",
+        "mode_family": [
+          "0x18",
+          "0x19"
+        ],
+        "difficulty_targets": [
+          6,
+          9
+        ]
+      },
+      {
+        "choice": 2,
+        "title": "Shape Sorter",
+        "mode_family": [
+          "0x14",
+          "0x15",
+          "0x16",
+          "0x17"
+        ],
+        "role": "four runtime variants of one falling-shape game"
+      },
+      {
+        "choice": 3,
+        "title": "Color Champion",
+        "mode_family": [
+          "0x13"
+        ],
+        "difficulty_targets": [
+          6,
+          10
+        ],
+        "easy_color_count": 4
+      }
     ]
   },
   "key_code_evidence": {
-    "friend_difficulty_branch":"0x219B3",
-    "tenderheart_difficulty_branch":"0x27826",
-    "funshine_difficulty_branch":"0x1F069",
-    "alphabet_difficulty_branch":"0x2AD8A",
-    "number_matching_difficulty_branch":"0x25330",
-    "color_champion_difficulty_branch":"0x17E39"
+    "friend_difficulty_branch": "0x219B3",
+    "tenderheart_difficulty_branch": "0x27826",
+    "funshine_difficulty_branch": "0x1F069",
+    "alphabet_difficulty_branch": "0x2AD8A",
+    "number_matching_difficulty_branch": "0x25330",
+    "color_champion_difficulty_branch": "0x17E39",
+    "bedtime_target_generator": "0x1E5C4"
   },
-  "interpretation_note": "B4D4 is menu/navigation infrastructure; activity roots are distributed across distinct runtime mode families."
+  "interpretation_note": "B4D4 is menu/navigation infrastructure. Share/Bedtime labels were corrected after direct gameplay analysis: 0x0D contains the Bedtime number-range generator; 0x0B/0x0C is the Share branch."
 }
