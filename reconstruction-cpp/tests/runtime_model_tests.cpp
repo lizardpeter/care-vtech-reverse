@@ -17,6 +17,7 @@
 #include <care/runtime/GameplayFlow.hpp>
 #include <care/runtime/HiddenAudioTest.hpp>
 #include <care/runtime/Input.hpp>
+#include <care/runtime/LearningAdventureSelector.hpp>
 #include <care/runtime/ModeId.hpp>
 #include <care/runtime/ModeLifecycle.hpp>
 #include <care/runtime/ModeRegistry.hpp>
@@ -106,6 +107,23 @@ static_assert(hidden_audio_test_range(HiddenAudioTestRow::Row2).count() == 32);
 static_assert(hidden_audio_music_sequence_index(0x8000) == 0);
 static_assert(hidden_audio_music_sequence_index(0x801A) == 26);
 static_assert(!hidden_audio_music_sequence_index(0x801B).has_value());
+
+static_assert(LearningAdventureSelectorDescriptorWord == 0xB448);
+static_assert(LearningAdventureSelectorEntryCount == 5);
+static_assert(LearningAdventureSelectorExitTarget == ModeId::MainMenu);
+static_assert(LearningAdventureSelectorAbcTarget == ModeId::LearningZoneDifficulty);
+static_assert(learning_adventure_activity_for_index(0) == LearningAdventureActivity::Friend);
+static_assert(learning_adventure_activity_for_index(4) == LearningAdventureActivity::Funshine);
+static_assert(!learning_adventure_activity_for_index(5).has_value());
+static_assert(PersistentState::completion_mask(
+    persistent_activity(LearningAdventureActivity::Bedtime)
+) == 0x0040);
+
+constexpr PersistentState selector_progress{0x0028}; // Friend + Tenderheart complete.
+static_assert(LearningAdventureSelectorState{0}.selected_activity_complete(selector_progress));
+static_assert(!LearningAdventureSelectorState{1}.selected_activity_complete(selector_progress));
+static_assert(LearningAdventureSelectorState{2}.selected_activity_complete(selector_progress));
+static_assert(LearningAdventureSelectorState{4}.selected_mode_family()->count == 2);
 
 static_assert(learning_adventure_mode_family(LearningAdventureActivity::Friend).count == 1);
 static_assert(learning_adventure_mode_family(LearningAdventureActivity::Friend)[0] == ModeId::FriendMatching);
