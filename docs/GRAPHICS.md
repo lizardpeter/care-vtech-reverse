@@ -75,6 +75,18 @@ Function **`0x024393`** (LOW byte `0x048726`) writes the final sprite-RAM words 
 
 Exact machine-generated counts live in `analysis/hardware_xrefs_summary.json`.
 
+## Engine-side graphics anchors
+
+The code path is now tied to the SPG2xx hardware directly:
+
+- `0x1A145` initializes the graphics subsystem, clears scroll RAM, enables sprites, and sets Page 1/Page 2/Sprite segment addresses.
+- `0x1A07A` configures Page 1 and uploads its layer data.
+- `0x1A266` configures Page 2.
+- `0x1A10F` loads a complete 256-entry palette.
+- `0x159B3` is a 14-opcode scene/resource VM that invokes those functions from data-driven scripts.
+
+See [`SCRIPT_VM.md`](SCRIPT_VM.md).
+
 ## Why a raw tile sheet is not enough
 
 A correct reconstruction still needs the runtime-selected combination of:
