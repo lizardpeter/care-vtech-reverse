@@ -5,6 +5,8 @@
 #include <care/audio/AudioIds.hpp>
 #include <care/audio/ImaAdpcm.hpp>
 #include <care/audio/SunplusVoiceObject.hpp>
+#include <care/audio/SunMidi.hpp>
+#include <care/audio/SunMidiCorpus.hpp>
 
 #include <care/runtime/ActivityRules.hpp>
 #include <care/runtime/ActivitySelection.hpp>
@@ -20,6 +22,17 @@
 using namespace care::runtime;
 using namespace care::activities;
 using namespace care::audio;
+
+static_assert(SunMidiRetailNoteCount == 7'979);
+static_assert(SunMidiRetailDurationCount == 3'053);
+static_assert(SunMidiRetailProgramChangeCount == 144);
+static_assert(SunMidiRetailTempoCount == 27);
+static_assert(SunMidiRetailEndCount == 27);
+static_assert(SunMidiRetailPitchOrExtendedCount == 0);
+static_assert(SunMidiRetailUnknownWordCount == 0);
+static_assert(SunMidiFamily8Notes + SunMidiFamily9Notes == SunMidiRetailNoteCount);
+static_assert(SunMidiObservedChannels[6] == 9);
+static_assert(SunMidiProgramMin == 0 && SunMidiProgramMax == 13);
 
 static_assert(SequenceCount == 27);
 static_assert(VoiceSfxCount == 298);
@@ -315,6 +328,48 @@ int main() {
 
     voice_object[0x1C] = 20; // break mirrored size invariant
     assert(!parse_sunplus_voice_header(voice_object).has_value());
+
+    constexpr std::array<std::uint8_t, 20> sunmidi_stream{
+        0x03, 0x02,             // program: channel 2, program 3
+        0x01, 0x10, 0xCD, 0xAB, // structurally valid extended command
+        0x01, 0x28,             // tempo
+        0x05, 0x40,             // duration 5
+        0x23, 0x81,             // family 8, dt 0x12, channel 3
+        0x3C, 0xAB,             // note 60, unresolved upper byte 0xAB
+        0x64, 0xCD,             // volume 100, unresolved upper byte 0xCD
+        0x00, 0x20,             // end marker
+    };
+    const auto midi = parse_sunmidi(sunmidi_stream);
+    assert(midi.ok());
+    assert(midi.parsed_bytes == sunmidi_stream.size());
+    assert(midi.events.size() == 6);
+
+    const auto& program = std::get<SunMidiProgramChange>(midi.events[0]);
+    assert(program.channel == 2 && program.program == 3);
+
+    const auto& extended = std::get<SunMidiPitchOrExtended>(midi.events[1]);
+    assert(extended.command_word == 0x1001 && extended.argument_word == 0xABCD);
+
+    const auto& tempo = std::get<SunMidiTempo>(midi.events[2]);
+    assert(tempo.raw_word == 0x2801);
+
+    const auto& duration = std::get<SunMidiDuration>(midi.events[3]);
+    assert(duration.value == 5);
+
+    const auto& note = std::get<SunMidiNote>(midi.events[4]);
+    assert(note.family == 8);
+    assert(note.dt == 0x12);
+    assert(note.channel == 3);
+    assert(note.note == 60);
+    assert(note.volume == 100);
+    assert(note.note_word_upper == 0xAB);
+    assert(note.volume_word_upper == 0xCD);
+    assert(std::holds_alternative<SunMidiEnd>(midi.events[5]));
+
+    constexpr std::array<std::uint8_t, 4> bad_sunmidi{
+        0x00, 0x20, 0x00, 0x20,
+    };
+    assert(parse_sunmidi(bad_sunmidi).error == SunMidiParseError::TrailingBytesAfterEnd);
 
     return 0;
 }
