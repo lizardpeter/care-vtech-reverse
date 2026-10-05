@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include <care/runtime/ClassDescriptor.hpp>
@@ -139,9 +140,17 @@ event_dispatch_plan(
     };
 }
 
+struct CompactResourceObjectConstructionPlan final {
+    ObjectConstructionPlan object{};
+    std::uint16_t raw_field0{};
+    std::uint16_t raw_field1{};
+    std::uint16_t marker{};
+};
+
 struct ModeObjectConstructionManifest final {
     std::vector<SpawnObjectConstructionPlan> top_level_spawns{};
-    std::vector<ResourceObjectConstructionPlan> section_4443{};
+    std::optional<CompactResourceObjectConstructionPlan> compact_4443_head{};
+    std::vector<ResourceObjectConstructionPlan> regular_4443{};
     std::vector<ResourceObjectConstructionPlan> section_4643{};
 };
 
@@ -166,32 +175,32 @@ build_mode_object_manifest(
     }
 
     if (resources.section_4443) {
-        manifest.section_4443.reserve(
-            1U + resources.section_4443->regular_records.size()
+        manifest.regular_4443.reserve(
+            resources.section_4443->regular_records.size()
         );
 
         // The compact head is a real object too, but its shorter encoding only
-        // proves two raw fields + descriptor. Preserve that as a construction
-        // plan with no invented ordinary-record coordinates/state.
+        // proves two raw fields + descriptor. Do not borrow field semantics
+        // from the ordinary seven-word envelope.
         const auto compact_object = object_construction_plan(
             catalog, resources.section_4443->compact_descriptor_word
         );
         if (!compact_object) {
             return std::nullopt;
         }
-        manifest.section_4443.push_back({
+        manifest.compact_4443_head = CompactResourceObjectConstructionPlan{
             .object = *compact_object,
-            .resource_type_id = resources.section_4443->compact_field0,
-            .x = resources.section_4443->compact_field1,
+            .raw_field0 = resources.section_4443->compact_field0,
+            .raw_field1 = resources.section_4443->compact_field1,
             .marker = ResourceObjectMarker4443,
-        });
+        };
 
         for (const auto& resource : resources.section_4443->regular_records) {
             const auto plan = resource_object_construction_plan(catalog, resource);
             if (!plan) {
                 return std::nullopt;
             }
-            manifest.section_4443.push_back(*plan);
+            manifest.regular_4443.push_back(*plan);
         }
     }
 
