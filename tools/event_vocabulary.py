@@ -32,6 +32,11 @@ KNOWN = {
         "confidence": "high",
         "meaning": "audio cue/slot completed or was forcibly released; subscribers advance queued audio/game state",
     },
+    0x2003: {
+        "name": "request_mode_transition",
+        "confidence": "proven",
+        "meaning": "root-only request carrying a target runtime mode plus transition-control payload",
+    },
     0x2014: {
         "name": "activate",
         "confidence": "high",
@@ -141,6 +146,12 @@ def main() -> None:
             "audio-slot release broadcast")
     require(words, 0x0F53D, [0xF042, 0x6E30, 0x9309, 0x0103, 0xD2C8],
             "forced audio-slot release event")
+
+    # 0x2003 is the root-only runtime-mode transition request.  Common
+    # completion flow selects mode 0x24 or 0x1E and sends it through 0x2003.
+    require(words, 0x29603, [0x925E, 0x950A, 0x0804], "post-game transition payload")
+    require(words, 0x2960C, [0x9309, 0x2003, 0xD2C8, 0xF041, 0xC278],
+            "mode-transition request broadcast")
 
     # Root mode entry broadcasts 0x201A after constructing all mode objects.
     require(words, 0x25018, [0x9309, 0x201A], "mode-enter event")
