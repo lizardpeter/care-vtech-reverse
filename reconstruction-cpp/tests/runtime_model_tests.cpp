@@ -4,6 +4,9 @@
 
 #include <care/runtime/ActivityRules.hpp>
 #include <care/runtime/EventId.hpp>
+#include <care/runtime/GameplayFlow.hpp>
+#include <care/runtime/HiddenAudioTest.hpp>
+#include <care/runtime/Input.hpp>
 #include <care/runtime/ModeId.hpp>
 #include <care/runtime/ModeLifecycle.hpp>
 #include <care/runtime/ModeTransition.hpp>
@@ -24,8 +27,25 @@ static_assert(ModeTransitionLifecycleEvents[1] == EventId::PreUnloadRelease);
 static_assert(ModeTransitionLifecycleEvents[2] == EventId::ModeObjectsUnloaded);
 static_assert(ModeTransitionLifecycleEvents[3] == EventId::ModeResourcesLoaded);
 static_assert(ModeTransitionLifecycleEvents[4] == EventId::ModeEnter);
+static_assert(to_underlying(ModeId::FunshineCompletionInterstitial) == 0x01);
+static_assert(to_underlying(ModeId::FriendCompletionInterstitial) == 0x02);
+static_assert(to_underlying(ModeId::ShareCompletionInterstitial) == 0x03);
+static_assert(to_underlying(ModeId::TenderheartCompletionInterstitial) == 0x04);
 static_assert(to_underlying(ModeId::MainMenu) == 0x1D);
 static_assert(to_underlying(ModeId::HiddenAudioTest) == 0x25);
+
+static_assert(to_underlying(DirectionMask::Left) == 0x0001);
+static_assert(to_underlying(DirectionMask::Right) == 0x0002);
+static_assert(to_underlying(DirectionMask::Up) == 0x0010);
+static_assert(to_underlying(DirectionMask::Down) == 0x0020);
+static_assert(has_direction(0x0020, DirectionMask::Down));
+static_assert(!has_direction(0x0020, DirectionMask::Up));
+
+static_assert(hidden_audio_test_range(HiddenAudioTestRow::MusicSequences).first == 0x8000);
+static_assert(hidden_audio_test_range(HiddenAudioTestRow::MusicSequences).last == 0x801A);
+static_assert(hidden_audio_test_range(HiddenAudioTestRow::MusicSequences).count() == 27);
+static_assert(hidden_audio_test_range(HiddenAudioTestRow::Row1).count() == 397);
+static_assert(hidden_audio_test_range(HiddenAudioTestRow::Row2).count() == 32);
 
 static_assert(to_underlying(rating_mode(0)) == 0x22);
 static_assert(to_underlying(rating_mode(1)) == 0x23);
@@ -36,6 +56,24 @@ static_assert(post_game_transition(false)
     == ModeTransitionRequest{ModeId::PostActivityMenu, 0x0804});
 static_assert(post_game_transition(true)
     == ModeTransitionRequest{ModeId::AllAdventureActivitiesComplete, 0x0804});
+
+static_assert(learning_adventure_entry(PersistentState{}) == ModeId::AdventureDifficulty);
+static_assert(learning_adventure_entry(PersistentState{0x0100}) == ModeId::NewGameContinue);
+static_assert(new_game_continue_target(false) == ModeId::AdventureDifficulty);
+static_assert(new_game_continue_target(true) == ModeId::LearningAdventureSelector);
+static_assert(learning_zone_after_difficulty(false) == ModeId::LearningZoneSelector);
+static_assert(learning_zone_after_difficulty(true) == ModeId::LearningZonePlayerCount);
+
+static_assert(adventure_completion_transition(AdventureActivity::Friend).compact_completion_flag == 0x01);
+static_assert(adventure_completion_transition(AdventureActivity::Friend).interstitial_mode
+    == ModeId::FriendCompletionInterstitial);
+static_assert(adventure_completion_transition(AdventureActivity::Share).compact_completion_flag == 0x02);
+static_assert(adventure_completion_transition(AdventureActivity::Tenderheart).compact_completion_flag == 0x04);
+static_assert(adventure_completion_transition(AdventureActivity::Bedtime).compact_completion_flag == 0x08);
+static_assert(!adventure_completion_transition(AdventureActivity::Bedtime).interstitial_mode.has_value());
+static_assert(adventure_completion_transition(AdventureActivity::Funshine).compact_completion_flag == 0x10);
+static_assert(adventure_completion_transition(AdventureActivity::Funshine).interstitial_mode
+    == ModeId::FunshineCompletionInterstitial);
 
 static_assert(FriendMatchingRules::target_pairs(Difficulty::Easy) == 9);
 static_assert(FriendMatchingRules::target_pairs(Difficulty::Difficult) == 15);
@@ -102,6 +140,35 @@ constexpr bool persistent_state_round_trip() {
 }
 
 static_assert(persistent_state_round_trip());
+
+constexpr bool adventure_completion_flow() {
+    PersistentState state{0x0100};
+    if (record_adventure_completion(state, AdventureActivity::Friend) != ModeId::PostActivityMenu) {
+        return false;
+    }
+    record_adventure_completion(state, AdventureActivity::Share);
+    record_adventure_completion(state, AdventureActivity::Tenderheart);
+    record_adventure_completion(state, AdventureActivity::Bedtime);
+    return record_adventure_completion(state, AdventureActivity::Funshine)
+        == ModeId::AllAdventureActivitiesComplete;
+}
+
+static_assert(adventure_completion_flow());
+
+constexpr bool hidden_audio_test_state_round_trip() {
+    HiddenAudioTestState state{};
+    if (!state.selection_in_range() || state.selected_id != 0x8000) {
+        return false;
+    }
+    state.select_row(HiddenAudioTestRow::Row1);
+    if (!state.selection_in_range() || state.selected_id != 0x2000) {
+        return false;
+    }
+    state.select_row(HiddenAudioTestRow::Row2);
+    return state.selection_in_range() && state.selected_id == 0xC000;
+}
+
+static_assert(hidden_audio_test_state_round_trip());
 
 int main() {
     PersistentState state{0x00F8};
