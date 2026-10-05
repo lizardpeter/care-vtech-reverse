@@ -19,8 +19,11 @@
 #include <care/runtime/Input.hpp>
 #include <care/runtime/ModeId.hpp>
 #include <care/runtime/ModeLifecycle.hpp>
+#include <care/runtime/ModeRegistry.hpp>
+#include <care/runtime/MenuConfig.hpp>
 #include <care/runtime/ModeTransition.hpp>
 #include <care/runtime/PersistentState.hpp>
+#include <care/rom/WordView.hpp>
 
 using namespace care::runtime;
 using namespace care::activities;
@@ -346,6 +349,90 @@ int main() {
 
     voice_object[0x1C] = 20; // break mirrored size invariant
     assert(!parse_sunplus_voice_header(voice_object).has_value());
+
+    std::array<std::uint8_t, 1600> synthetic_low_rom{};
+    const auto put_word = [&synthetic_low_rom](
+        std::size_t word_address,
+        std::uint16_t value
+    ) {
+        const auto byte_offset = word_address * 2U;
+        synthetic_low_rom[byte_offset + 0U] = static_cast<std::uint8_t>(value);
+        synthetic_low_rom[byte_offset + 1U] = static_cast<std::uint8_t>(value >> 8U);
+    };
+
+    // Synthetic 39 x 10-word registry with exact public mode-ID domain.
+    for (std::size_t index = 0; index < ModeCount; ++index) {
+        const auto p = index * ModeRecordWords;
+        put_word(p + 0U, static_cast<std::uint16_t>(index));
+        put_word(p + 1U, 0);
+        put_word(p + 2U, 0);
+        put_word(p + 3U, 0);
+        put_word(p + 4U, 0);
+        put_word(p + 5U, static_cast<std::uint16_t>(0x8000U + index));
+        put_word(p + 6U, 0x0028);
+        put_word(p + 7U, 0);
+        put_word(p + 8U, 0);
+        put_word(p + 9U, 0xFFFF);
+    }
+
+    // One B4D4 spawn whose constructor argument points at a two-choice menu.
+    put_word(400, B4D4MenuDescriptorWord);
+    put_word(401, 0);
+    put_word(402, 500);
+    put_word(403, 0); // spawn-list terminator
+
+    put_word(500, 0x8003); // style/state
+    put_word(501, 0x2031); // help/instruction event
+    put_word(502, 0x001A); // Learning Zone shortcut
+    put_word(503, 0x001D); // Exit/back
+    put_word(504, 2);      // choices
+
+    put_word(505, 1);
+    put_word(506, 2);
+    put_word(507, 3);
+    put_word(508, 4);
+    put_word(509, 0);
+    put_word(510, 600);
+
+    put_word(511, 5);
+    put_word(512, 6);
+    put_word(513, 7);
+    put_word(514, 8);
+    put_word(515, 0);
+    put_word(516, 610);
+
+    put_word(600, 1);
+    put_word(601, 0x0012); // deterministic Alphabet Adventure target
+    put_word(610, 0);      // mode-specific special handling
+
+    const care::rom::WordView rom_view{synthetic_low_rom};
+    assert(rom_view.word_count() == 800);
+    assert(care::rom::far_word_address(2, 0xC9B4) == 0x2C9B4);
+
+    const auto registry = parse_mode_registry(rom_view, 0);
+    assert(registry.has_value());
+    assert(registry->records.size() == ModeCount);
+    assert(registry->records[0].mode == ModeId::StartupTransition);
+    assert(registry->records[38].mode == ModeId::RatingCategory3);
+
+    const auto spawns = parse_spawn_list(rom_view, 400);
+    assert(spawns.ok());
+    assert(spawns.records.size() == 1);
+    assert(spawns.records[0].descriptor_word == B4D4MenuDescriptorWord);
+    assert(spawns.records[0].arg_far_pointer_candidate == 500);
+
+    const auto menu = parse_b4d4_menu_from_spawn(rom_view, spawns.records[0]);
+    assert(menu.has_value());
+    assert(menu->style_state == 0x8003);
+    assert(menu->help_event == 0x2031);
+    assert(menu->learning_zone_target == ModeId::LearningZoneDifficulty);
+    assert(menu->exit_back_target == ModeId::MainMenu);
+    assert(menu->choices.size() == 2);
+    assert(menu->choices[0].action.kind == MenuActionKind::RuntimeModeTargets);
+    assert(menu->choices[0].action.targets.size() == 1);
+    assert(menu->choices[0].action.targets[0] == ModeId::AlphabetAdventure);
+    assert(menu->choices[1].action.kind == MenuActionKind::ModeSpecificSpecialHandling);
+    assert(menu->choices[1].action.targets.empty());
 
     // Synthetic whole voice bank: 298 exact 42-byte SunplusTech.02 objects.
     constexpr std::size_t synthetic_sequence_prefix_bytes = 54;
