@@ -1,0 +1,32 @@
+{
+  "method": "direct absolute-memory xrefs over call-assisted recursive µ'nSP CFG",
+  "recovered_function_starts": 547,
+  "functions_with_direct_hardware_xrefs": 139,
+  "direct_hardware_xrefs": 644,
+  "region_counts": {
+    "spu_audio": 44,
+    "io_peripheral": 534,
+    "video_regs": 54,
+    "sprite_ram": 6,
+    "palette_ram": 6
+  },
+  "confirmed_anchors": [
+    {"function_word":"0x1a107","function_byte":"0x3420e","name":"fill_words","evidence":"tight count-down loop stores one word repeatedly"},
+    {"function_word":"0x1a07a","function_byte":"0x340f4","name":"page1_layer_setup","evidence":"writes Page 1 scroll/attributes/control registers and copies layer data"},
+    {"function_word":"0x1a145","function_byte":"0x3428a","name":"graphics_subsystem_init","evidence":"clears scroll RAM, configures page/sprite segments and enables sprites"},
+    {"function_word":"0x1a266","function_byte":"0x344cc","name":"page2_layer_setup","evidence":"writes Page 2 scroll/attributes/control registers"},
+    {"function_word":"0x1a10f","function_byte":"0x3421e","name":"load_palette_256","evidence":"loads far palette pointer then copies 0x100 words to palette RAM at 0x2b00"},
+    {"function_word":"0x1a388","function_byte":"0x34710","name":"palette_set_transparency_bit","evidence":"indexes palette RAM and ORs bit 15"},
+    {"function_word":"0x1a396","function_byte":"0x3472c","name":"palette_write_entry","evidence":"indexes palette RAM and stores supplied 16-bit word"},
+    {"function_word":"0x1a3a4","function_byte":"0x34748","name":"disable_page1","evidence":"clears Page 1 enable bit in 0x2813"},
+    {"function_word":"0x1a3b5","function_byte":"0x3476a","name":"disable_page2","evidence":"clears Page 2 enable bit in 0x2819"},
+    {"function_word":"0x159b3","function_byte":"0x2b366","name":"scene_resource_script_interpreter","evidence":"dispatches opcodes 1..14 and 0xffff terminator to palette/layer/wait/object services"},
+    {"function_word":"0x1a60e","function_byte":"0x34c1c","name":"read_far_word","evidence":"loads DS segment then reads one word from supplied far offset"},
+    {"function_word":"0x24393","function_byte":"0x48726","name":"sprite_ram_tail_service","evidence":"direct writes to sprite RAM 0x2ffc..0x2fff"},
+    {"function_word":"0x28c63","function_byte":"0x518c6","name":"palette_ram_reader","evidence":"direct reads palette RAM 0x2b31..0x2b36"}
+  ],
+  "notes": [
+    "Counts include only direct absolute-memory operands; indirect hardware references are deliberately excluded.",
+    "The large I/O count includes low-level platform/BIOS-like services as well as game code."
+  ]
+}
