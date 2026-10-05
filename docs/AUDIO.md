@@ -9,7 +9,31 @@ Signature and header parsing finds:
 - **1** `SP_ToneMaker` object;
 - **27** SunMidi/SunMidiAr sequence streams located via the game's pointer table.
 
-All 298 voice objects report a sample rate of **11,025 Hz** in their headers. The final voice object extends essentially to the end of the 2 MiB HIGH chip, which is strong structural evidence that the voice bank has been bounded correctly.
+All 298 voice objects report a sample rate of **11,025 Hz**.
+
+## Voice/SFX physical format and decoder
+
+The voice bank is now bounded exactly rather than heuristically. For every one of the **298** `SunplusTech.02.` objects, the two 32-bit header fields at offsets `0x18` and `0x1C` are equal and satisfy:
+
+```text
+object_end = object_start + (u1 * 2)
+u1 == u2
+```
+
+That invariant lands each object exactly on the following voice header, and the final object lands exactly at HIGH `0x200000`. It also explains odd `declared_size` values: the physical payload is word-aligned even when the declared field is odd.
+
+The payload starts at object offset `0x28`. The codec is standard mono **IMA ADPCM**, low nibble first, with zero initial predictor and step index. This matches the public V.Smile TXTH interpretation (`codec = IMA`) and vgmstream's `coding_IMA` nibble order.
+
+`tools/decode_voice_ima.py` converts the complete bank directly to 16-bit mono WAV files. It refuses to run if the 298-object census or the per-object size invariants fail.
+
+Example:
+
+```bash
+python tools/decode_voice_ima.py "... HIGH.bin" --out build/voices
+python tools/decode_voice_ima.py "... HIGH.bin" --out build/voices --id 0 --id 17
+```
+
+Representative decoded durations from the known-good dump are about 1.219 s for voice 0, 1.031 s for voice 1, and 25.891 s for voice 297.
 
 ## Sequence + voice pointer table
 
@@ -86,8 +110,8 @@ The pointer entries themselves resolve **all 35 instrument/sample headers plus t
 
 ## Next audio work
 
-1. decode the `SunplusTech.02.` voice codec to WAV and verify sample counts;
-2. fully specify the SunMidi/SunMidiAr command stream;
-3. map sequence program numbers through the segmented instrument table;
-4. identify which game screens/characters invoke each sequence/voice ID from code xrefs;
-5. name voice/SFX entries from decoded audio and call sites.
+1. fully specify the SunMidi/SunMidiAr command stream;
+2. map sequence program numbers through the segmented instrument table;
+3. identify which game screens/characters invoke each sequence/voice ID from code xrefs;
+4. name voice/SFX entries from decoded audio and call sites;
+5. determine the exact instrument object payload/header semantics and convert instruments losslessly.
