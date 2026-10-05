@@ -26,10 +26,27 @@
 #include <care/runtime/ModeTransition.hpp>
 #include <care/runtime/PersistentState.hpp>
 #include <care/rom/WordView.hpp>
+#include <care/graphics/PackedPixels.hpp>
+#include <care/graphics/Spg2xxPpu.hpp>
 
 using namespace care::runtime;
 using namespace care::activities;
 using namespace care::audio;
+
+static_assert(static_cast<std::uint16_t>(care::graphics::PpuRegister::Page1Attributes) == 0x2812);
+static_assert(static_cast<std::uint16_t>(care::graphics::PpuRegister::Page2Control) == 0x2819);
+static_assert(static_cast<std::uint16_t>(care::graphics::PpuRegister::SpriteDmaStatusLength) == 0x2872);
+static_assert(care::graphics::page_bits_per_pixel(0x0000) == 2);
+static_assert(care::graphics::page_bits_per_pixel(0x0001) == 4);
+static_assert(care::graphics::page_bits_per_pixel(0x0002) == 6);
+static_assert(care::graphics::page_bits_per_pixel(0x0003) == 8);
+static_assert(care::graphics::page_enabled(0x0008));
+static_assert(!care::graphics::page_enabled(0x0000));
+static_assert(care::graphics::sprites_enabled(0x0001));
+static_assert(care::graphics::page_priority(0x3000) == 3);
+static_assert(care::graphics::with_page_priority(0x8ABC, 2) == 0xAABC);
+static_assert(care::graphics::graphics_segment_word_base(3) == 0x00C0);
+static_assert(care::graphics::packed_tile_bytes(8, 8, 4) == 32);
 
 static_assert(RetailSequenceRanges.front().high_start == 0x06F230);
 static_assert(RetailSequenceRanges.back().high_end == 0x07C698);
@@ -368,6 +385,29 @@ int main() {
 
     voice_object[0x1C] = 20; // break mirrored size invariant
     assert(!parse_sunplus_voice_header(voice_object).has_value());
+
+    constexpr std::array<std::uint8_t, 1> packed2{0x1B};
+    const auto indices2 = care::graphics::read_packed_indices(packed2, 0, 4, 2);
+    assert(indices2.has_value());
+    assert((*indices2)[0] == 0 && (*indices2)[1] == 1
+        && (*indices2)[2] == 2 && (*indices2)[3] == 3);
+
+    constexpr std::array<std::uint8_t, 2> packed4{0x12, 0xAB};
+    const auto indices4 = care::graphics::read_packed_indices(packed4, 0, 4, 4);
+    assert(indices4.has_value());
+    assert((*indices4)[0] == 1 && (*indices4)[1] == 2
+        && (*indices4)[2] == 10 && (*indices4)[3] == 11);
+
+    constexpr std::array<std::uint8_t, 3> packed6{0x04, 0x2F, 0xC0};
+    const auto indices6 = care::graphics::read_packed_indices(packed6, 0, 4, 6);
+    assert(indices6.has_value());
+    assert((*indices6)[0] == 1 && (*indices6)[1] == 2
+        && (*indices6)[2] == 63 && (*indices6)[3] == 0);
+
+    constexpr std::array<std::uint8_t, 3> packed8{7, 42, 255};
+    const auto indices8 = care::graphics::read_packed_indices(packed8, 0, 3, 8);
+    assert(indices8.has_value());
+    assert((*indices8)[0] == 7 && (*indices8)[1] == 42 && (*indices8)[2] == 255);
 
     std::array<std::uint8_t, 4000> synthetic_low_rom{};
     const auto put_word = [&synthetic_low_rom](
