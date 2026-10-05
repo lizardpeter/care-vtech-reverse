@@ -33,11 +33,11 @@ This does **not** imply that every byte through `0x3FFFFF` uses the same tile di
 
 ## Code → PPU cross-references
 
-`tools/unsp_hw_xrefs.py` performs a conservative direct-memory hardware-xref pass over the same recursive µ'nSP CFG used by the code analysis. On the verified US LOW dump it recovers **644 direct hardware references** from 48,243 decoded instruction starts.
+`tools/unsp_hw_xrefs.py` performs a conservative direct-memory hardware-xref pass over the same recursive µ'nSP CFG used by the code analysis. The CFG now follows **29 validated bounded switch tables** instead of falling through their dispatches. On the verified US LOW dump it reaches **48,733 instruction starts** and recovers **679 direct hardware references**.
 
 For graphics specifically:
 
-- **54 direct PPU-register references**: 43 writes, 11 reads, across 10 first-reached function owners.
+- **56 direct PPU-register references**: 45 writes, 11 reads, across 12 first-reached function owners.
 - **6 direct palette-RAM reads** from one routine.
 - **6 direct sprite-RAM references**: 5 writes and 1 read.
 - no direct references to `0x2900–0x2AFF`; those RAM windows are therefore likely reached indirectly in the recovered paths.
