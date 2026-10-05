@@ -34,6 +34,7 @@ constexpr bool persistent_state_round_trip() {
     PersistentState state{};
     state.set_difficult(true);
     state.set_two_player(true);
+    state.set_music_enabled(true);
     state.set_continue_available(true);
     state.set_adventure_complete(AdventureActivity::Friend);
     state.set_adventure_complete(AdventureActivity::Share);
@@ -42,9 +43,10 @@ constexpr bool persistent_state_round_trip() {
     state.set_adventure_complete(AdventureActivity::Funshine);
     return state.difficult()
         && state.two_player()
+        && state.music_enabled()
         && state.continue_available()
         && state.all_adventure_activities_complete()
-        && state.raw() == 0x01FB;
+        && state.raw() == 0x01FF;
 }
 
 static_assert(persistent_state_round_trip());
