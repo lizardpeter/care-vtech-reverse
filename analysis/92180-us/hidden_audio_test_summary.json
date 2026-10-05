@@ -1,0 +1,43 @@
+{
+  "mode": "0x25",
+  "role": "hidden audio/sound test",
+  "entry": {
+    "main_menu_mode": "0x1D",
+    "event": "0x2108",
+    "b4d4_handler": "0x18EE8",
+    "transition_word": "0x18F0E",
+    "required_event_argument": 2,
+    "input_service": "0x24A1C",
+    "input_word": "0x21E1",
+    "input_mask": "0x0520",
+    "neutral_base": "0x0500",
+    "direction_bit": "0x0020 (Down)",
+    "sequence_counters": ["0x22ED","0x22EE"],
+    "sequence_tables": ["0xBA47","0xBA48","0xBA5A","0xBA5B"]
+  },
+  "controller": {
+    "descriptor": "0xB6E1",
+    "constructor": "0x2350D",
+    "confirm_handler": "0x235C3",
+    "navigation_handler": "0x2360A",
+    "back_handler": "0x236BB",
+    "ranges": [
+      {"row":0,"start":"0x8000","end":"0x801A","count":27,"service":"0x1C7D1","role":"SunMidi/SunMidiAr sequence audition"},
+      {"row":1,"start":"0x2000","end":"0x218C","count":397,"service":"0x258EA","role":"event/effect/audio-resource audition namespace; exact category open"},
+      {"row":2,"start":"0xC000","end":"0xC01F","count":32,"service":"0x258EA","role":"event/effect/audio-resource audition namespace; exact category open"}
+    ],
+    "stop_current_sequence": "0x1C954",
+    "effect_slot_reset": "0x25B3F"
+  },
+  "resources": {
+    "resource_block_word": "0x4C024",
+    "ui_class": "0xBB92",
+    "ui_records": 8,
+    "selector_class": "0xBED2",
+    "selector_records": 19,
+    "selector_resource_ids": "0x046E..0x0480",
+    "selector_indices": "0..18",
+    "bed2_constructor": "0x2AB72"
+  },
+  "evidence_note": "The first selectable ID range has exactly 27 IDs, matching the independently recovered 27 SunMidi/SunMidiAr streams, and activation routes through sequence-stop 0x1C954 then playback 0x1C7D1."
+}
