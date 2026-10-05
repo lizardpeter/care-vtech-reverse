@@ -1,0 +1,37 @@
+{
+  "method": "complete structural parse of the 27 pointer-delimited SunMidi/SunMidiAr streams",
+  "sequence_count": 27,
+  "all_bytes_classified": true,
+  "all_end_with_0x2000": true,
+  "aggregate_events": {
+    "note": 7979,
+    "duration": 3053,
+    "program": 144,
+    "tempo": 27,
+    "end": 27,
+    "pitch_or_extended": 0,
+    "unknown": 0
+  },
+  "observed_channels": [0, 1, 2, 3, 4, 5, 9],
+  "program_values": {
+    "min": 0,
+    "max": 13,
+    "distinct": 14
+  },
+  "note_values": {
+    "min": 0,
+    "max": 92,
+    "distinct": 83
+  },
+  "volume_values": {
+    "min": 60,
+    "max": 127,
+    "distinct": 14
+  },
+  "note_family_counts": {
+    "8": 7956,
+    "9": 23
+  },
+  "tempo_command_high_byte": "0x28",
+  "tempo_words_distinct": 17
+}
