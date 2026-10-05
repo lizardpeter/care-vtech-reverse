@@ -52,6 +52,30 @@ owned child handles through `0x21338`.  It is therefore a proven
 `0x0102` is intentionally left as a root post-unload callback for now; only
 the bootstrap-created root descriptor `BB62` handles it.
 
+### `0x2003` — request runtime-mode transition
+
+Event **`0x2003`** is a proven root-runtime command rather than an
+activity-local message.
+
+Only descriptor **`BB62`**, the object created directly by the late
+bootstrap, has a `0x2003` handler (`0x24D59`). In contrast, the event is
+broadcast from many independent menu, completion, and gameplay paths.
+
+The sender ABI consistently supplies a target runtime mode together with a
+transition-control word. For example, common completion helper `0x295EC`
+chooses all-five-complete mode `0x24` or ordinary post-game mode `0x1E`,
+pairs it with transition word `0x0804`, and broadcasts `0x2003`.
+Persistence helper `0x29614` uses the same event for the
+Funshine/Friend/Share/Tenderheart completion interstitial modes while adding
+its own transition-control bits.
+
+The root handler stores the request, initiates transition/teardown work, and
+the later root/update path loads the selected 39-entry runtime-mode record.
+
+Accordingly this event is named **request_mode_transition**. The individual
+bits of the accompanying transition-control word remain numeric until their
+visual/timing semantics are separately proven.
+
 ### `0x201A` — mode/object entry
 
 After the root mode loader has constructed every object in the selected
