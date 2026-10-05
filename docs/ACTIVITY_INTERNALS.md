@@ -129,10 +129,19 @@ flag and `0x0042` remains a frequently used activity-state field.
 The generic menu controller has now separated two superficially similar
 two-choice screens:
 
-- mode `0x0F` writes **bit 0 (`0x0001`)** of `0x21FD`; this is the
-  Easy/Difficult bit read by the gameplay initializers.
+- modes `0x0F` (Learning Adventure) and `0x1A` (Learning Zone)
+  write **bit 0 (`0x0001`)** of `0x21FD`; this is the Easy/Difficult bit.
+- modes `0x11` and `0x1C` write **bit 1 (`0x0002`)**; this is the
+  **two-player flag**. Alphabet Adventure and Color Champion independently
+  switch from single progress-state paths to paired adjacent player-state
+  counters when this bit is set.
 - mode `0x20` writes **bit 2 (`0x0004`)** of `0x21FD`; this is the
   Music On/Off setting and both choices return to main-menu mode `0x1D`.
+
+The Learning Zone difficulty path uses helper `0x2B8A3` to test SPG2xx GPIO
+Port C bit IOC5. If the probe is clear, player-count mode `0x1C` is skipped;
+if set, the one-player/two-player screen is shown. This is treated as a
+platform/capability gate; IOC5's exact physical meaning remains unresolved.
 
 The special mode-`0x1D` main-menu path can enter mode `0x25` first; that
 screen is part of the Options flow but is not the final two-choice music menu.
