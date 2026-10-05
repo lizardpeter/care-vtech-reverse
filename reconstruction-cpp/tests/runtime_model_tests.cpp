@@ -33,6 +33,7 @@
 #include <care/runtime/RootRuntime.hpp>
 #include <care/runtime/RetailGlobals.hpp>
 #include <care/runtime/MenuConfig.hpp>
+#include <care/runtime/MenuController.hpp>
 #include <care/runtime/ModeTransition.hpp>
 #include <care/runtime/PersistentState.hpp>
 #include <care/rom/WordView.hpp>
@@ -152,6 +153,11 @@ static_assert(to_underlying(ModeId::FunshineInternal07) == 0x07);
 static_assert(to_underlying(ModeId::FunshineInternal09) == 0x09);
 static_assert(to_underlying(ModeId::MainMenu) == 0x1D);
 static_assert(to_underlying(ModeId::HiddenAudioTest) == 0x25);
+
+static_assert(menu_direction_masks(0x0001).decrement == DirectionMask::Up);
+static_assert(menu_direction_masks(0x0001).increment == DirectionMask::Down);
+static_assert(menu_direction_masks(0x0000).decrement == DirectionMask::Left);
+static_assert(menu_direction_masks(0x0000).increment == DirectionMask::Right);
 
 static_assert(to_underlying(DirectionMask::Left) == 0x0001);
 static_assert(to_underlying(DirectionMask::Right) == 0x0002);
@@ -719,6 +725,26 @@ int main() {
     assert(menu->choices[0].action.targets[0] == ModeId::AlphabetAdventure);
     assert(menu->choices[1].action.kind == MenuActionKind::ModeSpecificSpecialHandling);
     assert(menu->choices[1].action.targets.empty());
+    assert(menu_exit_target(*menu) == ModeId::MainMenu);
+    assert(menu_learning_zone_target(*menu) == ModeId::LearningZoneDifficulty);
+    assert(menu_action_target(menu->choices[0].action, 0) == ModeId::AlphabetAdventure);
+    assert(menu_action_target(menu->choices[0].action, 99) == ModeId::AlphabetAdventure);
+    assert(!menu_action_target(menu->choices[1].action, 0).has_value());
+
+    MenuAction four_targets{
+        .pointer_word = 0,
+        .kind = MenuActionKind::RuntimeModeTargets,
+        .targets = {
+            ModeId::ShapeSorterA,
+            ModeId::ShapeSorterB,
+            ModeId::ShapeSorterC,
+            ModeId::ShapeSorterD,
+        },
+    };
+    assert(menu_action_target(four_targets, 0) == ModeId::ShapeSorterA);
+    assert(menu_action_target(four_targets, 3) == ModeId::ShapeSorterD);
+    assert(menu_action_target(four_targets, 4) == ModeId::ShapeSorterA);
+    assert(menu_action_target(four_targets, 9) == ModeId::ShapeSorterB);
 
     // Synthetic public-mode resource pointer table.
     for (std::size_t mode = 0; mode < ModeCount; ++mode) {
