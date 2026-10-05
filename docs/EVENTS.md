@@ -92,8 +92,19 @@ name.  High-frequency examples still under active analysis include:
 - `0x2028`
 - `0x200B`
 
-Likewise, `0x0103` is widespread but will remain unnamed until its common
-send path is fully resolved.
+`0x0103` is now narrowed to a **resource/event notification** rather than a
+generic lifecycle event. It is emitted inside hot service `0xF330`, which
+indexes the shared resource/event tables at `0x0655..0x0660`, routes either
+through SunMidi sequence playback `0x1C7D1` or the effect/event service
+`0x258EA`, and then dispatches `0x0103` with the resolved resource context.
+**69 classes** subscribe to it. Several handlers increment per-object resource
+reference/state counters or launch follow-up cues.
+
+The paired event `0x0105` is emitted by the same service and is handled by a
+single class (`B52C`), where it clears matching active resource state. Until
+the exact producer/consumer contract of that pair is completely named,
+`0x0103` remains labeled `resource_event_notification_candidate` rather
+than overcommitted to a narrower name such as "audio started".
 
 ## Reproducibility
 
