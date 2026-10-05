@@ -37,6 +37,7 @@
 #include <care/runtime/ModeTransition.hpp>
 #include <care/runtime/PersistentState.hpp>
 #include <care/rom/WordView.hpp>
+#include <care/graphics/GraphicsHardware.hpp>
 #include <care/graphics/GraphicsLifecycle.hpp>
 #include <care/graphics/PackedPixels.hpp>
 #include <care/graphics/Spg2xxPpu.hpp>
@@ -74,6 +75,19 @@ static_assert(care::graphics::disable_page(0x000A) == 0x0002);
 static_assert(care::graphics::video_shutdown_state().sprite_control == 0);
 static_assert(care::graphics::video_shutdown_state().page1_control == 0);
 static_assert(care::graphics::video_shutdown_state().page2_control == 0);
+static_assert(care::graphics::PaletteTransparencyBit == 0x8000);
+static_assert(care::graphics::palette_set_transparency_bit(0x1234) == 0x9234);
+static_assert(care::graphics::disable_and_ack_video_irqs(0xFFFF).irq_enable == 0xFFF8);
+static_assert(care::graphics::disable_and_ack_video_irqs(0xFFFF).status_ack == 0x0007);
+static_assert(care::graphics::GraphicsDataSegmentValue == 0x003F);
+static_assert(care::graphics::PaletteDescriptorOffsetGlobal == 0x0015);
+static_assert(care::graphics::PaletteDescriptorSegmentGlobal == 0x0016);
+static_assert(care::graphics::SystemInterfacePaletteOffset == 0xFFC2);
+static_assert(care::graphics::SystemInterfacePaletteSegment == 0xFFC3);
+static_assert(care::graphics::SystemInterfaceGraphicsSegment == 0xFFC4);
+static_assert(care::graphics::shared_graphics_segments(0x1234).page1_segment == 0x1234);
+static_assert(care::graphics::shared_graphics_segments(0x1234).page2_segment == 0x1234);
+static_assert(care::graphics::shared_graphics_segments(0x1234).sprite_segment == 0x1234);
 
 static_assert(RetailSequenceRanges.front().high_start == 0x06F230);
 static_assert(RetailSequenceRanges.back().high_end == 0x07C698);
@@ -532,6 +546,14 @@ int main() {
 
     voice_object[0x1C] = 20; // break mirrored size invariant
     assert(!parse_sunplus_voice_header(voice_object).has_value());
+
+    std::array<std::uint16_t, care::graphics::FullPaletteWords> palette{};
+    care::graphics::fill_palette(palette, 0x1234);
+    assert(palette.front() == 0x1234 && palette.back() == 0x1234);
+    care::graphics::palette_write_entry(palette, 7, 0x4567);
+    assert(palette[7] == 0x4567);
+    care::graphics::mark_palette_entry_transparent(palette, 7);
+    assert(palette[7] == 0xC567);
 
     constexpr std::array<std::uint8_t, 1> packed2{0x1B};
     const auto indices2 = care::graphics::read_packed_indices(packed2, 0, 4, 2);
