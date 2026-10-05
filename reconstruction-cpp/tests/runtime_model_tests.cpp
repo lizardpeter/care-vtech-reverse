@@ -732,6 +732,29 @@ int main() {
     assert(catalog.find(LearningAdventureSelectorDescriptorWord) != nullptr);
     assert(catalog.find(0xFFFF) == nullptr);
 
+    static_assert(!valid_object_handle(NullObjectHandle));
+    static_assert(valid_object_handle(ObjectHandle{1}));
+
+    const auto created_menu = object_create_result_contract(
+        catalog,
+        ObjectCreateRequest{
+            .descriptor_word = B4D4MenuDescriptorWord,
+            .constructor_arg0 = 0,
+            .constructor_arg1 = 500,
+        },
+        ObjectHandle{7}
+    );
+    assert(created_menu.has_value());
+    assert(created_menu->handle == ObjectHandle{7});
+    assert(created_menu->descriptor_word == B4D4MenuDescriptorWord);
+    assert(created_menu->instance_words == 10);
+    assert(created_menu->constructor_target_word == 1500);
+    assert(!object_create_result_contract(
+        catalog,
+        ObjectCreateRequest{.descriptor_word = B4D4MenuDescriptorWord},
+        NullObjectHandle
+    ).has_value());
+
     const auto menu_object_plan =
         object_construction_plan(catalog, B4D4MenuDescriptorWord);
     assert(menu_object_plan.has_value());
