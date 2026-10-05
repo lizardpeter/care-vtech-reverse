@@ -27,6 +27,7 @@
 #include <care/runtime/ModeId.hpp>
 #include <care/runtime/ModeLifecycle.hpp>
 #include <care/runtime/ModeLoading.hpp>
+#include <care/runtime/ModeObjectLifecycle.hpp>
 #include <care/runtime/ModeRegistry.hpp>
 #include <care/runtime/ModeResources.hpp>
 #include <care/runtime/ModeRuntimePlan.hpp>
@@ -703,8 +704,20 @@ int main() {
 
     auto synthetic_menu_class = *synthetic_class;
     synthetic_menu_class.descriptor_word = B4D4MenuDescriptorWord;
+    synthetic_menu_class.handlers.push_back({
+        .event_id = to_underlying(EventId::PreUnloadRelease),
+        .slot_word = 0,
+        .target_word = 1540,
+        .is_null = false,
+    });
     auto synthetic_selector_class = *synthetic_class;
     synthetic_selector_class.descriptor_word = LearningAdventureSelectorDescriptorWord;
+    synthetic_selector_class.handlers.push_back({
+        .event_id = to_underlying(EventId::PreUnloadRelease),
+        .slot_word = 0,
+        .target_word = 1550,
+        .is_null = false,
+    });
 
     const auto catalog = make_class_catalog({
         synthetic_menu_class,
@@ -947,6 +960,23 @@ int main() {
     assert(mode_manifest->section_4643.size() == 2);
     assert(mode_manifest->section_4643[1].object.descriptor_word
         == LearningAdventureSelectorDescriptorWord);
+
+    const auto active_mode_descriptors = active_descriptor_words(*mode_manifest);
+    assert(active_mode_descriptors.size() == 5);
+    assert(active_mode_descriptors[0] == B4D4MenuDescriptorWord);
+    assert(active_mode_descriptors[4] == LearningAdventureSelectorDescriptorWord);
+
+    const auto lifecycle = build_mode_object_lifecycle_plan(catalog, *mode_manifest);
+    assert(lifecycle.mode_enter.size() == 5);
+    assert(lifecycle.pre_unload_release.size() == 5);
+    assert(lifecycle.mode_enter[0].handler_target_word == 1520);
+    assert(lifecycle.pre_unload_release[0].handler_target_word == 1540);
+    assert(lifecycle.pre_unload_release.back().handler_target_word == 1550);
+
+    const auto destruction = bulk_destruction_plans(catalog, *mode_manifest);
+    assert(destruction.size() == 5);
+    assert(destruction[0].destructor_target_word == 1510);
+    assert(destruction.back().descriptor_word == LearningAdventureSelectorDescriptorWord);
 
     const auto full_mode_plan = build_mode_runtime_plan(
         rom_view,
