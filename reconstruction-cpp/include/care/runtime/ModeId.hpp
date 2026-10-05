@@ -74,7 +74,12 @@ enum class RatingCategory : std::uint8_t {
 }
 
 [[nodiscard]] constexpr ModeId rating_mode(std::uint8_t category) noexcept {
-    return rating_mode(static_cast<RatingCategory>(category & 0x03U));
+    switch (category) {
+    case 0: return ModeId::RatingCategory0;
+    case 1: return ModeId::RatingCategory1;
+    case 2: return ModeId::RatingCategory2;
+    default: return ModeId::RatingCategory3;
+    }
 }
 
 } // namespace care::runtime
