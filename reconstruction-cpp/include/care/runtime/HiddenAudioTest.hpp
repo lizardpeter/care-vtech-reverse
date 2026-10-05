@@ -7,6 +7,28 @@
 
 namespace care::runtime {
 
+inline constexpr std::uint16_t HiddenAudioInputMask = 0x0520;
+inline constexpr std::uint16_t HiddenAudioNeutralBase = 0x0500;
+inline constexpr std::uint16_t HiddenAudioDownBit = 0x0020;
+
+inline constexpr std::uint16_t HiddenAudioSelectorResourceFirst = 0x046E;
+inline constexpr std::uint16_t HiddenAudioSelectorResourceLast = 0x0480;
+inline constexpr std::uint8_t HiddenAudioSelectorCount = 19;
+
+[[nodiscard]] constexpr bool
+hidden_audio_input_gate(std::uint16_t joystick_word) noexcept {
+    return (joystick_word & HiddenAudioInputMask) == HiddenAudioInputMask;
+}
+
+[[nodiscard]] constexpr std::optional<std::uint8_t>
+hidden_audio_selector_index(std::uint16_t resource_id) noexcept {
+    if (resource_id < HiddenAudioSelectorResourceFirst
+        || resource_id > HiddenAudioSelectorResourceLast) {
+        return std::nullopt;
+    }
+    return static_cast<std::uint8_t>(resource_id - HiddenAudioSelectorResourceFirst);
+}
+
 enum class HiddenAudioTestRow : std::uint8_t {
     MusicSequences = 0,
     Row1 = 1,
