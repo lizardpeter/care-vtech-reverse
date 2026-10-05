@@ -1,8 +1,10 @@
-# Scene/resource script VM
+# BIOS/VTech-intro resource script VM
 
 A compact scene/resource bytecode interpreter has been identified at µ'nSP word **`0x159B3`** (LOW byte **`0x2B366`**).
 
-This is one of the strongest high-level landmarks in the reverse so far. Instead of every scene hard-coding video setup, the game feeds a segmented script stream to this interpreter. The VM reads 16-bit words through the far-memory helper at `0x1A60E`, dispatches commands `1..14`, and stops on `0xFFFF`.
+This is a real resource bytecode interpreter, but follow-up call-chain analysis shows it belongs to the **startup/system-ROM compatibility path**, not yet to the Care Bears activity scripts. Its only direct call is inside the one-time startup wrapper at `0x15980`. The surrounding code reads the V.Smile system ROM through DS segment `0x3F`, and `0x157CC` explicitly validates the firmware signature **`TV 1.0`** before selecting between two resource-loader paths.
+
+The VM reads 16-bit words through the far-memory helper at `0x1A60E`, dispatches commands `1..14`, and stops on `0xFFFF`. The graphics/palette primitives it calls are still valuable shared-engine anchors, but this VM must not be used as evidence for the game's nine activities without a separate game-code call path.
 
 The names below distinguish proven effects from still-open semantics.
 
@@ -39,6 +41,15 @@ The VM led directly to a set of graphics/palette functions whose purposes can no
 - `0x1A60E` — read one word from a segmented/far pointer
 - `0x26E62` — return the global tick word at `0x1F11`
 
-## Why this matters
+## Startup compatibility path
 
-The next stage is to locate every script stream passed to `0x159B3`, decode its commands, and correlate those streams with resource headers, graphics pointers, audio cues, and ultimately the five Learning Adventure and four Learning Zone activities. That gives a much stronger scene/minigame partition than carving the ROM by entropy or visual guessing.
+The wrapper at `0x15980` is called once from the large startup routine containing word `0x2405D`.
+
+- `0x157CC` follows a far pointer obtained from system-ROM segment `0x3F` and checks the bytes/words for `T`, `V`, space, `1`, `.`, `0` — the literal **`TV 1.0`** signature.
+- A successful signature check selects the newer resource path beginning at `0x15BCB`.
+- A non-matching/older structure can select `0x159B3`, subject to the startup state established by `0x156BC`.
+- Both paths drive shared palette/page/object primitives and appear to implement firmware/VTech-intro compatibility.
+
+## Why this still matters
+
+This separates **platform startup graphics** from **Care Bears game content**, preventing false scene boundaries. The next reverse target is now the game-specific dispatch/state machinery after the `0x15980` startup call, while the graphics helpers discovered through this VM remain reusable for decoding game resources.
