@@ -2,17 +2,28 @@
   "method": "semantic state anchors proven from gameplay initialization and target/progress comparisons",
   "learning_adventure": {
     "friend_bear_matching": {
-      "modes": ["0x0A"],
+      "modes": [
+        "0x0A"
+      ],
       "class": "0xB5D3",
       "target_pair_count_global": "0x002A",
-      "target_values": {"easy": 9, "difficult": 15},
+      "target_values": {
+        "easy": 9,
+        "difficult": 15
+      },
       "live_progress_global": "0x0028",
       "completion_evidence": "0x21A96 compares [0x0028] directly with [0x002A]"
     },
     "share_bear_shapes_colors": {
-      "modes": ["0x0B","0x0C"],
+      "modes": [
+        "0x0B",
+        "0x0C"
+      ],
       "procedural_setup": "0x1129B",
-      "generator_family": ["0x11609","0x117DF"],
+      "generator_family": [
+        "0x11609",
+        "0x117DF"
+      ],
       "dynamic_gameplay_object": "0xB500",
       "state_block": "0x0080-0x0095",
       "known_fields": {
@@ -22,57 +33,137 @@
       }
     },
     "tenderheart_bear_colors": {
-      "modes": ["0x0E"],
-      "classes": ["0xBD91","0xB5AB","0xB6BD"],
+      "modes": [
+        "0x0E"
+      ],
+      "classes": [
+        "0xBD91",
+        "0xB5AB",
+        "0xB6BD"
+      ],
       "target_instance_field": "BD91 + 1",
-      "target_values": {"easy": 4, "difficult": 6},
+      "target_values": {
+        "easy": 4,
+        "difficult": 6
+      },
       "shared_globals": "0x0008-0x0011"
     },
     "bedtime_bear_numbers_counting": {
-      "modes": ["0x0D"],
+      "modes": [
+        "0x0D"
+      ],
       "class": "0xB7B9",
       "requested_number_global": "0x0057",
-      "requested_number_ranges": {"easy":"8..10","difficult":"11..20"}
+      "requested_number_ranges": {
+        "easy": "8..10",
+        "difficult": "11..20"
+      }
     },
     "funshine_bear_letters": {
-      "modes": ["0x06","0x08"],
+      "modes": [
+        "0x06",
+        "0x08"
+      ],
       "class": "0xBAEA",
       "target_letter_count_global": "0x0020",
-      "target_values": {"easy":12,"difficult":16},
-      "per_object_globals": ["0x001B","0x001C"]
+      "target_values": {
+        "easy": 12,
+        "difficult": 16
+      },
+      "per_object_globals": [
+        "0x001B",
+        "0x001C"
+      ]
     }
   },
   "learning_zone": {
     "alphabet_adventure": {
-      "modes": ["0x12"],
+      "modes": [
+        "0x12"
+      ],
       "class": "0xBD1F",
       "initializer": "0x2AD74",
-      "targets": {"easy":10,"difficult":15}
+      "targets": {
+        "easy": 10,
+        "difficult": 15
+      },
+      "player_progress": {
+        "one_player": "0x008A",
+        "two_player": [
+          "0x008A",
+          "0x008B"
+        ]
+      }
     },
     "number_matching": {
-      "modes": ["0x18","0x19"],
-      "classes": ["0xBA2C","0xBBC2"],
+      "modes": [
+        "0x18",
+        "0x19"
+      ],
+      "classes": [
+        "0xBA2C",
+        "0xBBC2"
+      ],
       "initializer": "0x25316",
-      "targets": {"easy":6,"difficult":9}
+      "targets": {
+        "easy": 6,
+        "difficult": 9
+      }
     },
     "shape_sorter": {
-      "modes": ["0x14","0x15","0x16","0x17"],
+      "modes": [
+        "0x14",
+        "0x15",
+        "0x16",
+        "0x17"
+      ],
       "object_class": "0xBAB8",
       "initializer": "0x2B4B5",
-      "events": ["0x2004","0x2010"]
+      "events": [
+        "0x2004",
+        "0x2010"
+      ]
     },
     "color_champion": {
-      "modes": ["0x13"],
+      "modes": [
+        "0x13"
+      ],
       "class": "0xB9D8",
       "target_rounds_global": "0x0033",
-      "target_values": {"easy":6,"difficult":10},
+      "target_values": {
+        "easy": 6,
+        "difficult": 10
+      },
       "completed_rounds_global": "0x0034",
       "completion_evidence": "0x181A2 compares [0x0034] directly with [0x0033]",
-      "related_state": {"0x0035":"state flag","0x0045":"difficulty-dependent color/gameplay state"}
+      "related_state": {
+        "0x0035": "state flag",
+        "0x0045": "difficulty-dependent color/gameplay state"
+      }
     }
   },
   "settings": {
-    "difficulty_bit": {"global":"0x21FD","mask":"0x0001","menu_mode":"0x0F"},
-    "music_bit": {"global":"0x21FD","mask":"0x0004","menu_mode":"0x20"}
+    "difficulty_bit": {
+      "global": "0x21FD",
+      "mask": "0x0001",
+      "menu_mode": "0x0F"
+    },
+    "music_bit": {
+      "global": "0x21FD",
+      "mask": "0x0004",
+      "menu_mode": "0x20"
+    },
+    "two_player_bit": {
+      "global": "0x21FD",
+      "mask": "0x0002",
+      "setup_modes": [
+        "0x11",
+        "0x1C"
+      ],
+      "evidence": {
+        "alphabet": "paired player progress uses 0x008A/0x008B when set",
+        "color_champion": "paired player state uses 0x0043/0x0044 when set"
+      }
+    }
   }
 }
