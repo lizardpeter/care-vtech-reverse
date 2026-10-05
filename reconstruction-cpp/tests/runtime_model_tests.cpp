@@ -13,6 +13,7 @@
 
 #include <care/runtime/ActivityRules.hpp>
 #include <care/runtime/ClassDescriptor.hpp>
+#include <care/runtime/ClassCorpus.hpp>
 #include <care/runtime/ClassId.hpp>
 #include <care/runtime/ActivitySelection.hpp>
 #include <care/runtime/EventId.hpp>
@@ -25,6 +26,8 @@
 #include <care/runtime/ModeLoading.hpp>
 #include <care/runtime/ModeRegistry.hpp>
 #include <care/runtime/ModeResources.hpp>
+#include <care/runtime/ObjectRuntime.hpp>
+#include <care/runtime/RootRuntime.hpp>
 #include <care/runtime/MenuConfig.hpp>
 #include <care/runtime/ModeTransition.hpp>
 #include <care/runtime/PersistentState.hpp>
@@ -445,6 +448,9 @@ int main() {
         synthetic_low_rom[byte_offset + 1U] = static_cast<std::uint8_t>(value >> 8U);
     };
 
+    const care::rom::WordView rom_view{synthetic_low_rom};
+    assert(rom_view.word_count() == 2000);
+
     // Synthetic retail class descriptor with one explicit null event slot.
     put_word(1200, 10);    // instance words
     put_word(1201, 3);     // handler count
@@ -535,8 +541,6 @@ int main() {
     put_word(601, 0x0012); // deterministic Alphabet Adventure target
     put_word(610, 0);      // mode-specific special handling
 
-    const care::rom::WordView rom_view{synthetic_low_rom};
-    assert(rom_view.word_count() == 800);
     assert(care::rom::far_word_address(2, 0xC9B4) == 0x2C9B4);
 
     const auto registry = parse_mode_registry(rom_view, 0);
