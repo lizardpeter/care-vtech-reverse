@@ -37,7 +37,8 @@ The first structural pass is already well beyond simple file carving:
 - class `0xB4D4`, previously suspected to be a nine-game wrapper, is now proven to be a reusable **menu/navigation controller**, and that earlier interpretation has been retired;
 - all **nine retail learning activities** are now tied to runtime mode families: Friend `0x0A`, Share `0x0B/0x0C`, Tenderheart `0x0E`, Bedtime `0x0D`, Funshine `0x06/0x08`; Alphabet `0x12`, Number Matching `0x18/0x19`, Shape Sorter `0x14..0x17`, Color Champion `0x13`, with multiple mappings independently confirmed by exact Easy/Difficult target counts;
 - **per-activity state analysis** now names core objective variables including Friend `0x0028/0x002A`, Bedtime `0x0057`, Funshine `0x0020`, and Color Champion `0x0033`, and exposes Share Bear's previously hidden dynamic `B500` gameplay objects;
-- the persistent Learning Adventure save field is decoded: `0x21FD` bits `3..7` are the five bear-completion flags, bit `8` enables Continue, mode `0x10` is New Game / Continue, and mode `0x24` is the all-five-complete final feedback screen;
+- the persistent state word `0x21FD` is substantially decoded: bit `0x0001` = difficulty, bit `0x0002` = **two-player flag**, bit `0x0004` = music, bits `0x0008..0x0080` = the five Adventure completion flags, and bit `0x0100` enables Continue;
+- mode `0x25` is now proven to be a **hidden audio/sound test**, entered from the main menu through secret event `0x2108`; its first audition row is exactly 27 IDs (`0x8000..0x801A`), matching the 27 recovered SunMidi/SunMidiAr streams;
 
 The planned source-level outputs are a **faithful C++26 reconstruction** and a separate **latest-stable-Rust + Vulkan 1.4 modernization**. See [`docs/RECONSTRUCTION_TARGETS.md`](docs/RECONSTRUCTION_TARGETS.md).
 
@@ -61,6 +62,7 @@ python tools/mode_registry.py "...LOW.bin" -o build/modes.json
 python tools/menu_configs.py "...LOW.bin" -o build/menu_configs.json
 python tools/object_tables.py "...LOW.bin" -o build/object_tables.json\npython tools/mode_resources.py "...LOW.bin" -o build/mode_resources.json
 python tools/class_graph.py "...LOW.bin" -o build/class_graph.json\npython tools/activity_state_map.py "...LOW.bin" -o build/activity_state.json
+python tools/hidden_audio_test.py "...LOW.bin" -o build/hidden_audio_test.json
 python tools/map_audio_tables.py "...LOW.bin" "...HIGH.bin" > build/audio_tables.json
 python tools/extract_sequences.py "...LOW.bin" "...HIGH.bin" --out build/sequences
 python tools/extract_audio.py "...HIGH.bin" --out build/audio_objects
@@ -80,6 +82,7 @@ For graphics exploration, `tools/render_tiles.py` can render raw SPG2xx 2/4/6/8-
 - [`docs/GAME_FLOW.md`](docs/GAME_FLOW.md) — resolved menu flow and all nine activity-to-mode mappings
 - [`docs/ACTIVITY_INTERNALS.md`](docs/ACTIVITY_INTERNALS.md) — per-activity controllers, counters, globals, and event-flow reverse
 - [`docs/OBJECT_TABLES.md`](docs/OBJECT_TABLES.md) — serialized object/factory lists\n- [`docs/MODE_RESOURCES.md`](docs/MODE_RESOURCES.md) — exact mode-to-resource-block and per-mode object manifests
+- [`docs/HIDDEN_AUDIO_TEST.md`](docs/HIDDEN_AUDIO_TEST.md) — secret main-menu trigger and recovered three-row sound-test namespaces
 - [`docs/REFERENCES.md`](docs/REFERENCES.md) — public architecture/emulation references
 
 Generated analysis metadata for this exact dump lives under `analysis/92180-us/`. Large raw ROMs and extracted copyrighted payloads are intentionally ignored.
