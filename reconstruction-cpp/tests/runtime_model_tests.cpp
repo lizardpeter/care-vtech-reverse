@@ -14,6 +14,10 @@ using namespace care::activities;
 static_assert(to_underlying(EventId::OkConfirm) == 0x2101);
 static_assert(to_underlying(EventId::HiddenTestGesture) == 0x2108);
 static_assert(to_underlying(EventId::RequestModeTransition) == 0x2003);
+static_assert(to_underlying(EventId::ModeResourcesLoaded) == 0x0100);
+static_assert(to_underlying(EventId::PreUnloadRelease) == 0x0101);
+static_assert(to_underlying(EventId::ModeObjectsUnloaded) == 0x0102);
+static_assert(to_underlying(EventId::ModeEnter) == 0x201A);
 static_assert(to_underlying(ModeId::MainMenu) == 0x1D);
 static_assert(to_underlying(ModeId::HiddenAudioTest) == 0x25);
 
