@@ -81,7 +81,13 @@ Mode **`0x1D`** is the strongest current **main-menu** identification. Its B4D4 
 
 Mode **`0x20`** is now proven to be the final **Music On/Off** menu. Its confirm branch at `0x18AF9` sets or clears bit **`0x0004`** in global settings word `0x21FD`; both visible choices then use the same deterministic target list returning to mode `0x1D`.
 
-Mode **`0x0F`** is the corresponding **Easy/Difficult** selector. Its mode-specific confirm branch at `0x18AB6` writes bit **`0x0001`** of `0x21FD`, the same bit later read by the gameplay initializers for all proven difficulty-dependent target counts.
+Mode **`0x0F`** is the Learning Adventure **Easy/Difficult** selector. Its mode-specific confirm branch at `0x18AB6` writes bit **`0x0001`** of `0x21FD`, the same bit later read by the gameplay initializers for all proven difficulty-dependent target counts.
+
+Mode **`0x1A`** is the corresponding Learning Zone **Easy/Difficult** selector. It initializes its selected row from the same `0x0001` bit and its confirm branch at `0x18A89` sets/clears that bit before entering the Learning Zone setup flow.
+
+Modes **`0x11`** and **`0x1C`** are two-choice **one-player/two-player** selectors backed by settings bit **`0x0002`**. Both initialize the selected row from that bit and both reach the shared confirmation branch at `0x18ADF`, which clears it for selection 0 and sets it for selection 1. Gameplay independently proves the semantic name: when the bit is set, Learning Zone activities use paired adjacent player-state counters instead of the single-player path.
+
+For Learning Zone, mode `0x1A` probes helper `0x2B8A3` before continuing. That helper reads `[0x3D0B] & 0x20` (GPIO Port C IOC5). A clear result skips player-count mode `0x1C` and goes directly to game selector `0x1B`; a set result permits `0x1C`. IOC5 is therefore a platform/capability gate in this flow, although its exact physical hardware meaning remains intentionally unnamed.
 
 Mode **`0x10`** is the **Learning Adventure New Game / Continue** menu. This is proven by the routing around the main menu and by its two deterministic choices:
 
@@ -94,7 +100,7 @@ Mode **`0x1F`** is the new-game transition after choosing difficulty. Its `B99C`
 
 The main-menu special path can enter **mode `0x25`** before the final music menu. Mode `0x25` spawns class `B6E1` and has an explicit back path to `0x1D`; it is therefore part of the Options flow, but its exact intermediate presentation/transition role is still being traced.
 
-Modes `0x1A`, `0x1B`, and `0x1C` are inside the Learning Zone navigation flow.
+The Learning Zone setup chain is therefore: `0x1A` Easy/Difficult -> optional `0x1C` one-player/two-player -> `0x1B` four-game selector.
 
 ## Shared B99C transition / feedback screens
 
