@@ -1,35 +1,79 @@
 {
-  "method": "direct-call-assisted recursive µ'nSP control-flow recovery",
-  "default_entry_words": ["0x8009", "0x8056"],
+  "method": "direct-call-assisted recursive µ'nSP control-flow recovery with bounded switch-table targets",
+  "default_entry_words": [
+    "0x8009",
+    "0x8056"
+  ],
   "direct_call_seed_scan": {
     "start_word": "0x8000",
-    "end_word_exclusive": "0x2b300",
-    "seed_count": 527
+    "end_word_exclusive": "0x2bc00",
+    "seed_count": 566
   },
   "result": {
-    "instruction_starts": 48243,
-    "function_or_call_targets": 547,
-    "control_flow_edges": 4959,
+    "instruction_starts": 48733,
+    "function_or_call_targets": 566,
+    "control_flow_edges": 8815,
     "min_word": "0x8009",
     "max_word": "0x2bb1e",
     "min_byte": "0x10012",
     "max_byte": "0x5763c",
     "stops": {
-      "retf": 585,
+      "retf": 606,
+      "switch": 29,
       "reti": 2,
       "padding": 1
     }
   },
   "top_direct_call_targets": [
-    {"word":"0x17518","byte":"0x2ea30","refs":327},
-    {"word":"0x1c278","byte":"0x384f0","refs":211},
-    {"word":"0x258ea","byte":"0x4b1d4","refs":131},
-    {"word":"0x0f525","byte":"0x1ea4a","refs":131},
-    {"word":"0x0dff9","byte":"0x1bff2","refs":125},
-    {"word":"0x0f23f","byte":"0x1e47e","refs":121},
-    {"word":"0x21338","byte":"0x42670","refs":102},
-    {"word":"0x0f330","byte":"0x1e660","refs":97},
-    {"word":"0x26e30","byte":"0x4dc60","refs":95},
-    {"word":"0x0ef45","byte":"0x1de8a","refs":92}
+    {
+      "word": "0x17518",
+      "byte": "0x2ea30",
+      "refs": 321
+    },
+    {
+      "word": "0x1c278",
+      "byte": "0x384f0",
+      "refs": 207
+    },
+    {
+      "word": "0x2bb0b",
+      "byte": "0x57616",
+      "refs": 133
+    },
+    {
+      "word": "0x0dff9",
+      "byte": "0x1bff2",
+      "refs": 129
+    },
+    {
+      "word": "0x258ea",
+      "byte": "0x4b1d4",
+      "refs": 128
+    },
+    {
+      "word": "0x0f525",
+      "byte": "0x1ea4a",
+      "refs": 125
+    },
+    {
+      "word": "0x0f23f",
+      "byte": "0x1e47e",
+      "refs": 122
+    },
+    {
+      "word": "0x21338",
+      "byte": "0x42670",
+      "refs": 106
+    },
+    {
+      "word": "0x0f330",
+      "byte": "0x1e660",
+      "refs": 99
+    },
+    {
+      "word": "0x0ef45",
+      "byte": "0x1de8a",
+      "refs": 93
+    }
   ]
 }
