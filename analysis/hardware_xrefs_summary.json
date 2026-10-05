@@ -1,67 +1,329 @@
 {
-  "method": "direct-memory hardware xrefs over recursive µ'nSP CFG",
-  "seed_count": 527,
-  "instruction_starts": 48243,
-  "direct_hardware_references": 644,
+  "method": "direct-memory hardware xrefs over recursive µ'nSP CFG with bounded switch-table recovery",
+  "seed_count": 566,
+  "instruction_starts": 48733,
+  "direct_hardware_references": 679,
   "regions": {
-    "ppu": {"references":54,"reads":11,"writes":43,"functions":10},
-    "scroll_hcomp": {"references":0,"reads":0,"writes":0,"functions":0},
-    "palette": {"references":6,"reads":6,"writes":0,"functions":1},
-    "sprite": {"references":6,"reads":1,"writes":5,"functions":2},
-    "spu": {"references":44,"reads":19,"writes":25,"functions":18},
-    "io_dma": {"references":534,"reads":301,"writes":233,"functions":122}
+    "ppu": {
+      "references": 56,
+      "reads": 11,
+      "writes": 45,
+      "functions": 12
+    },
+    "scroll_hcomp": {
+      "references": 0,
+      "reads": 0,
+      "writes": 0,
+      "functions": 0
+    },
+    "palette": {
+      "references": 6,
+      "reads": 6,
+      "writes": 0,
+      "functions": 1
+    },
+    "sprite": {
+      "references": 6,
+      "reads": 1,
+      "writes": 5,
+      "functions": 2
+    },
+    "spu": {
+      "references": 44,
+      "reads": 19,
+      "writes": 25,
+      "functions": 18
+    },
+    "io_dma": {
+      "references": 567,
+      "reads": 316,
+      "writes": 251,
+      "functions": 131
+    }
   },
   "ppu_registers": [
-    {"address":"0x2813","name":"page1_control","references":9,"reads":3,"writes":6},
-    {"address":"0x2819","name":"page2_control","references":9,"reads":3,"writes":6},
-    {"address":"0x2812","name":"page1_attributes","references":4,"reads":1,"writes":3},
-    {"address":"0x2818","name":"page2_attributes","references":4,"reads":1,"writes":3},
-    {"address":"0x2842","name":"sprite_control","references":3,"reads":0,"writes":3},
-    {"address":"0x2810","name":"page1_x_scroll","references":3,"reads":1,"writes":2},
-    {"address":"0x2814","name":"page1_tile_address","references":2,"reads":0,"writes":2},
-    {"address":"0x2820","name":"page1_segment_address","references":2,"reads":0,"writes":2},
-    {"address":"0x281A","name":"page2_tile_address","references":2,"reads":0,"writes":2},
-    {"address":"0x2821","name":"page2_segment_address","references":2,"reads":0,"writes":2},
-    {"address":"0x2822","name":"sprite_segment_address","references":2,"reads":0,"writes":2},
-    {"address":"0x2811","name":"page1_y_scroll","references":2,"reads":0,"writes":2},
-    {"address":"0x2816","name":"page2_x_scroll","references":2,"reads":0,"writes":2},
-    {"address":"0x2817","name":"page2_y_scroll","references":2,"reads":0,"writes":2},
-    {"address":"0x2862","name":"video_irq_enable","references":2,"reads":1,"writes":1},
-    {"address":"0x2815","name":"page1_attribute_address","references":1,"reads":0,"writes":1},
-    {"address":"0x281B","name":"page2_attribute_address","references":1,"reads":0,"writes":1},
-    {"address":"0x2863","name":"video_irq_status_ack","references":1,"reads":0,"writes":1},
-    {"address":"0x2872","name":null,"references":1,"reads":1,"writes":0}
+    {
+      "address": "0x2813",
+      "name": "page1_control",
+      "references": 9,
+      "reads": 3,
+      "writes": 6
+    },
+    {
+      "address": "0x2819",
+      "name": "page2_control",
+      "references": 9,
+      "reads": 3,
+      "writes": 6
+    },
+    {
+      "address": "0x2818",
+      "name": "page2_attributes",
+      "references": 4,
+      "reads": 1,
+      "writes": 3
+    },
+    {
+      "address": "0x2812",
+      "name": "page1_attributes",
+      "references": 4,
+      "reads": 1,
+      "writes": 3
+    },
+    {
+      "address": "0x2810",
+      "name": "page1_x_scroll",
+      "references": 3,
+      "reads": 1,
+      "writes": 2
+    },
+    {
+      "address": "0x2862",
+      "name": "video_irq_enable",
+      "references": 3,
+      "reads": 1,
+      "writes": 2
+    },
+    {
+      "address": "0x2842",
+      "name": "sprite_control",
+      "references": 3,
+      "reads": 0,
+      "writes": 3
+    },
+    {
+      "address": "0x2814",
+      "name": "page1_tile_address",
+      "references": 2,
+      "reads": 0,
+      "writes": 2
+    },
+    {
+      "address": "0x2820",
+      "name": "page1_segment_address",
+      "references": 2,
+      "reads": 0,
+      "writes": 2
+    },
+    {
+      "address": "0x281A",
+      "name": "page2_tile_address",
+      "references": 2,
+      "reads": 0,
+      "writes": 2
+    },
+    {
+      "address": "0x2821",
+      "name": "page2_segment_address",
+      "references": 2,
+      "reads": 0,
+      "writes": 2
+    },
+    {
+      "address": "0x2822",
+      "name": "sprite_segment_address",
+      "references": 2,
+      "reads": 0,
+      "writes": 2
+    },
+    {
+      "address": "0x2811",
+      "name": "page1_y_scroll",
+      "references": 2,
+      "reads": 0,
+      "writes": 2
+    },
+    {
+      "address": "0x2816",
+      "name": "page2_x_scroll",
+      "references": 2,
+      "reads": 0,
+      "writes": 2
+    },
+    {
+      "address": "0x2817",
+      "name": "page2_y_scroll",
+      "references": 2,
+      "reads": 0,
+      "writes": 2
+    },
+    {
+      "address": "0x2815",
+      "name": "page1_attribute_address",
+      "references": 1,
+      "reads": 0,
+      "writes": 1
+    },
+    {
+      "address": "0x281B",
+      "name": "page2_attribute_address",
+      "references": 1,
+      "reads": 0,
+      "writes": 1
+    },
+    {
+      "address": "0x2863",
+      "name": "video_irq_status_ack",
+      "references": 1,
+      "reads": 0,
+      "writes": 1
+    },
+    {
+      "address": "0x2854",
+      "name": null,
+      "references": 1,
+      "reads": 0,
+      "writes": 1
+    },
+    {
+      "address": "0x2872",
+      "name": "sprite_dma_status_length",
+      "references": 1,
+      "reads": 1,
+      "writes": 0
+    }
   ],
   "ppu_functions": [
-    {"word":"0x00C021","byte":"0x018042","references":12},
-    {"word":"0x01A145","byte":"0x03428A","references":10},
-    {"word":"0x01A07A","byte":"0x0340F4","references":7},
-    {"word":"0x01A266","byte":"0x0344CC","references":6},
-    {"word":"0x00C809","byte":"0x019012","references":4},
-    {"word":"0x01A3C6","byte":"0x03478C","references":4},
-    {"word":"0x0286D5","byte":"0x050DAA","references":4},
-    {"word":"0x025C9F","byte":"0x04B93E","references":3},
-    {"word":"0x01A3A4","byte":"0x034748","references":2},
-    {"word":"0x01A3B5","byte":"0x03476A","references":2}
+    {
+      "word": "0x00C021",
+      "byte": "0x018042",
+      "references": 12
+    },
+    {
+      "word": "0x01A145",
+      "byte": "0x03428A",
+      "references": 10
+    },
+    {
+      "word": "0x01A07A",
+      "byte": "0x0340F4",
+      "references": 7
+    },
+    {
+      "word": "0x01A266",
+      "byte": "0x0344CC",
+      "references": 6
+    },
+    {
+      "word": "0x00C809",
+      "byte": "0x019012",
+      "references": 4
+    },
+    {
+      "word": "0x01A3C6",
+      "byte": "0x03478C",
+      "references": 4
+    },
+    {
+      "word": "0x0286D5",
+      "byte": "0x050DAA",
+      "references": 4
+    },
+    {
+      "word": "0x025C9F",
+      "byte": "0x04B93E",
+      "references": 3
+    },
+    {
+      "word": "0x01A3A4",
+      "byte": "0x034748",
+      "references": 2
+    },
+    {
+      "word": "0x01A3B5",
+      "byte": "0x03476A",
+      "references": 2
+    },
+    {
+      "word": "0x02405D",
+      "byte": "0x0480BA",
+      "references": 1
+    },
+    {
+      "word": "0x02B8AB",
+      "byte": "0x057156",
+      "references": 1
+    }
   ],
   "palette_direct_refs": [
-    {"pc_word":"0x028C72","function_word":"0x028C63","address":"0x2B31","access":"read"},
-    {"pc_word":"0x028C79","function_word":"0x028C63","address":"0x2B32","access":"read"},
-    {"pc_word":"0x028C80","function_word":"0x028C63","address":"0x2B33","access":"read"},
-    {"pc_word":"0x028C87","function_word":"0x028C63","address":"0x2B34","access":"read"},
-    {"pc_word":"0x028C8E","function_word":"0x028C63","address":"0x2B35","access":"read"},
-    {"pc_word":"0x028C95","function_word":"0x028C63","address":"0x2B36","access":"read"}
+    {
+      "pc_word": "0x028C72",
+      "function_word": "0x028C63",
+      "address": "0x2B31",
+      "access": "read"
+    },
+    {
+      "pc_word": "0x028C79",
+      "function_word": "0x028C63",
+      "address": "0x2B32",
+      "access": "read"
+    },
+    {
+      "pc_word": "0x028C80",
+      "function_word": "0x028C63",
+      "address": "0x2B33",
+      "access": "read"
+    },
+    {
+      "pc_word": "0x028C87",
+      "function_word": "0x028C63",
+      "address": "0x2B34",
+      "access": "read"
+    },
+    {
+      "pc_word": "0x028C8E",
+      "function_word": "0x028C63",
+      "address": "0x2B35",
+      "access": "read"
+    },
+    {
+      "pc_word": "0x028C95",
+      "function_word": "0x028C63",
+      "address": "0x2B36",
+      "access": "read"
+    }
   ],
   "sprite_direct_refs": [
-    {"pc_word":"0x0243A4","function_word":"0x024393","address":"0x2FFC","access":"write"},
-    {"pc_word":"0x0243A8","function_word":"0x024393","address":"0x2FFD","access":"write"},
-    {"pc_word":"0x0243AC","function_word":"0x024393","address":"0x2FFE","access":"write"},
-    {"pc_word":"0x0243B0","function_word":"0x024393","address":"0x2FFF","access":"write"},
-    {"pc_word":"0x0243B5","function_word":"0x024393","address":"0x2FFC","access":"write"},
-    {"pc_word":"0x028724","function_word":"0x0286D5","address":"0x2FFF","access":"read"}
+    {
+      "pc_word": "0x0243A4",
+      "function_word": "0x024393",
+      "address": "0x2FFC",
+      "access": "write"
+    },
+    {
+      "pc_word": "0x0243A8",
+      "function_word": "0x024393",
+      "address": "0x2FFD",
+      "access": "write"
+    },
+    {
+      "pc_word": "0x0243AC",
+      "function_word": "0x024393",
+      "address": "0x2FFE",
+      "access": "write"
+    },
+    {
+      "pc_word": "0x0243B0",
+      "function_word": "0x024393",
+      "address": "0x2FFF",
+      "access": "write"
+    },
+    {
+      "pc_word": "0x0243B5",
+      "function_word": "0x024393",
+      "address": "0x2FFC",
+      "access": "write"
+    },
+    {
+      "pc_word": "0x028724",
+      "function_word": "0x0286D5",
+      "address": "0x2FFF",
+      "access": "read"
+    }
   ],
   "limitations": [
     "indirect hardware accesses are not included",
+    "common bounded load-pc jump tables are recovered; arbitrary dynamic indirect branches remain unresolved",
     "function ownership is first-reached seed ownership for shared CFG blocks"
   ]
 }
