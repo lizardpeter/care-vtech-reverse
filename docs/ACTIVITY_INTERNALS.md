@@ -101,8 +101,11 @@ Difficult:
   [0x0045] = 1
 ```
 
-`B9D8` also uses `0x0034/0x0035` and `0x0042` repeatedly, making those
-the next candidates for current-round/progress state.
+The comparison at `0x181A2` now proves **`0x0034` is the live completed-round
+count**: the code compares `[0x0034]` against target `[0x0033]`.  Equality
+takes the completion path through `0x18469`; otherwise the game emits event
+`0x200F` to continue the activity.  `0x0035` is a separate one-word state
+flag and `0x0042` remains a frequently used activity-state field.
 
 ## Global settings bits
 
