@@ -36,6 +36,18 @@ progression, input-dependent gameplay, and deferred transitions.
 This is therefore named **update_tick** rather than a more specific
 "frame-render" event; the exact scheduler cadence still needs timing proof.
 
+### `0x0100` — new mode resources loaded
+
+Event **`0x0100`** is emitted by the completed resource/video setup paths
+(`0xC7FE` and its parallel path near `0x19F18`). At that point the PPU page
+controls/scroll state and sprite enable have already been installed.
+
+Only the root descriptor `BB62` subscribes to `0x0100`, through handler
+`0x25005`. That handler performs the final root-side setup and then
+immediately broadcasts `0x201A` to all new mode objects.
+
+It is therefore named **mode_resources_loaded**.
+
 ### `0x0101` — pre-unload release
 
 The common resource shutdown path at `0xC926`:
@@ -127,8 +139,9 @@ The shared runtime transition protocol can now be expressed as:
 0x0102  ModeObjectsUnloaded
    ↓
         select/load 39-entry mode record
-        load mode resources
-        construct mode objects
+        load resources / build mode object set
+   ↓
+0x0100  ModeResourcesLoaded
    ↓
 0x201A  ModeEnter
 ```
