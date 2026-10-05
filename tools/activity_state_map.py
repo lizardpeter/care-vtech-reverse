@@ -29,6 +29,7 @@ ACTIVITIES = {
         "modes": [0x0A],
         "classes": [0xB5D3],
         "known_state": {
+            "0x0028": "live current pair/progress index; compared directly with 0x002A for completion",
             "0x002A": "target_pair_count (9 easy / 15 difficult)",
         },
     },
@@ -37,7 +38,10 @@ ACTIVITIES = {
         "classes": [0xB500],
         "secondary_entrypoints": [0x1129B],
         "known_state": {
-            "0x0080-0x0095": "Share gameplay global state block; fields still being named",
+            "0x0080": "generated-object count/index candidate; initialized to zero and incremented",
+            "0x0081": "second generated-object count/index candidate; initialized to zero and incremented",
+            "0x0093": "bitmask consumed by B500 event logic",
+            "0x0080-0x0095": "Share gameplay global state block; remaining fields still being named",
         },
     },
     "tenderheart_bear_colors": {
@@ -70,6 +74,8 @@ ACTIVITIES = {
         "secondary_entrypoints": [0x2AD74],
         "known_state": {
             "0x0008-0x0009": "Alphabet gameplay shared state",
+            "0x008A": "player-1 / one-player live progress",
+            "0x008B": "player-2 live progress when two-player bit 0x0002 is set",
             "initializer": "10 easy / 15 difficult Star Buddies",
         },
     },
@@ -79,6 +85,7 @@ ACTIVITIES = {
         "secondary_entrypoints": [0x25316],
         "known_state": {
             "initializer": "6 easy / 9 difficult pairs",
+            "player_setup": "0x2536E runs once; runs a second time when settings bit 0x0002 is set",
         },
     },
     "shape_sorter": {
@@ -94,8 +101,11 @@ ACTIVITIES = {
         "classes": [0xB9D8],
         "known_state": {
             "0x0033": "round target (6 easy / 10 difficult)",
-            "0x0045": "difficulty-dependent color/gameplay state (easy initializes to 4)",
-            "0x0034-0x0035": "round/progress state",
+            "0x0034": "live completed-round count; compared directly with 0x0033 for completion",
+            "0x0035": "separate one-word state flag",
+            "0x0043": "player-1 state on proven paired-player path",
+            "0x0044": "player-2 state when settings bit 0x0002 is set",
+            "0x0045": "difficulty-dependent color/gameplay state: 4 easy / 1 difficult",
             "0x0042": "activity state/counter used repeatedly",
         },
     },
