@@ -10,15 +10,17 @@
     "seed_count": 566
   },
   "result": {
-    "instruction_starts": 48733,
+    "instruction_starts": 48598,
     "function_or_call_targets": 566,
-    "control_flow_edges": 8815,
+    "control_flow_edges": 9412,
+    "recovered_bounded_switch_tables": 29,
+    "unresolved_indirect_transfers": 616,
     "min_word": "0x8009",
     "max_word": "0x2bb1e",
     "min_byte": "0x10012",
     "max_byte": "0x5763c",
     "stops": {
-      "retf": 606,
+      "indirect_goto": 616,
       "switch": 29,
       "reti": 2,
       "padding": 1
