@@ -26,6 +26,7 @@
 #include <care/runtime/ModeTransition.hpp>
 #include <care/runtime/PersistentState.hpp>
 #include <care/rom/WordView.hpp>
+#include <care/graphics/GraphicsLifecycle.hpp>
 #include <care/graphics/PackedPixels.hpp>
 #include <care/graphics/Spg2xxPpu.hpp>
 
@@ -47,6 +48,21 @@ static_assert(care::graphics::page_priority(0x3000) == 3);
 static_assert(care::graphics::with_page_priority(0x8ABC, 2) == 0xAABC);
 static_assert(care::graphics::graphics_segment_word_base(3) == 0x00C0);
 static_assert(care::graphics::packed_tile_bytes(8, 8, 4) == 32);
+static_assert(care::graphics::full_palette_upload(0x12345).source_word == 0x12345);
+static_assert(care::graphics::full_palette_upload(0x12345).destination_word == 0x2B00);
+static_assert(care::graphics::full_palette_upload(0x12345).count_words == 256);
+static_assert(care::graphics::palette_bank_upload(0x10000, 3).source_word == 0x10030);
+static_assert(care::graphics::palette_bank_upload(0x10000, 3).destination_word == 0x2B30);
+static_assert(care::graphics::palette_bank_upload(0x10000, 3).count_words == 16);
+static_assert(care::graphics::clear_scroll_ram().destination_word == 0x2900);
+static_assert(care::graphics::clear_scroll_ram().count_words == 256);
+static_assert(care::graphics::initial_page_control(care::graphics::PageId::Page1) == 0x0002);
+static_assert(care::graphics::initial_page_control(care::graphics::PageId::Page2) == 0x0006);
+static_assert(care::graphics::enable_page(0x0002) == 0x000A);
+static_assert(care::graphics::disable_page(0x000A) == 0x0002);
+static_assert(care::graphics::video_shutdown_state().sprite_control == 0);
+static_assert(care::graphics::video_shutdown_state().page1_control == 0);
+static_assert(care::graphics::video_shutdown_state().page2_control == 0);
 
 static_assert(RetailSequenceRanges.front().high_start == 0x06F230);
 static_assert(RetailSequenceRanges.back().high_end == 0x07C698);
