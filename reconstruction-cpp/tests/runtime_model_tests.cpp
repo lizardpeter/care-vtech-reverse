@@ -102,6 +102,25 @@ static_assert(voice_sfx_pointer_table_index(0) == 27);
 static_assert(voice_sfx_pointer_table_index(297) == 324);
 static_assert(!voice_sfx_pointer_table_index(298).has_value());
 
+static_assert(RetailClassDescriptorCount == 95);
+static_assert(RetailDirectObjectCreateCalls == 81);
+static_assert(RetailRecoveredConstantCreateCalls == 74);
+static_assert(RetailDistinctDirectlyInstantiatedClasses == 36);
+static_assert(RetailDistinctClassMethodEntrypoints == 645);
+static_assert(RetailPreUnloadReceiverClasses == 79);
+static_assert(RetailUpdateTickReceiverClasses == 27);
+
+static_assert(LateBootstrapWord == 0x2B9A5);
+static_assert(StartupRoutineWord == 0x2405D);
+static_assert(RuntimeEntryWord == 0x240CA);
+static_assert(RootRuntimeInstanceWords == 10);
+static_assert(RootRuntimeConstructorWord == 0x24D27);
+static_assert(RootRuntimeDestructorWord == 0x24D54);
+static_assert(root_runtime_handler(EventId::RequestModeTransition) == 0x24D59);
+static_assert(root_runtime_handler(EventId::ModeObjectsUnloaded) == 0x24DC9);
+static_assert(root_runtime_handler(EventId::UpdateTick) == 0x24DE6);
+static_assert(root_runtime_handler(EventId::ModeResourcesLoaded) == 0x25005);
+
 static_assert(to_underlying(ClassId::RootRuntime) == 0xBB62);
 static_assert(to_underlying(ClassId::MenuNavigationController) == 0xB4D4);
 static_assert(to_underlying(ClassId::LearningAdventureSelector) == 0xB448);
@@ -496,6 +515,38 @@ int main() {
     assert(enter_handler->target_word == 1520);
     assert(find_event_handler(*synthetic_class, 0x9999) == nullptr);
 
+    auto synthetic_menu_class = *synthetic_class;
+    synthetic_menu_class.descriptor_word = B4D4MenuDescriptorWord;
+    auto synthetic_selector_class = *synthetic_class;
+    synthetic_selector_class.descriptor_word = LearningAdventureSelectorDescriptorWord;
+
+    const auto catalog = make_class_catalog({
+        synthetic_menu_class,
+        synthetic_selector_class,
+    });
+    assert(catalog.find(B4D4MenuDescriptorWord) != nullptr);
+    assert(catalog.find(LearningAdventureSelectorDescriptorWord) != nullptr);
+    assert(catalog.find(0xFFFF) == nullptr);
+
+    const auto menu_object_plan =
+        object_construction_plan(catalog, B4D4MenuDescriptorWord);
+    assert(menu_object_plan.has_value());
+    assert(menu_object_plan->instance_words == 10);
+    assert(menu_object_plan->constructor_target_word == 1500);
+    assert(menu_object_plan->destructor_target_word == 1510);
+
+    const auto menu_enter_dispatch =
+        event_dispatch_plan(catalog, B4D4MenuDescriptorWord, 0x201A);
+    assert(menu_enter_dispatch.has_value());
+    assert(menu_enter_dispatch->handler_target_word == 1520);
+    assert(!event_dispatch_plan(catalog, B4D4MenuDescriptorWord, 0x9999).has_value());
+
+    const auto allocated_menu =
+        allocate_instance_storage(catalog, B4D4MenuDescriptorWord);
+    assert(allocated_menu.has_value());
+    assert(allocated_menu->words.size() == 10);
+    assert(allocated_menu->descriptor_word == B4D4MenuDescriptorWord);
+
     // Synthetic 39 x 10-word registry with exact public mode-ID domain.
     for (std::size_t index = 0; index < ModeCount; ++index) {
         const auto p = index * ModeRecordWords;
@@ -659,6 +710,25 @@ int main() {
     assert(resources->section_4643.records[1].descriptor_word
         == LearningAdventureSelectorDescriptorWord);
     assert(resources->section_4643.terminator_word == 1128);
+
+    const auto mode_manifest =
+        build_mode_object_manifest(catalog, spawns, *resources);
+    assert(mode_manifest.has_value());
+    assert(mode_manifest->top_level_spawns.size() == 1);
+    assert(mode_manifest->top_level_spawns[0].object.descriptor_word
+        == B4D4MenuDescriptorWord);
+    assert(mode_manifest->top_level_spawns[0].constructor_arg0 == 0);
+    assert(mode_manifest->top_level_spawns[0].constructor_arg1 == 500);
+
+    assert(mode_manifest->compact_4443_head.has_value());
+    assert(mode_manifest->compact_4443_head->raw_field0 == 0x1111);
+    assert(mode_manifest->compact_4443_head->raw_field1 == 0x0022);
+    assert(mode_manifest->regular_4443.size() == 1);
+    assert(mode_manifest->regular_4443[0].resource_type_id == 0x0100);
+    assert(mode_manifest->regular_4443[0].field4 == 0x9999);
+    assert(mode_manifest->section_4643.size() == 2);
+    assert(mode_manifest->section_4643[1].object.descriptor_word
+        == LearningAdventureSelectorDescriptorWord);
 
     // Synthetic whole voice bank: 298 exact 42-byte SunplusTech.02 objects.
     constexpr std::size_t synthetic_sequence_prefix_bytes = 54;
