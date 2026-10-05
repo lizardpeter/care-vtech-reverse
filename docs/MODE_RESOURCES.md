@@ -106,8 +106,8 @@ The remaining modes are no longer anonymous resource blobs:
   `BC6B` populations;
 - mode `0x24`, the all-five-Adventure-complete feedback state, contains one
   `BC1B` record;
-- mode `0x25`, the special Options-flow state, contains 19 `BED2` and
-  8 `BB92` records.
+- mode `0x25`, the **hidden audio/sound test**, contains 19 `BED2` indexed
+  selector/display records and 8 `BB92` shared UI records.
 
 ## Reproducibility
 
@@ -119,3 +119,12 @@ The ordinary seven-word envelope is now partly named: field +0 is a
 resource/object type ID, fields +1/+2 are X/Y placement coordinates, and
 field +3 is a per-object configuration/state value.  Field +4 remains the
 main unresolved envelope field.
+
+
+## Hidden sound-test resource block
+
+Mode `0x25` is reached only through the hidden main-menu event `0x2108`.
+Its unusual 27-object resource manifest now has a direct semantic explanation:
+the 19 `BED2` objects map resource IDs `0x046E..0x0480` to test indices
+`0..18`, while `B6E1` maintains three selectable audio/effect ID rows.
+See [`HIDDEN_AUDIO_TEST.md`](HIDDEN_AUDIO_TEST.md).
