@@ -27,6 +27,11 @@ KNOWN = {
         "confidence": "high",
         "meaning": "pre-unload cleanup; handlers release/destroy owned runtime objects",
     },
+    0x0103: {
+        "name": "audio_slot_released",
+        "confidence": "high",
+        "meaning": "audio cue/slot completed or was forcibly released; subscribers advance queued audio/game state",
+    },
     0x2014: {
         "name": "activate",
         "confidence": "high",
@@ -129,6 +134,13 @@ def main() -> None:
     require(words, 0x0C96D, [0xF041, 0xC278], "pre-unload dispatcher")
     require(words, 0x0C96F, [0xF042, 0x12BB], "bulk object teardown")
     require(words, 0x0C975, [0x990C, 0x0102], "post-unload root event")
+
+    # Audio slot service / release path: natural completion and forced teardown
+    # converge on event 0x0103.
+    require(words, 0x0F4BA, [0x9309, 0x0103, 0xD2C8, 0xF041, 0xC278],
+            "audio-slot release broadcast")
+    require(words, 0x0F53D, [0xF042, 0x6E30, 0x9309, 0x0103, 0xD2C8],
+            "forced audio-slot release event")
 
     # Root mode entry broadcasts 0x201A after constructing all mode objects.
     require(words, 0x25018, [0x9309, 0x201A], "mode-enter event")
