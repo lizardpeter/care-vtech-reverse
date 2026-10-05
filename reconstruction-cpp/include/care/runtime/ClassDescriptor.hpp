@@ -142,6 +142,16 @@ parse_class_descriptor(
     return descriptor;
 }
 
+[[nodiscard]] inline const EventHandlerBinding*
+find_event_handler(const ClassDescriptor& descriptor, std::uint16_t event_id) noexcept {
+    for (const auto& handler : descriptor.handlers) {
+        if (!handler.is_null && handler.event_id == event_id) {
+            return &handler;
+        }
+    }
+    return nullptr;
+}
+
 [[nodiscard]] inline std::vector<ClassDescriptor>
 scan_class_descriptors(
     const rom::WordView& rom,
