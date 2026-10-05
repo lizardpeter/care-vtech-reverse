@@ -156,13 +156,29 @@ static_assert(persistent_state_round_trip());
 
 constexpr bool adventure_completion_flow() {
     PersistentState state{0x0100};
-    if (record_adventure_completion(state, AdventureActivity::Friend) != ModeId::PostActivityMenu) {
+    if (record_adventure_completion(state, AdventureActivity::Friend)
+        != ModeId::FriendCompletionInterstitial) {
         return false;
     }
-    record_adventure_completion(state, AdventureActivity::Share);
-    record_adventure_completion(state, AdventureActivity::Tenderheart);
-    record_adventure_completion(state, AdventureActivity::Bedtime);
-    return record_adventure_completion(state, AdventureActivity::Funshine)
+    if (record_adventure_completion(state, AdventureActivity::Share)
+        != ModeId::ShareCompletionInterstitial) {
+        return false;
+    }
+    if (record_adventure_completion(state, AdventureActivity::Tenderheart)
+        != ModeId::TenderheartCompletionInterstitial) {
+        return false;
+    }
+    if (record_adventure_completion(state, AdventureActivity::Funshine)
+        != ModeId::FunshineCompletionInterstitial) {
+        return false;
+    }
+
+    // The four interstitial activities still run the common completion check
+    // after their transition screen. Bedtime performs that check immediately.
+    if (post_adventure_completion_target(state) != ModeId::PostActivityMenu) {
+        return false;
+    }
+    return record_adventure_completion(state, AdventureActivity::Bedtime)
         == ModeId::AllAdventureActivitiesComplete;
 }
 
