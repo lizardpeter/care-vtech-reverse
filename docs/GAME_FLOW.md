@@ -207,7 +207,7 @@ Initializer `0x25316` tests difficulty and writes:
 - easy: **6**
 - difficult: **9**
 
-This exactly matches the manual's **6 / 9 pairs** for Number Matching. The choice between `0x18` and `0x19` is controlled by another saved-state bit, not the Easy/Difficult bit.
+This exactly matches the manual's **6 / 9 pairs** for Number Matching. The variant is now resolved against the independently proven player-count state: **mode `0x18` is the single-player form and mode `0x19` is the two-player form**. Settings bit `0x0002` triggers a second player-state setup through `0x2536E`, while the `0x19` resource manifest contains the correspondingly doubled `BEA2/BEAE` gameplay population.
 
 ### Choice 2 — Shape Sorter -> one of modes `0x14..0x17`
 
