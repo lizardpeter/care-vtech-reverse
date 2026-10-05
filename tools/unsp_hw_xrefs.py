@@ -171,6 +171,7 @@ def recover(words: list[int], seeds: list[int], max_linear: int = 20000) -> dict
         "method": "direct-memory hardware xrefs over recursive µ'nSP CFG",
         "limitations": [
             "indirect hardware accesses are not reported",
+            "computed jump-table case targets are not yet fully recovered unless independently seeded",
             "function ownership follows first-reached CFG ownership for shared blocks",
         ],
         "seed_count": len(seeds),
@@ -203,7 +204,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("rom", type=Path, help="LOW dump or logical cartridge image")
     ap.add_argument("--scan-start", type=lambda x: int(x, 0), default=0x8000)
-    ap.add_argument("--scan-end", type=lambda x: int(x, 0), default=0x2B300)
+    ap.add_argument("--scan-end", type=lambda x: int(x, 0), default=0x2BC00)
     ap.add_argument("-o", "--output", type=Path)
     args = ap.parse_args()
 
