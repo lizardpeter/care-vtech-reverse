@@ -27,7 +27,7 @@ The first structural pass is already well beyond simple file carving:
 - the segmented instrument table resolves all 35 instrument/sample objects plus ToneMaker;
 - all 298 voice/SFX object boundaries are now proven from their own headers and a direct standard-IMA WAV decoder is included;
 - SPG2xx graphics format notes and a generic packed-tile renderer are included for the ongoing graphics pass;
-- direct hardware-xref recovery currently identifies **139 functions / 644 direct SPG2xx hardware references**, with named graphics/palette engine anchors;
+- the corrected CFG now recovers **29 bounded computed switch tables**, reaches **48,733 instruction starts**, and direct hardware-xref recovery identifies **148 functions / 679 direct SPG2xx hardware references**;
 - a **14-opcode BIOS/VTech-intro resource VM** at word `0x159B3` is decoded, including its `TV 1.0` system-ROM compatibility selection; this is now explicitly separated from Care Bears gameplay code;
 - LOW `0x200000` is confirmed as a native **4-bpp 8×8 packed graphics bank**, and repeated descriptors in the `0x090000` data bank point directly into it;\n- all **39 runtime modes now map directly to their own resource block** through the 39-entry `0xADA7` pointer table; the resource loader proves this table is indexed by public mode ID;\n- the per-mode resource blocks contain **763 validated serialized objects** across two loader sections: 287 `0x4443` objects and 476 `0x4643` objects; ordinary records now have proven resource/type ID and X/Y placement fields;
 
