@@ -1,10 +1,15 @@
 {
-  "method": "validated class-descriptor scan plus direct object-create call-site recovery",
+  "method": "validated class-descriptor scan with explicit null event slots plus direct object-create call-site recovery",
   "object_create_word": "0x212CC",
-  "descriptor_count": 78,
+  "descriptor_count": 94,
+  "strict_non_null_descriptor_count": 85,
+  "descriptors_recovered_by_null_slot_support": [
+    "0xB2CE","0xB2F6","0xB300","0xB30A","0xB31E",
+    "0xB97E","0xBAB8","0xBBF0","0xBD91"
+  ],
   "direct_object_create_call_sites": 81,
-  "direct_calls_with_constant_descriptor_recovered": 72,
-  "distinct_directly_instantiated_descriptors": 34,
+  "direct_calls_with_constant_descriptor_recovered": 74,
+  "distinct_directly_instantiated_descriptors": 36,
   "bootstrap": {
     "bootstrap_word": "0x2B9A5",
     "startup_word": "0x2405D",
@@ -22,13 +27,17 @@
       "0x0100": "0x25005"
     }
   },
-  "most_directly_instantiated": [
-    {"descriptor":"0xB729","calls":11},
-    {"descriptor":"0xB9F4","calls":6},
-    {"descriptor":"0xBE85","calls":5},
-    {"descriptor":"0xBB92","calls":4},
-    {"descriptor":"0xBE55","calls":4},
-    {"descriptor":"0xB861","calls":4}
+  "most_common_events": [
+    {"event":"0x0101","classes":78},
+    {"event":"0x0103","classes":68},
+    {"event":"0x2014","classes":39},
+    {"event":"0x2015","classes":39},
+    {"event":"0x201A","classes":32},
+    {"event":"0x0001","classes":26},
+    {"event":"0x2034","classes":20},
+    {"event":"0x2004","classes":16},
+    {"event":"0x2102","classes":13},
+    {"event":"0x2104","classes":13}
   ],
-  "note": "Descriptor validation requires every constructor/destructor/handler slot to resolve to an in-ROM code target."
+  "note": "The extra nine descriptor records contain explicit (event_id, slot) = (0, 0) entries while retaining valid constructor, destructor, and all non-null handler targets."
 }
