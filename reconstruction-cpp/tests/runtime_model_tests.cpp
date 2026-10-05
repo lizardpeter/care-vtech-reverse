@@ -23,6 +23,7 @@
 #include <care/runtime/HiddenAudioController.hpp>
 #include <care/runtime/Input.hpp>
 #include <care/runtime/LearningAdventureSelector.hpp>
+#include <care/runtime/LearningZoneSelector.hpp>
 #include <care/runtime/ModeId.hpp>
 #include <care/runtime/ModeLifecycle.hpp>
 #include <care/runtime/ModeLoading.hpp>
@@ -241,6 +242,22 @@ static_assert(learning_zone_mode_family(LearningZoneActivity::NumberMatching).co
 static_assert(learning_zone_mode_family(LearningZoneActivity::ShapeSorter).count == 4);
 static_assert(learning_zone_mode_family(LearningZoneActivity::ShapeSorter)[3] == ModeId::ShapeSorterD);
 static_assert(learning_zone_mode_family(LearningZoneActivity::ColorChampion)[0] == ModeId::ColorChampion);
+static_assert(number_matching_mode(PersistentState{}) == ModeId::NumberMatchingA);
+static_assert(number_matching_mode(PersistentState{PersistentState::TwoPlayerMask})
+    == ModeId::NumberMatchingB);
+static_assert(learning_zone_target(
+    LearningZoneSelectorChoice::NumberMatching,
+    PersistentState{}
+) == ModeId::NumberMatchingA);
+static_assert(learning_zone_target(
+    LearningZoneSelectorChoice::NumberMatching,
+    PersistentState{PersistentState::TwoPlayerMask}
+) == ModeId::NumberMatchingB);
+static_assert(learning_zone_target(
+    LearningZoneSelectorChoice::ShapeSorter,
+    PersistentState{},
+    3
+) == ModeId::ShapeSorterD);
 
 static_assert(feedback_screen_role(ModeId::StartupTransition)
     == FeedbackScreenRole::StartupTransition);
