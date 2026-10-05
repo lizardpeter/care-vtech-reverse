@@ -72,15 +72,50 @@ hidden_audio_music_sequence_index(std::uint16_t id) noexcept {
 
 struct HiddenAudioTestState final {
     HiddenAudioTestRow row{HiddenAudioTestRow::MusicSequences};
-    std::uint16_t selected_id{HiddenAudioTestRanges[0].first};
+
+    // B6E1 initializes and maintains one independent current ID per row.
+    std::array<std::uint16_t, 3> current_ids{
+        HiddenAudioTestRanges[0].first,
+        HiddenAudioTestRanges[1].first,
+        HiddenAudioTestRanges[2].first,
+    };
+
+    [[nodiscard]] constexpr std::size_t row_index() const noexcept {
+        return static_cast<std::size_t>(row);
+    }
+
+    [[nodiscard]] constexpr std::uint16_t selected_id() const noexcept {
+        return current_ids[row_index()];
+    }
 
     [[nodiscard]] constexpr bool selection_in_range() const noexcept {
-        return hidden_audio_test_range(row).contains(selected_id);
+        return hidden_audio_test_range(row).contains(selected_id());
     }
 
     constexpr void select_row(HiddenAudioTestRow new_row) noexcept {
         row = new_row;
-        selected_id = hidden_audio_test_range(row).first;
+    }
+
+    constexpr void set_selected_id(std::uint16_t id) noexcept {
+        if (hidden_audio_test_range(row).contains(id)) {
+            current_ids[row_index()] = id;
+        }
+    }
+
+    constexpr void next_id_wrapped() noexcept {
+        const auto range = hidden_audio_test_range(row);
+        auto& current = current_ids[row_index()];
+        current = current == range.last
+            ? range.first
+            : static_cast<std::uint16_t>(current + 1U);
+    }
+
+    constexpr void previous_id_wrapped() noexcept {
+        const auto range = hidden_audio_test_range(row);
+        auto& current = current_ids[row_index()];
+        current = current == range.first
+            ? range.last
+            : static_cast<std::uint16_t>(current - 1U);
     }
 };
 
