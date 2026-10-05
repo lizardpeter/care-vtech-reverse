@@ -2,15 +2,21 @@
 
 The runtime mode and class systems now expose the game's front-end navigation separately from gameplay.
 
-## Standard menu events
+## Standard controller events
 
-Two independent menu classes, `B4D4` and `B448`, establish several event meanings with high confidence:
+The low-level controller decoder now fixes the front-end event meanings directly:
 
-- **`0x2102` — Exit/back button action.** B448 routes it to mode `0x1D`; B4D4 reads its configured Exit/back target.
-- **`0x2104` — Learning Zone button action.** B448 routes it to mode `0x1A`; B4D4 reads its configured Learning Zone target.
-- **`0x2105` — joystick/directional navigation.** Both classes decode direction bits and change a selection index.
+- **`0x2101` — OK / confirm**
+- **`0x2102` — Quit / back**
+- **`0x2103` — Help**
+- **`0x2104` — ABC button**, used by Care Bears as the Learning Zone shortcut
+- **`0x2105` — joystick/directional movement**
+- **`0x2107` — input release / neutral**
+- **`0x2108` — hidden gesture/test event**, used only by `B4D4` to enter the sound test
 
-Other `0x210x` events remain named only where their behavior is separately proven.
+There is no validated class handler for `0x2106`.
+
+See [`EVENTS.md`](EVENTS.md) for the lifecycle/event vocabulary and code evidence.
 
 ## B4D4: reusable menu controller
 
@@ -78,11 +84,28 @@ This independently shows that the five selector entries each have a dedicated sp
 
 ## Learning Zone navigation
 
-Mode `0x1B` is a four-choice B4D4 menu and is the current Learning Zone game-selector candidate. Its four action descriptors divide into four gameplay families:
+The Learning Zone front-end is now fully mapped:
 
-1. direct mode `0x12`;
-2. dynamic/special action (type 0);
-3. a four-way family `0x14, 0x15, 0x16, 0x17`;
-4. direct mode `0x13`.
+```text
+0x1A  Easy / Difficult
+  -> optional 0x1C  One Player / Two Players
+  -> 0x1B  four-game selector
+```
 
-Modes `0x18` and `0x19` form another paired Learning Zone gameplay family and are the leading target for the dynamic type-0 action. Exact mapping to Alphabet Adventure, Number Matching, Shape Sorter, and Color Champion is still being proven from control behavior and resources rather than assigned by list order.
+Mode `0x1B` is a four-choice `B4D4` menu.  The choices resolve to:
+
+| choice | activity | runtime mode family |
+|---:|---|---|
+| 0 | **Alphabet Adventure** | `0x12` |
+| 1 | **Number Matching** | `0x18 / 0x19` |
+| 2 | **Shape Sorter** | `0x14 / 0x15 / 0x16 / 0x17` |
+| 3 | **Color Champion** | `0x13` |
+
+These names are independently checked by gameplay code, not only by menu
+order: the initializers reproduce the documented 10/15 Star Buddies, 6/9
+pairs, falling-shape variants, and 6/10 Color Champion rounds.
+
+The one-player/two-player selector writes settings bit `0x0002` of global
+`0x21FD`.  Learning Zone gameplay then switches between single-player state
+and paired player-state paths.
+
