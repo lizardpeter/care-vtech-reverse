@@ -156,13 +156,30 @@ progression, collisions, object completion, scoring, animation/audio
 callbacks, and game-specific transitions.
 
 They remain numeric until the sender and receiver sides agree on a semantic
-name.  High-frequency examples still under active analysis include:
+name. High-frequency examples still under active analysis include:
 
-- `0x2034`
 - `0x2004`
 - `0x2016`
 - `0x2028`
 - `0x200B`
+
+### `0x2034` — targeted object/resource command (narrowed, name still open)
+
+`0x2034` has **21 class receivers** and more than forty direct send sites.
+The generic `BB92` handler at `0x26C78` reveals the common contract:
+
+- the event is broadcast globally, but the receiver first compares a payload
+  target/key with its own serialized object state and ignores non-matches;
+- the payload carries a subcommand/state value; observed menu traffic includes
+  values 4, 5, and 6;
+- matching receivers route through shared resource/audio/visual services such
+  as `0xEEBE`, `0xEF45`, `0xDFF9`, `0xF23F`, and `0xF525`;
+- the B4D4 directional/menu handler emits several `0x2034` messages while
+  changing selection/highlight state.
+
+This is enough to classify `0x2034` as a **targeted object/resource command
+bus**, but not yet enough to choose a narrower source-level name. It therefore
+remains numeric in the C++ reconstruction.
 
 ### `0x0103` — audio slot released / cue completed
 
