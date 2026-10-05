@@ -4,6 +4,7 @@
 #include <care/activities/ActivityState.hpp>
 #include <care/audio/AudioIds.hpp>
 #include <care/audio/ImaAdpcm.hpp>
+#include <care/audio/SunplusVoiceObject.hpp>
 
 #include <care/runtime/ActivityRules.hpp>
 #include <care/runtime/ActivitySelection.hpp>
@@ -287,6 +288,33 @@ int main() {
     for (std::size_t i = 0; i < expected_pcm.size(); ++i) {
         assert(pcm[i] == expected_pcm[i]);
     }
+
+    std::array<std::uint8_t, 42> voice_object{};
+    for (std::size_t i = 0; i < SunplusVoiceSignature.size(); ++i) {
+        voice_object[i] = SunplusVoiceSignature[i];
+    }
+    const auto put_le_u32 = [&voice_object](std::size_t offset, std::uint32_t value) {
+        voice_object[offset + 0] = static_cast<std::uint8_t>(value);
+        voice_object[offset + 1] = static_cast<std::uint8_t>(value >> 8U);
+        voice_object[offset + 2] = static_cast<std::uint8_t>(value >> 16U);
+        voice_object[offset + 3] = static_cast<std::uint8_t>(value >> 24U);
+    };
+    put_le_u32(0x10, VoiceSampleRateHz);
+    put_le_u32(0x14, 2);
+    put_le_u32(0x18, 21); // 42 physical bytes
+    put_le_u32(0x1C, 21);
+    voice_object[0x28] = 0x11;
+    voice_object[0x29] = 0x70;
+
+    const auto voice_header = parse_sunplus_voice_header(voice_object);
+    assert(voice_header.has_value());
+    assert(voice_header->sample_rate == VoiceSampleRateHz);
+    const auto voice_payload = sunplus_voice_payload(voice_object, *voice_header);
+    assert(voice_payload.size() == 2);
+    assert(voice_payload[0] == 0x11 && voice_payload[1] == 0x70);
+
+    voice_object[0x1C] = 20; // break mirrored size invariant
+    assert(!parse_sunplus_voice_header(voice_object).has_value());
 
     return 0;
 }
