@@ -5,6 +5,7 @@
 #include <care/runtime/ActivityRules.hpp>
 #include <care/runtime/EventId.hpp>
 #include <care/runtime/ModeId.hpp>
+#include <care/runtime/ModeTransition.hpp>
 #include <care/runtime/PersistentState.hpp>
 
 using namespace care::runtime;
@@ -12,6 +13,7 @@ using namespace care::activities;
 
 static_assert(to_underlying(EventId::OkConfirm) == 0x2101);
 static_assert(to_underlying(EventId::HiddenTestGesture) == 0x2108);
+static_assert(to_underlying(EventId::RequestModeTransition) == 0x2003);
 static_assert(to_underlying(ModeId::MainMenu) == 0x1D);
 static_assert(to_underlying(ModeId::HiddenAudioTest) == 0x25);
 
@@ -19,6 +21,11 @@ static_assert(to_underlying(rating_mode(0)) == 0x22);
 static_assert(to_underlying(rating_mode(1)) == 0x23);
 static_assert(to_underlying(rating_mode(2)) == 0x21);
 static_assert(to_underlying(rating_mode(3)) == 0x26);
+
+static_assert(post_game_transition(false)
+    == ModeTransitionRequest{ModeId::PostActivityMenu, 0x0804});
+static_assert(post_game_transition(true)
+    == ModeTransitionRequest{ModeId::AllAdventureActivitiesComplete, 0x0804});
 
 static_assert(FriendMatchingRules::target_pairs(Difficulty::Easy) == 9);
 static_assert(FriendMatchingRules::target_pairs(Difficulty::Difficult) == 15);
