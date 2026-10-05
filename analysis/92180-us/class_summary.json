@@ -1,10 +1,10 @@
 {
   "method": "validated class-descriptor scan with explicit null event slots plus direct object-create call-site recovery",
   "object_create_word": "0x212CC",
-  "descriptor_count": 94,
-  "strict_non_null_descriptor_count": 85,
+  "descriptor_count": 95,
+  "strict_non_null_descriptor_count": 86,
   "descriptors_recovered_by_null_slot_support": [
-    "0xB2CE","0xB2F6","0xB300","0xB30A","0xB31E",
+    "0xB06C","0xB2CE","0xB2F6","0xB300","0xB30A","0xB31E",
     "0xB97E","0xBAB8","0xBBF0","0xBD91"
   ],
   "direct_object_create_call_sites": 81,
@@ -39,5 +39,5 @@
     {"event":"0x2102","classes":13},
     {"event":"0x2104","classes":13}
   ],
-  "note": "The extra nine descriptor records contain explicit (event_id, slot) = (0, 0) entries while retaining valid constructor, destructor, and all non-null handler targets."
+  "note": "Nine additional records are recovered by accepting explicit null event slots; B06C is additionally recovered by allowing the observed 19-handler descriptor instead of imposing a 16-handler ceiling."
 }
