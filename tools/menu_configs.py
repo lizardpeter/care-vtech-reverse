@@ -11,8 +11,12 @@ the constructor args form a far pointer to a menu config:
   +4 choice count
   +5... choice records, 6 words each
 
-Choice records end in a far pointer to a compact action descriptor.  Known
-action forms are reported without over-interpreting still-dynamic type 0.
+Choice records end in a far pointer to a compact target-selection list.
+
+The first word is a candidate-count N.  When N > 0, the following N words are
+runtime-mode candidates; the menu handler chooses one using the runtime
+remainder helper.  N=1 is therefore a deterministic transition.  N=0 enters
+mode-specific special handling rather than naming an action opcode.
 """
 from __future__ import annotations
 
@@ -25,26 +29,32 @@ from mode_registry import MODE_COUNT, MODE_RECORD_WORDS, MODE_TABLE, far, parse_
 
 MENU_DESCRIPTOR = 0xB4D4
 
-def decode_action(words: list[int], ptr: int) -> dict:
+def decode_action(words: list[int], ptr: int, max_targets: int = 32) -> dict:
     if not (0 <= ptr < len(words)):
         return {"pointer_word": ptr, "error": "outside_rom"}
 
-    kind = words[ptr]
-    out = {"pointer_word": ptr, "kind": kind}
-    if kind == 0:
-        out["semantic"] = "dynamic/special action"
+    count = words[ptr]
+    out = {"pointer_word": ptr, "selector_count": count}
+    if count == 0:
+        out["semantic"] = "mode-specific special handling"
+        out["targets"] = []
         out["raw_words"] = words[ptr:ptr + 8]
-    elif kind == 1:
-        out["semantic"] = "direct runtime-mode transition"
-        out["target_mode"] = words[ptr + 1]
-        out["raw_words"] = words[ptr:ptr + 2]
-    elif kind == 4:
-        out["semantic"] = "four-way runtime-mode family"
-        out["target_modes"] = words[ptr + 1:ptr + 5]
-        out["raw_words"] = words[ptr:ptr + 5]
-    else:
-        out["semantic"] = "unknown"
+        return out
+
+    if count > max_targets or ptr + 1 + count > len(words):
+        out["semantic"] = "invalid_or_truncated_target_list"
+        out["error"] = "implausible_or_truncated_count"
         out["raw_words"] = words[ptr:ptr + 8]
+        return out
+
+    targets = words[ptr + 1:ptr + 1 + count]
+    out["targets"] = targets
+    out["semantic"] = (
+        "deterministic runtime-mode transition"
+        if count == 1
+        else "runtime-selected mode family"
+    )
+    out["raw_words"] = words[ptr:ptr + 1 + count]
     return out
 
 def main() -> None:
