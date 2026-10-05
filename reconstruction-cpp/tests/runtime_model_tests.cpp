@@ -2,6 +2,7 @@
 #include <cassert>
 
 #include <care/activities/ActivityState.hpp>
+#include <care/activities/ColorChampionObjects.hpp>
 #include <care/activities/ShapeSorter.hpp>
 #include <care/audio/AudioIds.hpp>
 #include <care/audio/AudioImageLayout.hpp>
@@ -192,6 +193,7 @@ static_assert(to_underlying(ClassId::LearningAdventureSelector) == 0xB448);
 static_assert(to_underlying(ClassId::SharedFeedbackController) == 0xB99C);
 static_assert(to_underlying(ClassId::HiddenAudioTestController) == 0xB6E1);
 static_assert(to_underlying(ClassId::ShapeSorterFallingObject) == 0xBAB8);
+static_assert(to_underlying(ClassId::ColorChampionResourceObject) == 0xB3A8);
 
 static_assert(to_underlying(EventId::OkConfirm) == 0x2101);
 static_assert(to_underlying(EventId::HiddenTestGesture) == 0x2108);
@@ -428,6 +430,17 @@ static_assert(is_shape_sorter_mode(ModeId::ShapeSorterA));
 static_assert(is_shape_sorter_mode(ModeId::ShapeSorterD));
 static_assert(!is_shape_sorter_mode(ModeId::ColorChampion));
 static_assert(shape_sorter_runtime_layout(ModeId::ShapeSorterC).falling_object_count == 4);
+
+static_assert(ColorChampionObjectStateServiceWord == 0x0EF45);
+static_assert(ColorChampionProvenPlacements.size() == 4);
+static_assert(ColorChampionProvenPlacements[0].resource_type_id == 0x0431);
+static_assert(ColorChampionProvenPlacements[0].x == 0x0060);
+static_assert(ColorChampionProvenPlacements[3].resource_type_id == 0x0434);
+static_assert(ColorChampionProvenPlacements[3].x == 0x0120);
+static_assert(ColorChampionProvenPlacements[3].y == 0x0050);
+static_assert(is_proven_color_champion_resource_type(0x0432));
+static_assert(!is_proven_color_champion_resource_type(0x0435));
+static_assert(color_champion_placement(0x0433)->x == 0x00E0);
 
 static_assert(ColorChampionState::for_difficulty(Difficulty::Easy).target_rounds == 6);
 static_assert(ColorChampionState::for_difficulty(Difficulty::Easy).color_state == 4);
