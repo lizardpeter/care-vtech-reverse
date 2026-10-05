@@ -73,7 +73,20 @@ Function **`0x028C63`** (LOW byte `0x0518C6`) directly reads palette RAM entries
 
 Function **`0x024393`** (LOW byte `0x048726`) writes the final sprite-RAM words `0x2FFC–0x2FFF`, including a second write to `0x2FFC`. That is a concrete sprite-list/update anchor.
 
-Exact machine-generated counts live in `analysis/hardware_xrefs_summary.json`.
+Exact machine-generated counts live in `analysis/hardware_xrefs_summary.json`. A second semantic pass is recorded in `analysis/video_routines.json`.
+
+### Recovered page lifecycle
+
+The PPU writers are now specific enough to separate responsibilities:
+
+- `0x01A07A` initializes Page 1 with control `0x0002`, updates its scroll/attributes, and later sets control bit `0x0008` to enable it.
+- `0x01A266` zeros Page 2 scroll, initializes control to `0x0006`, supplies its attributes, and later sets bit `0x0008` to enable it.
+- `0x01A3A4` and `0x01A3B5` are small disable helpers that clear exactly bit 3 of Page 1 / Page 2 control.
+- `0x01A3C6` preserves the rest of the attributes and replaces only bits `0x3000`, which MAME uses as the draw depth/priority field.
+- `0x00C809` is a runtime two-page scroll updater.
+- `0x0286D5` polls sprite-DMA status at `0x2872`, then writes zero to sprite control and both page controls in its shutdown/reset path.
+
+Most importantly, `0x01A145` is a shared graphics setup path. It writes `0x003F` to **`0x3D2F`**, which MAME identifies as the µ'nSP **Data Segment (DS)** register; then it reads `DS:[0xFFC4]` and writes that same value to Page 1 Segment (`0x2820`), Page 2 Segment (`0x2821`), and Sprite Segment (`0x2822`). MAME's renderer multiplies each of those segment values by `0x40` to obtain the word-address graphics base. Resolving that one DS-backed value is therefore a direct route to the exact graphics-bank base used at runtime.
 
 ## Engine-side graphics anchors
 
@@ -104,8 +117,8 @@ The static 4-bpp result at `0x200014` tells us a real format boundary. The PPU x
 
 ## Next graphics work
 
-1. propagate register values through the `0x00C021` / `0x01Axxx` PPU writer families;
-2. resolve segment + tile-address pairs to exact ROM byte ranges;
+1. resolve the shared `DS=0x3F:[0xFFC4]` segment value in the active V.Smile bank state;
+2. combine that segment with the recovered page/sprite tile-address state to exact ROM byte ranges;
 3. trace palette initialization/writes, including indirect palette-RAM population;
 4. decode the sprite list around the `0x024393` writer;
 5. emit a graphics manifest tying ROM ranges to BPP, dimensions, palette, and owning scene;
