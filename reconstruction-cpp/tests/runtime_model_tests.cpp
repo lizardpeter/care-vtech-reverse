@@ -32,6 +32,8 @@ static_assert(to_underlying(ModeId::FunshineCompletionInterstitial) == 0x01);
 static_assert(to_underlying(ModeId::FriendCompletionInterstitial) == 0x02);
 static_assert(to_underlying(ModeId::ShareCompletionInterstitial) == 0x03);
 static_assert(to_underlying(ModeId::TenderheartCompletionInterstitial) == 0x04);
+static_assert(to_underlying(ModeId::FunshineInternal07) == 0x07);
+static_assert(to_underlying(ModeId::FunshineInternal09) == 0x09);
 static_assert(to_underlying(ModeId::MainMenu) == 0x1D);
 static_assert(to_underlying(ModeId::HiddenAudioTest) == 0x25);
 
@@ -60,9 +62,11 @@ static_assert(learning_zone_mode_family(LearningZoneActivity::ShapeSorter).count
 static_assert(learning_zone_mode_family(LearningZoneActivity::ShapeSorter)[3] == ModeId::ShapeSorterD);
 static_assert(learning_zone_mode_family(LearningZoneActivity::ColorChampion)[0] == ModeId::ColorChampion);
 
+static_assert(to_underlying(rating_mode(RatingCategory::Category0)) == 0x22);
+static_assert(to_underlying(rating_mode(RatingCategory::Category1)) == 0x23);
+static_assert(to_underlying(rating_mode(RatingCategory::Category2)) == 0x21);
+static_assert(to_underlying(rating_mode(RatingCategory::Category3)) == 0x26);
 static_assert(to_underlying(rating_mode(0)) == 0x22);
-static_assert(to_underlying(rating_mode(1)) == 0x23);
-static_assert(to_underlying(rating_mode(2)) == 0x21);
 static_assert(to_underlying(rating_mode(3)) == 0x26);
 
 static_assert(post_game_transition(false)
@@ -101,6 +105,8 @@ static_assert(adventure_completion_transition(AdventureActivity::Funshine).inter
 
 static_assert(FriendMatchingRules::target_pairs(Difficulty::Easy) == 9);
 static_assert(FriendMatchingRules::target_pairs(Difficulty::Difficult) == 15);
+static_assert(ShareBearRules::target_kites(Difficulty::Easy) == 12);
+static_assert(ShareBearRules::target_kites(Difficulty::Difficult) == 18);
 static_assert(TenderheartColorRules::missing_colors(Difficulty::Easy) == 4);
 static_assert(TenderheartColorRules::missing_colors(Difficulty::Difficult) == 6);
 static_assert(FunshineLetterRules::target_letters(Difficulty::Easy) == 12);
