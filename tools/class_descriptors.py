@@ -41,7 +41,7 @@ def parse_descriptor(
     slot_hi: int,
     code_lo: int,
     code_hi: int,
-    max_handlers: int = 16,
+    max_handlers: int = 32,
 ) -> dict | None:
     if start + 4 >= len(words):
         return None
