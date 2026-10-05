@@ -21,6 +21,7 @@
 #include <care/runtime/ModeId.hpp>
 #include <care/runtime/ModeLifecycle.hpp>
 #include <care/runtime/ModeRegistry.hpp>
+#include <care/runtime/ModeResources.hpp>
 #include <care/runtime/MenuConfig.hpp>
 #include <care/runtime/ModeTransition.hpp>
 #include <care/runtime/PersistentState.hpp>
@@ -368,7 +369,7 @@ int main() {
     voice_object[0x1C] = 20; // break mirrored size invariant
     assert(!parse_sunplus_voice_header(voice_object).has_value());
 
-    std::array<std::uint8_t, 1600> synthetic_low_rom{};
+    std::array<std::uint8_t, 4000> synthetic_low_rom{};
     const auto put_word = [&synthetic_low_rom](
         std::size_t word_address,
         std::uint16_t value
@@ -451,6 +452,82 @@ int main() {
     assert(menu->choices[0].action.targets[0] == ModeId::AlphabetAdventure);
     assert(menu->choices[1].action.kind == MenuActionKind::ModeSpecificSpecialHandling);
     assert(menu->choices[1].action.targets.empty());
+
+    // Synthetic public-mode resource pointer table.
+    for (std::size_t mode = 0; mode < ModeCount; ++mode) {
+        put_word(700 + mode * 2U, 0);
+        put_word(700 + mode * 2U + 1U, static_cast<std::uint16_t>(800 + mode));
+    }
+    const auto resource_pointers = parse_mode_resource_pointer_table(rom_view, 700);
+    assert(resource_pointers.has_value());
+    assert(resource_pointers->resource_block_words[0] == 800);
+    assert(resource_pointers->resource_block_words[38] == 838);
+
+    // Resource block 800 -> object area 1100. Exercise both retail loaders.
+    constexpr std::uint32_t resource_block_word = 800;
+    constexpr std::uint32_t object_area_word =
+        resource_block_word + ModeResourceObjectAreaOffsetWords;
+    static_assert(object_area_word == 1100);
+
+    // Optional 0x4443 compact head, count 2.
+    put_word(1100, 0x1111);
+    put_word(1101, 0x0022);
+    put_word(1102, 2);
+    put_word(1103, B4D4MenuDescriptorWord);
+    put_word(1104, ResourceObjectMarker4443);
+
+    put_word(1105, 0x0100); // resource/object type
+    put_word(1106, 12);     // x
+    put_word(1107, 34);     // y
+    put_word(1108, 5);      // config/state
+    put_word(1109, 0x9999); // unresolved field4
+    put_word(1110, B4D4MenuDescriptorWord);
+    put_word(1111, ResourceObjectMarker4443);
+    put_word(1112, 0xAAAA);
+    put_word(1113, 0xBBBB);
+
+    // Mandatory 0x4643 section, first record embeds count 2 in field3.
+    put_word(1114, 0x0200);
+    put_word(1115, 1);
+    put_word(1116, 2);
+    put_word(1117, 2);
+    put_word(1118, 0x1234);
+    put_word(1119, B4D4MenuDescriptorWord);
+    put_word(1120, ResourceObjectMarker4643);
+
+    put_word(1121, 0x0201);
+    put_word(1122, 3);
+    put_word(1123, 4);
+    put_word(1124, 9);
+    put_word(1125, 0x5678);
+    put_word(1126, LearningAdventureSelectorDescriptorWord);
+    put_word(1127, ResourceObjectMarker4643);
+
+    // Seven-word zero-class terminator; only fields +5/+6 are required zero.
+    for (std::size_t i = 0; i < SerializedObjectRecordWords; ++i) {
+        put_word(1128 + i, 0);
+    }
+
+    constexpr std::array<std::uint16_t, 2> known_resource_descriptors{
+        B4D4MenuDescriptorWord,
+        LearningAdventureSelectorDescriptorWord,
+    };
+    const auto resources = parse_mode_resource_objects(
+        rom_view, resource_block_word, known_resource_descriptors
+    );
+    assert(resources.has_value());
+    assert(resources->section_4443.has_value());
+    assert(resources->section_4443->count == 2);
+    assert(resources->section_4443->regular_records.size() == 1);
+    assert(resources->section_4443->regular_records[0].resource_type_id == 0x0100);
+    assert(resources->section_4443->regular_records[0].x == 12);
+    assert(resources->section_4443->regular_records[0].y == 34);
+    assert(resources->section_4443->trailer_words[0] == 0xAAAA);
+    assert(resources->section_4643.count == 2);
+    assert(resources->section_4643.records.size() == 2);
+    assert(resources->section_4643.records[1].descriptor_word
+        == LearningAdventureSelectorDescriptorWord);
+    assert(resources->section_4643.terminator_word == 1128);
 
     // Synthetic whole voice bank: 298 exact 42-byte SunplusTech.02 objects.
     constexpr std::size_t synthetic_sequence_prefix_bytes = 54;
