@@ -401,6 +401,10 @@ static_assert(FriendMatchingState::for_difficulty(Difficulty::Easy).target_pairs
 static_assert(FriendMatchingState::for_difficulty(Difficulty::Difficult).target_pairs == 15);
 static_assert(FriendMatchingState{9, 9}.complete());
 static_assert(!FriendMatchingState{8, 9}.complete());
+static_assert(FriendMatchingState{8, 9}.progress_action()
+    == FriendMatchingState::ProgressAction::ContinueBoard);
+static_assert(FriendMatchingState{9, 9}.progress_action()
+    == FriendMatchingState::ProgressAction::CompleteActivity);
 
 static_assert(BedtimeNumberState::choose_requested_number(Difficulty::Easy, 0) == 8);
 static_assert(BedtimeNumberState::choose_requested_number(Difficulty::Easy, 5) == 10);
