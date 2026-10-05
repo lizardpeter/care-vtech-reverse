@@ -100,6 +100,75 @@ The code path is now tied to the SPG2xx hardware directly:
 
 See [`SCRIPT_VM.md`](SCRIPT_VM.md).
 
+
+## Recovered palette upload pipeline
+
+The palette path is now identified statically rather than inferred from palette-RAM contents.
+
+### Full 256-color upload — `0x01A10F`
+
+Function `0x01A10F` selects a far source descriptor from the table rooted by globals `0x0015/0x0016`, sets the destination to **palette RAM `0x2B00`**, sets the transfer count to **`0x0100` words**, and calls the shared far block-transfer routine at `0x00BF93`.
+
+The key sequence is:
+
+```text
+index *= 2
+DS = [0x0016]
+descriptor = DS:[[0x0015] + index]
+destination = 0x2B00
+count = 0x0100
+call 0x00BF93
+```
+
+This is a complete 256-entry palette upload.
+
+### One 16-color bank — `0x01A127`
+
+Function `0x01A127` performs the corresponding bank-sized update. It multiplies the selected bank by 16, applies that offset to both the far source and palette-RAM destination, sets the count to **`0x0010` words**, and calls the same transfer primitive.
+
+Thus the game can replace one 16-color palette bank without rewriting all 256 entries:
+
+```text
+source += bank * 16
+destination = 0x2B00 + bank * 16
+count = 0x0010
+call 0x00BF93
+```
+
+The palette descriptor root globals are initialized by `0x01A145` from the high-address interface block:
+
+- `[0x0015] = DS=0x3F:[0xFFC2]`
+- `[0x0016] = DS=0x3F:[0xFFC3]`
+
+Resolving those two words in the active V.Smile bank state is now the direct route to the cartridge's runtime RGB555 palette tables.
+
+### Transfer primitive
+
+`0x00BF93` is a shared far/block-transfer routine. Its inner store path reaches `0x01FEF2`, whose terminal operation at `0x01FEF0` is an indirect 16-bit store. This confirms that the palette routines above are real memory transfers rather than register setup that merely resembles one.
+
+### Scroll-RAM initialization — `0x01A107`
+
+`0x01A107` is now fully identified as a word-fill primitive:
+
+```text
+while (r3 != 0) {
+    *r2++ = r1;
+    --r3;
+}
+```
+
+`0x01A145` calls it with:
+
+```text
+r1 = 0
+r2 = 0x2900
+r3 = 0x0100
+```
+
+so the graphics setup path explicitly clears the entire **256-word scroll RAM window `0x2900–0x29FF`**.
+
+Machine-readable evidence for these routines is in `analysis/palette_pipeline.json`.
+
 ## Why a raw tile sheet is not enough
 
 A correct reconstruction still needs the runtime-selected combination of:
