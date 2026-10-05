@@ -2,9 +2,9 @@
   "method": "7-word records validated by class-descriptor field at +5 and marker 0x4643 at +6",
   "record_words": 7,
   "marker": "0x4643",
-  "record_count": 474,
+  "record_count": 476,
   "consecutive_group_count": 39,
-  "distinct_descriptors_used": 37,
+  "distinct_descriptors_used": 38,
   "top_descriptor_usage": [
     {"descriptor":"0xBB92","records":140},
     {"descriptor":"0xB2F6","records":91},
