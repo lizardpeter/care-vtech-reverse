@@ -13,7 +13,7 @@ import json
 from collections import Counter, deque
 from pathlib import Path
 
-from unsp_cfg import decode_control, decode_switch_targets
+from unsp_cfg import decode_control, decode_switch_targets, decode_switch_targets
 
 REGIONS = (
     ("ppu", 0x2800, 0x28FF),
