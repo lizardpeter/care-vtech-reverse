@@ -68,6 +68,11 @@ struct AlphabetAdventureState final {
             0,
         };
     }
+
+    [[nodiscard]] static constexpr std::uint8_t
+    active_player_progress_slots(bool two_player) noexcept {
+        return runtime::AlphabetAdventureRules::player_progress_slots(two_player);
+    }
 };
 
 struct NumberMatchingState final {
@@ -77,6 +82,11 @@ struct NumberMatchingState final {
     for_difficulty(runtime::Difficulty difficulty) noexcept {
         return {runtime::NumberMatchingRules::target_pairs(difficulty)};
     }
+
+    [[nodiscard]] static constexpr std::uint8_t
+    player_setup_passes(bool two_player) noexcept {
+        return runtime::NumberMatchingRules::player_setup_passes(two_player);
+    }
 };
 
 struct ColorChampionState final {
@@ -84,9 +94,29 @@ struct ColorChampionState final {
     std::uint16_t target_rounds{};
     std::uint16_t completed_rounds{};
 
+    // Retail player-state globals 0x0043/0x0044. The second slot is used on
+    // the proven two-player path.
+    std::uint16_t player1_state{};
+    std::uint16_t player2_state{};
+
+    // Retail global 0x0045: Easy initializes it to 4, Difficult to 1.
+    // Its narrower player-facing meaning remains intentionally unresolved.
+    std::uint16_t color_state{};
+
     [[nodiscard]] static constexpr ColorChampionState
     for_difficulty(runtime::Difficulty difficulty) noexcept {
-        return {runtime::ColorChampionRules::target_rounds(difficulty), 0};
+        return {
+            runtime::ColorChampionRules::target_rounds(difficulty),
+            0,
+            0,
+            0,
+            runtime::ColorChampionRules::initial_color_state(difficulty),
+        };
+    }
+
+    [[nodiscard]] static constexpr std::uint8_t
+    active_player_state_slots(bool two_player) noexcept {
+        return runtime::ColorChampionRules::player_state_slots(two_player);
     }
 
     [[nodiscard]] constexpr bool complete() const noexcept {
