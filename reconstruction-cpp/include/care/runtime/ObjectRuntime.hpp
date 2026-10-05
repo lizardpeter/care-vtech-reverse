@@ -1,0 +1,233 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <vector>
+
+#include <care/runtime/ClassDescriptor.hpp>
+#include <care/runtime/ModeRegistry.hpp>
+#include <care/runtime/ModeResources.hpp>
+
+namespace care::runtime {
+
+struct ClassCatalog final {
+    std::vector<ClassDescriptor> descriptors{};
+
+    [[nodiscard]] const ClassDescriptor*
+    find(std::uint16_t descriptor_word) const noexcept {
+        for (const auto& descriptor : descriptors) {
+            if (descriptor.descriptor_word == descriptor_word) {
+                return &descriptor;
+            }
+        }
+        return nullptr;
+    }
+};
+
+[[nodiscard]] inline ClassCatalog
+make_class_catalog(std::vector<ClassDescriptor> descriptors) {
+    return ClassCatalog{.descriptors = std::move(descriptors)};
+}
+
+struct ObjectConstructionPlan final {
+    std::uint16_t descriptor_word{};
+    std::uint16_t instance_words{};
+    std::uint32_t constructor_target_word{};
+    std::uint32_t destructor_target_word{};
+};
+
+[[nodiscard]] inline std::optional<ObjectConstructionPlan>
+object_construction_plan(
+    const ClassCatalog& catalog,
+    std::uint16_t descriptor_word
+) noexcept {
+    const auto* descriptor = catalog.find(descriptor_word);
+    if (descriptor == nullptr) {
+        return std::nullopt;
+    }
+
+    return ObjectConstructionPlan{
+        .descriptor_word = descriptor_word,
+        .instance_words = descriptor->instance_words,
+        .constructor_target_word = descriptor->constructor_target_word,
+        .destructor_target_word = descriptor->destructor_target_word,
+    };
+}
+
+struct SpawnObjectConstructionPlan final {
+    ObjectConstructionPlan object{};
+    std::uint16_t constructor_arg0{};
+    std::uint16_t constructor_arg1{};
+};
+
+[[nodiscard]] inline std::optional<SpawnObjectConstructionPlan>
+spawn_object_construction_plan(
+    const ClassCatalog& catalog,
+    const SpawnRecord& spawn
+) noexcept {
+    const auto object = object_construction_plan(catalog, spawn.descriptor_word);
+    if (!object) {
+        return std::nullopt;
+    }
+
+    return SpawnObjectConstructionPlan{
+        .object = *object,
+        .constructor_arg0 = spawn.arg0,
+        .constructor_arg1 = spawn.arg1,
+    };
+}
+
+struct ResourceObjectConstructionPlan final {
+    ObjectConstructionPlan object{};
+    std::uint16_t resource_type_id{};
+    std::uint16_t x{};
+    std::uint16_t y{};
+    std::uint16_t config_state{};
+    std::uint16_t field4{};
+    std::uint16_t marker{};
+};
+
+[[nodiscard]] inline std::optional<ResourceObjectConstructionPlan>
+resource_object_construction_plan(
+    const ClassCatalog& catalog,
+    const SerializedResourceObject& resource
+) noexcept {
+    const auto object = object_construction_plan(catalog, resource.descriptor_word);
+    if (!object) {
+        return std::nullopt;
+    }
+
+    return ResourceObjectConstructionPlan{
+        .object = *object,
+        .resource_type_id = resource.resource_type_id,
+        .x = resource.x,
+        .y = resource.y,
+        .config_state = resource.config_state,
+        .field4 = resource.field4,
+        .marker = resource.marker,
+    };
+}
+
+struct EventDispatchPlan final {
+    std::uint16_t descriptor_word{};
+    std::uint16_t event_id{};
+    std::uint32_t handler_target_word{};
+};
+
+[[nodiscard]] inline std::optional<EventDispatchPlan>
+event_dispatch_plan(
+    const ClassCatalog& catalog,
+    std::uint16_t descriptor_word,
+    std::uint16_t event_id
+) noexcept {
+    const auto* descriptor = catalog.find(descriptor_word);
+    if (descriptor == nullptr) {
+        return std::nullopt;
+    }
+
+    const auto* handler = find_event_handler(*descriptor, event_id);
+    if (handler == nullptr || !handler->target_word) {
+        return std::nullopt;
+    }
+
+    return EventDispatchPlan{
+        .descriptor_word = descriptor_word,
+        .event_id = event_id,
+        .handler_target_word = *handler->target_word,
+    };
+}
+
+struct ModeObjectConstructionManifest final {
+    std::vector<SpawnObjectConstructionPlan> top_level_spawns{};
+    std::vector<ResourceObjectConstructionPlan> section_4443{};
+    std::vector<ResourceObjectConstructionPlan> section_4643{};
+};
+
+[[nodiscard]] inline std::optional<ModeObjectConstructionManifest>
+build_mode_object_manifest(
+    const ClassCatalog& catalog,
+    const SpawnList& spawns,
+    const ModeResourceObjects& resources
+) {
+    if (!spawns.ok()) {
+        return std::nullopt;
+    }
+
+    ModeObjectConstructionManifest manifest{};
+    manifest.top_level_spawns.reserve(spawns.records.size());
+    for (const auto& spawn : spawns.records) {
+        const auto plan = spawn_object_construction_plan(catalog, spawn);
+        if (!plan) {
+            return std::nullopt;
+        }
+        manifest.top_level_spawns.push_back(*plan);
+    }
+
+    if (resources.section_4443) {
+        manifest.section_4443.reserve(
+            1U + resources.section_4443->regular_records.size()
+        );
+
+        // The compact head is a real object too, but its shorter encoding only
+        // proves two raw fields + descriptor. Preserve that as a construction
+        // plan with no invented ordinary-record coordinates/state.
+        const auto compact_object = object_construction_plan(
+            catalog, resources.section_4443->compact_descriptor_word
+        );
+        if (!compact_object) {
+            return std::nullopt;
+        }
+        manifest.section_4443.push_back({
+            .object = *compact_object,
+            .resource_type_id = resources.section_4443->compact_field0,
+            .x = resources.section_4443->compact_field1,
+            .marker = ResourceObjectMarker4443,
+        });
+
+        for (const auto& resource : resources.section_4443->regular_records) {
+            const auto plan = resource_object_construction_plan(catalog, resource);
+            if (!plan) {
+                return std::nullopt;
+            }
+            manifest.section_4443.push_back(*plan);
+        }
+    }
+
+    manifest.section_4643.reserve(resources.section_4643.records.size());
+    for (const auto& resource : resources.section_4643.records) {
+        const auto plan = resource_object_construction_plan(catalog, resource);
+        if (!plan) {
+            return std::nullopt;
+        }
+        manifest.section_4643.push_back(*plan);
+    }
+
+    return manifest;
+}
+
+// C++ surrogate for the descriptor-sized instance allocation performed by
+// retail object creator 0x212CC. Retail handle/index metadata stays separate
+// until that allocator/table ABI is proven.
+struct ObjectInstanceStorage final {
+    std::uint16_t descriptor_word{};
+    std::vector<std::uint16_t> words{};
+};
+
+[[nodiscard]] inline std::optional<ObjectInstanceStorage>
+allocate_instance_storage(
+    const ClassCatalog& catalog,
+    std::uint16_t descriptor_word
+) {
+    const auto plan = object_construction_plan(catalog, descriptor_word);
+    if (!plan) {
+        return std::nullopt;
+    }
+    return ObjectInstanceStorage{
+        .descriptor_word = descriptor_word,
+        .words = std::vector<std::uint16_t>(plan->instance_words),
+    };
+}
+
+} // namespace care::runtime
