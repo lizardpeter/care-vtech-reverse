@@ -59,6 +59,37 @@ The hottest call targets are useful anchors for identifying shared engine/runtim
 
 These names remain numeric until their semantics are proven by callers, hardware accesses, or runtime behavior.
 
+## Hardware-xref semantic recovery
+
+A direct-memory hardware-xref pass over the call-assisted CFG currently recovers **547 function starts**. **139 functions** have at least one proven direct access to SPG2xx hardware/RAM, totaling **644 direct hardware xrefs**. This deliberately excludes indirect accesses, so these are lower bounds.
+
+Current direct-xref totals are:
+
+- 54 video-register references
+- 6 palette-RAM references
+- 6 sprite-RAM references
+- 44 SPU/audio references
+- 534 I/O/peripheral references
+
+These xrefs have already turned several anonymous functions into strong semantic anchors:
+
+| word | LOW byte | current name | evidence |
+|---:|---:|---|---|
+| `0x1A107` | `0x3420E` | `fill_words` | tight counted word-store loop |
+| `0x1A07A` | `0x340F4` | `page1_layer_setup` | programs Page 1 scroll/attributes/control and uploads layer data |
+| `0x1A145` | `0x3428A` | `graphics_subsystem_init` | clears scroll RAM, initializes pages, enables sprites, sets Page 1/Page 2/Sprite segment registers |
+| `0x1A266` | `0x344CC` | `page2_layer_setup` | programs Page 2 scroll/attributes/control |
+| `0x1A10F` | `0x3421E` | `load_palette_256` | copies 256 words from a far source to palette RAM at `0x2B00` |
+| `0x1A388` | `0x34710` | `palette_set_transparency_bit` | ORs bit 15 into one indexed palette entry |
+| `0x1A396` | `0x3472C` | `palette_write_entry` | writes one supplied 16-bit palette word |
+| `0x1A3A4` | `0x34748` | `disable_page1` | clears enable bit 3 in Page 1 control |
+| `0x1A3B5` | `0x3476A` | `disable_page2` | clears enable bit 3 in Page 2 control |
+| `0x1A60E` | `0x34C1C` | `read_far_word` | loads segment state and reads one word through DS |
+| `0x24393` | `0x48726` | `sprite_ram_tail_service` | direct writes to `0x2FFC..0x2FFF` |
+| `0x28C63` | `0x518C6` | `palette_ram_reader` | direct reads from `0x2B31..0x2B36` |
+
+The scene/resource interpreter at `0x159B3` is documented separately in [`SCRIPT_VM.md`](SCRIPT_VM.md). Re-run the direct-xref pass with `tools/unsp_hw_xrefs.py`.
+
 ## Hardware-register landmarks
 
 Useful SPG2xx ranges while naming functions:
