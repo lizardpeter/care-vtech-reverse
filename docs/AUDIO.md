@@ -112,10 +112,41 @@ The pointer entries themselves resolve **all 35 instrument/sample headers plus t
 
 Immediately after the sequence/voice pointer area is a 14-entry `u16` table at LOW `0x1017D8`. Its values are `1, 2, 4, 7, 8, 9, 15, 21, 22, 24, 27, 28, 29, 31`. The SunMidi corpus uses exactly 14 program selectors (`0..13`), and every table value is a valid index within the 35-object instrument bank. This is therefore the leading candidate for the program→instrument remap, but it remains labeled **high-confidence / not yet code-xref-proven** until the playback routine that consumes it is identified.
 
+## Hidden audio/sound test
+
+A hidden cartridge test screen is now recovered as runtime mode **`0x25`**.
+
+The screen is entered from main-menu mode `0x1D` through otherwise-unique
+event `0x2108` after a low-level Down/joystick-state sequence.  It is not a
+normal documented Options page.
+
+Controller class `B6E1` exposes three bounded test-ID rows:
+
+| row | ID range | count | activation path |
+|---:|---:|---:|---|
+| 0 | `0x8000..0x801A` | **27** | stop/reset `0x1C954`, then sequence play `0x1C7D1` |
+| 1 | `0x2000..0x218C` | **397** | `0x258EA` ID service |
+| 2 | `0xC000..0xC01F` | **32** | `0x258EA` alternate ID path |
+
+The first row's 27 IDs match the independently recovered **27
+SunMidi/SunMidiAr streams exactly**, and its activation handler calls the
+sequence playback path.  This makes the music-test interpretation direct code
+evidence rather than a UI guess.
+
+`0x258EA` receives the selected row-1/row-2 ID as its first argument and
+branches on the ID namespace (including bit `0x2000`).  The exact semantic
+split of those two namespaces is the current audio-runtime target.
+
+Mode `0x25` also contains 19 `BED2` selector/display objects. Their
+constructor maps resource IDs `0x046E..0x0480` to indices `0..18`.
+
+See [`HIDDEN_AUDIO_TEST.md`](HIDDEN_AUDIO_TEST.md) and
+`tools/hidden_audio_test.py`.
+
 ## Next audio work
 
 1. prove the 14-entry program→instrument remap through playback-code xrefs;
 2. determine the remaining SunMidi field semantics (`DT`, note-word upper byte, volume-word upper byte, and tempo scaling);
-3. identify which game screens/characters invoke each sequence/voice ID from code xrefs;
+3. use the hidden sound-test namespaces to map `0x8000..0x801A`, `0x2000..0x218C`, and `0xC000..0xC01F` onto concrete sequence/voice/effect resources;
 4. name voice/SFX entries from decoded audio and call sites;
 5. determine the exact instrument object payload/header semantics and convert instruments losslessly.
