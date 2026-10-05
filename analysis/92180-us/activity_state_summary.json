@@ -112,6 +112,14 @@
       "player_setup": {
         "one_player": "0x2536E called once",
         "two_player": "0x2536E called twice after [0x21FD] & 0x0002 test"
+      },
+      "variant_mapping": {
+        "0x18": "one_player",
+        "0x19": "two_player",
+        "evidence": [
+          "settings bit 0x0002 triggers second 0x2536E player-state setup",
+          "mode 0x19 has approximately doubled BEA2/BEAE resource populations versus 0x18"
+        ]
       }
     },
     "shape_sorter": {
