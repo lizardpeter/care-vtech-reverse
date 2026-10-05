@@ -37,6 +37,7 @@ The first structural pass is already well beyond simple file carving:
 - class `0xB4D4`, previously suspected to be a nine-game wrapper, is now proven to be a reusable **menu/navigation controller**, and that earlier interpretation has been retired;
 - all **nine retail learning activities** are now tied to runtime mode families: Friend `0x0A`, Share `0x0B/0x0C`, Tenderheart `0x0E`, Bedtime `0x0D`, Funshine `0x06/0x08`; Alphabet `0x12`, Number Matching `0x18/0x19`, Shape Sorter `0x14..0x17`, Color Champion `0x13`, with multiple mappings independently confirmed by exact Easy/Difficult target counts;
 - **per-activity state analysis** now names core objective variables including Friend `0x0028/0x002A`, Bedtime `0x0057`, Funshine `0x0020`, and Color Champion `0x0033`, and exposes Share Bear's previously hidden dynamic `B500` gameplay objects;
+- the persistent Learning Adventure save field is decoded: `0x21FD` bits `3..7` are the five bear-completion flags, bit `8` enables Continue, mode `0x10` is New Game / Continue, and mode `0x24` is the all-five-complete final feedback screen;
 
 This is an active whole-cartridge reverse-engineering project. “Mapped” above means the structure and pointers are established; it does not yet mean every gameplay routine, sequence command, graphic asset, or data table has a final semantic name.
 
