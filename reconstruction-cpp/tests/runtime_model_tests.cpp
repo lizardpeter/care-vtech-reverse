@@ -3,6 +3,7 @@
 #include <care/activities/ActivityState.hpp>
 
 #include <care/runtime/ActivityRules.hpp>
+#include <care/runtime/ActivitySelection.hpp>
 #include <care/runtime/EventId.hpp>
 #include <care/runtime/GameplayFlow.hpp>
 #include <care/runtime/HiddenAudioTest.hpp>
@@ -46,6 +47,18 @@ static_assert(hidden_audio_test_range(HiddenAudioTestRow::MusicSequences).last =
 static_assert(hidden_audio_test_range(HiddenAudioTestRow::MusicSequences).count() == 27);
 static_assert(hidden_audio_test_range(HiddenAudioTestRow::Row1).count() == 397);
 static_assert(hidden_audio_test_range(HiddenAudioTestRow::Row2).count() == 32);
+
+static_assert(learning_adventure_mode_family(LearningAdventureActivity::Friend).count == 1);
+static_assert(learning_adventure_mode_family(LearningAdventureActivity::Friend)[0] == ModeId::FriendMatching);
+static_assert(learning_adventure_mode_family(LearningAdventureActivity::Share).count == 2);
+static_assert(learning_adventure_mode_family(LearningAdventureActivity::Share)[0] == ModeId::ShareA);
+static_assert(learning_adventure_mode_family(LearningAdventureActivity::Share)[1] == ModeId::ShareB);
+static_assert(learning_adventure_mode_family(LearningAdventureActivity::Funshine).count == 2);
+static_assert(learning_zone_mode_family(LearningZoneActivity::AlphabetAdventure).count == 1);
+static_assert(learning_zone_mode_family(LearningZoneActivity::NumberMatching).count == 2);
+static_assert(learning_zone_mode_family(LearningZoneActivity::ShapeSorter).count == 4);
+static_assert(learning_zone_mode_family(LearningZoneActivity::ShapeSorter)[3] == ModeId::ShapeSorterD);
+static_assert(learning_zone_mode_family(LearningZoneActivity::ColorChampion)[0] == ModeId::ColorChampion);
 
 static_assert(to_underlying(rating_mode(0)) == 0x22);
 static_assert(to_underlying(rating_mode(1)) == 0x23);
