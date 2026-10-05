@@ -32,9 +32,9 @@ Class `0xB448` manages five indices. Its navigation and per-index highlight even
 
 ```text
 index 0  Friend Bear       -> mode 0x0A
-index 1  Bedtime Bear      -> mode 0x0B / 0x0C
+index 1  Share Bear        -> mode 0x0B / 0x0C
 index 2  Tenderheart Bear  -> mode 0x0E
-index 3  Share Bear        -> mode 0x0D
+index 3  Bedtime Bear      -> mode 0x0D
 index 4  Funshine Bear     -> mode 0x06 / 0x08
 ```
 
@@ -73,15 +73,20 @@ At `0x1F069` the difficulty branch selects:
 
 Those exactly match Funshine's **12 or 16 letters**.
 
-### Share Bear — mode `0x0D`
+### Share Bear — modes `0x0B/0x0C`
+
+These two saved-state variants share the large `0x11000..` gameplay family. This branch contains both **12** and **18** as live gameplay-state values, matching Share Bear's **12 / 18 kite** objective. The two mode IDs are internal variants of the same activity.
+
+### Bedtime Bear — mode `0x0D`
 
 Primary class: `0xB7B9`.
 
-This branch contains the ordered-object collection machinery and the Easy path explicitly builds 12-item structures. It is the remaining lower-left bear in the proven selector layout and matches Share Bear's **12 / 18 kite** objective. Further naming below this controller is still in progress.
+The helper beginning at `0x1E5C4` independently identifies this branch as Bedtime's counting game. It reads the Easy/Difficult bit and generates the requested Star-Buddy number range:
 
-### Bedtime Bear — modes `0x0B/0x0C`
+- Easy: random remainder over 3, then **+8** -> **8..10**
+- Difficult: random remainder over 10, then **+11** -> **11..20**, inside the manual's stated **10..20** difficult range
 
-These two modes are selected from the center-bear index according to saved runtime state and share the same setup family. With Friend/Tenderheart/Share/Funshine independently resolved above, this is the Bedtime branch. The two mode IDs are internal variants rather than two different bears.
+The generated value is stored in global `0x0057` and drives the subsequent object/population construction. This number-range evidence is stronger than the earlier screen-position inference and is why the two labels were corrected.
 
 ## Learning Zone: complete four-game branch map
 
