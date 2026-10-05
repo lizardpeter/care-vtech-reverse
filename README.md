@@ -29,7 +29,7 @@ The first structural pass is already well beyond simple file carving:
 - SPG2xx graphics format notes and a generic packed-tile renderer are included for the ongoing graphics pass;
 - direct hardware-xref recovery currently identifies **139 functions / 644 direct SPG2xx hardware references**, with named graphics/palette engine anchors;
 - a **14-opcode BIOS/VTech-intro resource VM** at word `0x159B3` is decoded, including its `TV 1.0` system-ROM compatibility selection; this is now explicitly separated from Care Bears gameplay code;
-- LOW `0x200000` is confirmed as a native **4-bpp 8×8 packed graphics bank**, and repeated descriptors in the `0x090000` data bank point directly into it.
+- LOW `0x200000` is confirmed as a native **4-bpp 8×8 packed graphics bank**, and repeated descriptors in the `0x090000` data bank point directly into it;\n- all **39 runtime modes now map directly to their own resource block** through the 39-entry `0xADA7` pointer table; the resource loader proves this table is indexed by public mode ID;\n- the per-mode resource blocks contain **763 validated serialized objects** across two loader sections: 287 `0x4443` objects and 476 `0x4643` objects; ordinary records now have proven resource/type ID and X/Y placement fields;
 
 - **95 validated runtime class descriptors** recovered, with 81 direct object-creation sites; 74 constant-descriptor sites and 36 distinct directly instantiated classes are recovered, plus data-driven construction through the mode/factory tables;
 - the root runtime has a proven **39-entry mode registry** (`0x00..0x26`) and zero-terminated per-mode object spawn lists;
@@ -57,7 +57,7 @@ python tools/unsp_hw_xrefs.py "...LOW.bin" -o build/hardware_xrefs.json
 python tools/class_descriptors.py "...LOW.bin" -o build/classes.json
 python tools/mode_registry.py "...LOW.bin" -o build/modes.json
 python tools/menu_configs.py "...LOW.bin" -o build/menu_configs.json
-python tools/object_tables.py "...LOW.bin" -o build/object_tables.json
+python tools/object_tables.py "...LOW.bin" -o build/object_tables.json\npython tools/mode_resources.py "...LOW.bin" -o build/mode_resources.json
 python tools/class_graph.py "...LOW.bin" -o build/class_graph.json\npython tools/activity_state_map.py "...LOW.bin" -o build/activity_state.json
 python tools/map_audio_tables.py "...LOW.bin" "...HIGH.bin" > build/audio_tables.json
 python tools/extract_sequences.py "...LOW.bin" "...HIGH.bin" --out build/sequences
@@ -77,7 +77,7 @@ For graphics exploration, `tools/render_tiles.py` can render raw SPG2xx 2/4/6/8-
 - [`docs/MODE_REGISTRY.md`](docs/MODE_REGISTRY.md) — 39-entry runtime registry, menus, and mode-driven object spawning
 - [`docs/GAME_FLOW.md`](docs/GAME_FLOW.md) — resolved menu flow and all nine activity-to-mode mappings
 - [`docs/ACTIVITY_INTERNALS.md`](docs/ACTIVITY_INTERNALS.md) — per-activity controllers, counters, globals, and event-flow reverse
-- [`docs/OBJECT_TABLES.md`](docs/OBJECT_TABLES.md) — serialized object/factory lists
+- [`docs/OBJECT_TABLES.md`](docs/OBJECT_TABLES.md) — serialized object/factory lists\n- [`docs/MODE_RESOURCES.md`](docs/MODE_RESOURCES.md) — exact mode-to-resource-block and per-mode object manifests
 - [`docs/REFERENCES.md`](docs/REFERENCES.md) — public architecture/emulation references
 
 Generated analysis metadata for this exact dump lives under `analysis/92180-us/`. Large raw ROMs and extracted copyrighted payloads are intentionally ignored.
