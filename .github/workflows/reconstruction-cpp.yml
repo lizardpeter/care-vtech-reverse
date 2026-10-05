@@ -1,0 +1,24 @@
+name: C++26 reconstruction
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "reconstruction-cpp/**"
+      - ".github/workflows/reconstruction-cpp.yml"
+  pull_request:
+    paths:
+      - "reconstruction-cpp/**"
+      - ".github/workflows/reconstruction-cpp.yml"
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S reconstruction-cpp -B build/reconstruction-cpp -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build/reconstruction-cpp --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build/reconstruction-cpp --output-on-failure -C Release
