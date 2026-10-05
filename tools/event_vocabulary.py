@@ -27,6 +27,11 @@ KNOWN = {
         "confidence": "high",
         "meaning": "pre-unload cleanup; handlers release/destroy owned runtime objects",
     },
+    0x0102: {
+        "name": "mode_objects_unloaded",
+        "confidence": "proven",
+        "meaning": "root-only notification emitted immediately after bulk current-mode object teardown",
+    },
     0x0103: {
         "name": "audio_slot_released",
         "confidence": "high",
