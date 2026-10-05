@@ -108,6 +108,10 @@
       "targets": {
         "easy": 6,
         "difficult": 9
+      },
+      "player_setup": {
+        "one_player": "0x2536E called once",
+        "two_player": "0x2536E called twice after [0x21FD] & 0x0002 test"
       }
     },
     "shape_sorter": {
@@ -138,7 +142,14 @@
       "completion_evidence": "0x181A2 compares [0x0034] directly with [0x0033]",
       "related_state": {
         "0x0035": "state flag",
-        "0x0045": "difficulty-dependent color/gameplay state"
+        "0x0045": "difficulty-dependent color/gameplay state: 4 Easy / 1 Difficult"
+      },
+      "player_state": {
+        "one_player": "0x0043",
+        "two_player": [
+          "0x0043",
+          "0x0044"
+        ]
       }
     }
   },
