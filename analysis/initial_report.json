@@ -1,0 +1,41 @@
+{
+  "title": "Care Bears - A Lesson in Caring 92180 (US) [TWO CHIP]",
+  "low": {
+    "size": 4194304,
+    "crc32": "f0f2bd0f",
+    "sha1": "a27f105fe32c3bfeb0ac4d745faafe1a12859045",
+    "md5": "7d990d1130ad178490e6cf8a9cc84b39"
+  },
+  "high": {
+    "size": 2097152,
+    "crc32": "ffb5790d",
+    "sha1": "f84a8af1859e8f749856c3293f5d2fb01a7c1449",
+    "md5": "dde50819e4191cbf2be8b216efaf6b8b"
+  },
+  "logical_image": {
+    "populated_bytes": 6291456,
+    "software_list_region_bytes": 8388608,
+    "low_offset": 0,
+    "high_offset": 4194304,
+    "unpopulated_tail_start": 6291456
+  },
+  "observed": {
+    "first_nonzero": 65536,
+    "last_nonzero": 6291455,
+    "candidate_bootstrap_byte_offset": 65554,
+    "candidate_bootstrap_word_address": 32777,
+    "candidate_secondary_entry_byte_offset": 65708,
+    "candidate_secondary_entry_word_address": 32854,
+    "cfg_from_secondary_entry_max_word": 176666,
+    "cfg_from_secondary_entry_max_byte": 353332,
+    "possible_call_encodings_in_front_region": 4185,
+    "possible_internal_calls": 3787,
+    "unique_internal_call_targets": 526,
+    "large_zero_runs": [
+      {"start": 0, "end_exclusive": 65536, "length": 65536},
+      {"start": 372123, "end_exclusive": 589825, "length": 217702},
+      {"start": 1054973, "end_exclusive": 2097172, "length": 1042199},
+      {"start": 4227072, "end_exclusive": 4415078, "length": 188006}
+    ]
+  }
+}
