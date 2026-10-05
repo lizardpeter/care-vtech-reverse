@@ -122,6 +122,17 @@ struct ColorChampionState final {
     [[nodiscard]] constexpr bool complete() const noexcept {
         return completed_rounds == target_rounds;
     }
+
+    enum class ProgressAction : std::uint8_t {
+        ContinueActivity,
+        CompleteActivity,
+    };
+
+    [[nodiscard]] constexpr ProgressAction progress_action() const noexcept {
+        return complete()
+            ? ProgressAction::CompleteActivity
+            : ProgressAction::ContinueActivity;
+    }
 };
 
 } // namespace care::activities
