@@ -61,17 +61,19 @@ These names remain numeric until their semantics are proven by callers, hardware
 
 ## Hardware-xref semantic recovery
 
-Hardware xref counts remain deliberately conservative while computed jump tables are being added to the CFG. Instructions such as `load pc, [r1]` are real indirect switches; treating them as fall-through inflates reachability, while stopping at them can miss unseeded switch cases. The named hardware anchors below are independently validated even where aggregate coverage is still being recomputed.
+The CFG now recognizes the ROM's common bounded computed-switch idiom (`add rN, #table ; load pc, [rN]`) and recovers **29 reachable jump tables**. This eliminates the old false fall-through through switch data while restoring the actual case blocks.
 
-A direct-memory hardware-xref pass over the call-assisted CFG previously recovered **547 function starts**. **139 functions** have at least one proven direct access to SPG2xx hardware/RAM, totaling **644 direct hardware xrefs**. This deliberately excludes indirect accesses, so these are lower bounds.
+With direct-call seeds extended through the real late code tail, the recursive CFG now reaches **48,733 instruction starts** from **566 function/call seeds**.
+
+A direct-memory hardware-xref pass over that corrected CFG finds **148 functions** with at least one proven direct SPG2xx hardware/RAM access, totaling **679 direct hardware xrefs**. Indirect hardware accesses and arbitrary dynamic indirect branches are still excluded, so these remain conservative lower bounds.
 
 Current direct-xref totals are:
 
-- 54 video-register references
+- 56 video-register references
 - 6 palette-RAM references
 - 6 sprite-RAM references
 - 44 SPU/audio references
-- 534 I/O/peripheral references
+- 567 I/O/peripheral references
 
 These xrefs have already turned several anonymous functions into strong semantic anchors:
 
