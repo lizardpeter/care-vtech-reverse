@@ -26,7 +26,10 @@ The first structural pass is already well beyond simple file carving:
 - the 298-entry voice table resolves one-for-one to every discovered voice/SFX object;
 - the segmented instrument table resolves all 35 instrument/sample objects plus ToneMaker;
 - all 298 voice/SFX object boundaries are now proven from their own headers and a direct standard-IMA WAV decoder is included;
-- SPG2xx graphics format notes and a generic packed-tile renderer are included for the ongoing graphics pass.
+- SPG2xx graphics format notes and a generic packed-tile renderer are included for the ongoing graphics pass;
+- direct hardware-xref recovery currently identifies **139 functions / 644 direct SPG2xx hardware references**, with named graphics/palette engine anchors;
+- a **14-opcode scene/resource script VM** at word `0x159B3` is decoded far enough to follow palette loads, Page 1/Page 2 setup, object/resource lists, waits, script jumps, and full-palette fills;
+- LOW `0x200000` is confirmed as a native **4-bpp 8×8 packed graphics bank**, and repeated descriptors in the `0x090000` data bank point directly into it.
 
 This is an active whole-cartridge reverse-engineering project. “Mapped” above means the structure and pointers are established; it does not yet mean every gameplay routine, sequence command, graphic asset, or data table has a final semantic name.
 
@@ -42,6 +45,7 @@ python tools/scan_rom.py "...LOW.bin" > build/low_scan.json
 python tools/scan_rom.py "...HIGH.bin" > build/high_scan.json
 python tools/unsp_vectors.py "...LOW.bin"
 python tools/unsp_calls.py "...LOW.bin" > build/calls.json
+python tools/unsp_hw_xrefs.py "...LOW.bin" -o build/hardware_xrefs.json
 python tools/map_audio_tables.py "...LOW.bin" "...HIGH.bin" > build/audio_tables.json
 python tools/extract_sequences.py "...LOW.bin" "...HIGH.bin" --out build/sequences
 python tools/extract_audio.py "...HIGH.bin" --out build/audio_objects
@@ -55,6 +59,7 @@ For graphics exploration, `tools/render_tiles.py` can render raw SPG2xx 2/4/6/8-
 - [`docs/CODE.md`](docs/CODE.md) — µ'nSP code map, vectors, calls, and Ghidra workflow
 - [`docs/AUDIO.md`](docs/AUDIO.md) — audio formats, complete object census, and recovered tables
 - [`docs/GRAPHICS.md`](docs/GRAPHICS.md) — SPG2xx packed graphics model and current asset-bank findings
+- [`docs/SCRIPT_VM.md`](docs/SCRIPT_VM.md) — decoded scene/resource bytecode interpreter
 - [`docs/REFERENCES.md`](docs/REFERENCES.md) — public architecture/emulation references
 
 Generated analysis metadata for this exact dump lives under `analysis/92180-us/`. Large raw ROMs and extracted copyrighted payloads are intentionally ignored.
