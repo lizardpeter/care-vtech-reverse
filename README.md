@@ -31,6 +31,8 @@ The first structural pass is already well beyond simple file carving:
 - a **14-opcode BIOS/VTech-intro resource VM** at word `0x159B3` is decoded, including its `TV 1.0` system-ROM compatibility selection; this is now explicitly separated from Care Bears gameplay code;
 - LOW `0x200000` is confirmed as a native **4-bpp 8×8 packed graphics bank**, and repeated descriptors in the `0x090000` data bank point directly into it.
 
+- **78 validated runtime class descriptors** recovered, with 81 direct object-creation sites; 34 distinct classes are directly instantiated and the bootstrap-created `0xBB62` class is mapped as the current root runtime-controller candidate;
+
 This is an active whole-cartridge reverse-engineering project. “Mapped” above means the structure and pointers are established; it does not yet mean every gameplay routine, sequence command, graphic asset, or data table has a final semantic name.
 
 ## Quick start
@@ -46,6 +48,7 @@ python tools/scan_rom.py "...HIGH.bin" > build/high_scan.json
 python tools/unsp_vectors.py "...LOW.bin"
 python tools/unsp_calls.py "...LOW.bin" > build/calls.json
 python tools/unsp_hw_xrefs.py "...LOW.bin" -o build/hardware_xrefs.json
+python tools/class_descriptors.py "...LOW.bin" -o build/classes.json
 python tools/map_audio_tables.py "...LOW.bin" "...HIGH.bin" > build/audio_tables.json
 python tools/extract_sequences.py "...LOW.bin" "...HIGH.bin" --out build/sequences
 python tools/extract_audio.py "...HIGH.bin" --out build/audio_objects
@@ -60,6 +63,7 @@ For graphics exploration, `tools/render_tiles.py` can render raw SPG2xx 2/4/6/8-
 - [`docs/AUDIO.md`](docs/AUDIO.md) — audio formats, complete object census, and recovered tables
 - [`docs/GRAPHICS.md`](docs/GRAPHICS.md) — SPG2xx packed graphics model and current asset-bank findings
 - [`docs/SCRIPT_VM.md`](docs/SCRIPT_VM.md) — decoded BIOS/VTech-intro resource bytecode and compatibility path
+- [`docs/RUNTIME_OBJECTS.md`](docs/RUNTIME_OBJECTS.md) — object creation, class descriptors, constructors/destructors, and event handlers
 - [`docs/REFERENCES.md`](docs/REFERENCES.md) — public architecture/emulation references
 
 Generated analysis metadata for this exact dump lives under `analysis/92180-us/`. Large raw ROMs and extracted copyrighted payloads are intentionally ignored.
