@@ -20,7 +20,7 @@
     {"function_word":"0x1a396","function_byte":"0x3472c","name":"palette_write_entry","evidence":"indexes palette RAM and stores supplied 16-bit word"},
     {"function_word":"0x1a3a4","function_byte":"0x34748","name":"disable_page1","evidence":"clears Page 1 enable bit in 0x2813"},
     {"function_word":"0x1a3b5","function_byte":"0x3476a","name":"disable_page2","evidence":"clears Page 2 enable bit in 0x2819"},
-    {"function_word":"0x159b3","function_byte":"0x2b366","name":"scene_resource_script_interpreter","evidence":"dispatches opcodes 1..14 and 0xffff terminator to palette/layer/wait/object services"},
+    {"function_word":"0x159b3","function_byte":"0x2b366","name":"bios_intro_resource_interpreter","evidence":"startup-only system-ROM compatibility path; dispatches opcodes 1..14 after firmware probing"},
     {"function_word":"0x1a60e","function_byte":"0x34c1c","name":"read_far_word","evidence":"loads DS segment then reads one word from supplied far offset"},
     {"function_word":"0x24393","function_byte":"0x48726","name":"sprite_ram_tail_service","evidence":"direct writes to sprite RAM 0x2ffc..0x2fff"},
     {"function_word":"0x28c63","function_byte":"0x518c6","name":"palette_ram_reader","evidence":"direct reads palette RAM 0x2b31..0x2b36"}
