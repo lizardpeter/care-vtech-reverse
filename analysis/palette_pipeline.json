@@ -1,0 +1,62 @@
+{
+  "method": "static µ'nSP instruction recovery cross-checked against SPG2xx memory map",
+  "globals": {
+    "palette_descriptor_offset_word": "0x0015",
+    "palette_descriptor_segment_word": "0x0016",
+    "initialization": {
+      "function_word": "0x01A145",
+      "source_offset": "DS=0x3F:[0xFFC2]",
+      "source_segment": "DS=0x3F:[0xFFC3]"
+    }
+  },
+  "routines": [
+    {
+      "function_word": "0x01A10F",
+      "function_byte": "0x03421E",
+      "role": "full_palette_upload",
+      "destination_word": "0x2B00",
+      "count_words": 256,
+      "descriptor": "far pointer selected from [0x0015]/[0x0016] table by 2*index",
+      "transfer_function_word": "0x00BF93"
+    },
+    {
+      "function_word": "0x01A127",
+      "function_byte": "0x03424E",
+      "role": "single_16_color_palette_bank_upload",
+      "destination_formula": "0x2B00 + 16*bank",
+      "count_words": 16,
+      "source_formula": "selected far palette source + 16*bank",
+      "transfer_function_word": "0x00BF93"
+    },
+    {
+      "function_word": "0x00BF93",
+      "function_byte": "0x017F26",
+      "role": "far_word_block_transfer",
+      "evidence": "inner transfer reaches 0x01FEF2 / 0x01FEF0 indirect word-store path"
+    },
+    {
+      "function_word": "0x01FEF2",
+      "function_byte": "0x03FDE4",
+      "role": "indirect_word_store_wrapper",
+      "terminal_function_word": "0x01FEF0"
+    },
+    {
+      "function_word": "0x01A107",
+      "function_byte": "0x03420E",
+      "role": "word_fill",
+      "pseudocode": "while (r3 != 0) { *r2++ = r1; --r3; }",
+      "observed_call": {
+        "caller_word": "0x01A145",
+        "value": 0,
+        "destination_word": "0x2900",
+        "count_words": 256,
+        "meaning": "clear all scroll RAM"
+      }
+    }
+  ],
+  "confidence": "high",
+  "unresolved": [
+    "resolve DS=0x3F:[0xFFC2]/[0xFFC3] against active V.Smile bank state",
+    "extract and associate RGB555 palette arrays with scenes/assets"
+  ]
+}
