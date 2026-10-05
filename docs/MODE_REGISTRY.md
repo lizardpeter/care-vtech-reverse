@@ -98,7 +98,13 @@ Mode **`0x10`** is the **Learning Adventure New Game / Continue** menu. This is 
 
 Mode **`0x1F`** is the new-game transition after choosing difficulty. Its `B99C` handler at `0x28B09` sets saved-state bit **`0x0100`** and then routes to selector mode `0x05`. The bit therefore means that Learning Adventure progress/continue state has been established.
 
-The main-menu special path can enter **mode `0x25`** before the final music menu. Mode `0x25` spawns class `B6E1` and has an explicit back path to `0x1D`; it is therefore part of the Options flow, but its exact intermediate presentation/transition role is still being traced.
+Mode **`0x25`** is **not** part of the ordinary Options flow. It is a hidden
+audio/sound-test mode reached from the main menu through unique event
+`0x2108` after a low-level joystick sequence. It spawns class `B6E1`,
+provides three bounded test-ID rows, and returns directly to `0x1D`.
+The first row is exactly `0x8000..0x801A` (27 IDs), matching the 27 recovered
+SunMidi/SunMidiAr streams and routing through sequence playback `0x1C7D1`.
+See [`HIDDEN_AUDIO_TEST.md`](HIDDEN_AUDIO_TEST.md).
 
 The Learning Zone setup chain is therefore: `0x1A` Easy/Difficult -> optional `0x1C` one-player/two-player -> `0x1B` four-game selector.
 
