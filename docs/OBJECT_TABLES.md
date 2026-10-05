@@ -49,16 +49,9 @@ Five descriptors stand out as a tightly related 14-handler family:
 | `0xB1C1` | 22 | 3 | `0x136C4` |
 | `0xB201` | 32 | 1 | `0x12B6B` |
 
-They share most of the same `0x210x` and `0x201x` event vocabulary and are instantiated through serialized data rather than ordinary nearby constant calls. This is a **strong structural candidate** for the five Learning Adventure activity-controller family, but the individual Care Bear names are not assigned yet.
+They share most of the same `0x210x` and `0x201x` event vocabulary and are instantiated through serialized data rather than ordinary nearby constant calls. They remain a notable related controller family, but they are **not currently identified as the five Learning Adventure roots**. The actual five-way Learning Adventure branch is now proven at selector class `0xB448` in runtime mode `0x05`; these serialized classes require a separate linkage before receiving gameplay names.
 
-A second plausible controller family is:
-
-- `0xB27E` — 13 handlers, 11 serialized records
-- `0xB332` — 13 handlers, 2 records
-- `0xB3A8` — 12 handlers, 5 records
-- `0xB448` — 10 handlers, spawned by runtime mode `0x05`
-
-Their shared event vocabulary makes them candidates for the four Learning Zone controllers. This four-class interpretation still needs an additional direct resource/mode linkage before it should be considered definitive.
+Other large classes include `0xB27E`, `0xB332`, and `0xB3A8`, but the earlier grouping that also treated `0xB448` as a possible Learning Zone controller is retired. `0xB448` is now proven to be the **five-choice Learning Adventure selector**. The remaining serialized controller families are being left unnamed until their owning runtime modes/resources are directly established.
 
 ## Shared child class
 
