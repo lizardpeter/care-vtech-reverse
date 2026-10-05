@@ -15,7 +15,9 @@ enum class ModeId : std::uint16_t {
 
     LearningAdventureSelector = 0x05,
     FunshineA = 0x06,
+    FunshineInternal07 = 0x07,
     FunshineB = 0x08,
+    FunshineInternal09 = 0x09,
     FriendMatching = 0x0A,
     ShareA = 0x0B,
     ShareB = 0x0C,
@@ -54,13 +56,25 @@ enum class ModeId : std::uint16_t {
     return static_cast<std::uint16_t>(value);
 }
 
-[[nodiscard]] constexpr ModeId rating_mode(std::uint8_t category) noexcept {
+enum class RatingCategory : std::uint8_t {
+    Category0 = 0,
+    Category1 = 1,
+    Category2 = 2,
+    Category3 = 3,
+};
+
+[[nodiscard]] constexpr ModeId rating_mode(RatingCategory category) noexcept {
     switch (category) {
-    case 0: return ModeId::RatingCategory0;
-    case 1: return ModeId::RatingCategory1;
-    case 2: return ModeId::RatingCategory2;
-    default: return ModeId::RatingCategory3;
+    case RatingCategory::Category0: return ModeId::RatingCategory0;
+    case RatingCategory::Category1: return ModeId::RatingCategory1;
+    case RatingCategory::Category2: return ModeId::RatingCategory2;
+    case RatingCategory::Category3: return ModeId::RatingCategory3;
     }
+    return ModeId::RatingCategory3;
+}
+
+[[nodiscard]] constexpr ModeId rating_mode(std::uint8_t category) noexcept {
+    return rating_mode(static_cast<RatingCategory>(category & 0x03U));
 }
 
 } // namespace care::runtime
