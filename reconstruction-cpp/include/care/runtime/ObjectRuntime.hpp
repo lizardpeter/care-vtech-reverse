@@ -147,6 +147,24 @@ struct CompactResourceObjectConstructionPlan final {
     std::uint16_t marker{};
 };
 
+[[nodiscard]] inline std::vector<EventDispatchPlan>
+broadcast_event_plans(
+    const ClassCatalog& catalog,
+    std::span<const std::uint16_t> active_descriptor_words,
+    std::uint16_t event_id
+) {
+    std::vector<EventDispatchPlan> dispatches;
+    for (const auto descriptor_word : active_descriptor_words) {
+        const auto dispatch = event_dispatch_plan(
+            catalog, descriptor_word, event_id
+        );
+        if (dispatch) {
+            dispatches.push_back(*dispatch);
+        }
+    }
+    return dispatches;
+}
+
 struct ModeObjectConstructionManifest final {
     std::vector<SpawnObjectConstructionPlan> top_level_spawns{};
     std::optional<CompactResourceObjectConstructionPlan> compact_4443_head{};
