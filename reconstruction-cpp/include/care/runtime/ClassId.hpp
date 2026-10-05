@@ -24,6 +24,7 @@ enum class ClassId : std::uint16_t {
     NumberMatchingControllerB = 0xBBC2,
     ShapeSorterFallingObject = 0xBAB8,
     ColorChampionController = 0xB9D8,
+    ColorChampionResourceObject = 0xB3A8,
 };
 
 [[nodiscard]] constexpr std::uint16_t to_underlying(ClassId value) noexcept {
