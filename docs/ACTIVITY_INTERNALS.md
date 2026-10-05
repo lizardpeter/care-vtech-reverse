@@ -134,6 +134,8 @@ second setup is skipped.
 
 This matches the resource manifests independently: mode `0x19` contains
 roughly doubled `BEA2/BEAE` gameplay populations compared with mode `0x18`.
+The convergence is now strong enough to resolve the variant mapping:
+**`0x18` = one player; `0x19` = two players**.
 
 ## Global settings bits
 
