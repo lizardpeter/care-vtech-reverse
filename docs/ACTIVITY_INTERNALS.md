@@ -9,7 +9,7 @@ activity-level state variables and controller classes.
 | activity | runtime mode(s) | main recovered controller(s) | proven state |
 |---|---|---|---|
 | Friend Bear — Matching | `0x0A` | `B5D3` | global `0x002A` is the target pair count: **9 Easy / 15 Difficult** |
-| Share Bear — Shapes and Colors | `0x0B/0x0C` | dynamic `B500` | gameplay global block `0x0080–0x0095`; setup is entered through `0x1129B` |
+| Share Bear — Shapes and Colors | `0x0B/0x0C` | procedural setup `0x1129B`; dynamically spawned `B500` gameplay objects | gameplay global block `0x0080–0x0095` |
 | Tenderheart Bear — Colors | `0x0E` | `BD91`, `B5AB`, `B6BD` | `BD91` instance field +1 is **4 / 6** missing colors; globals `0x0008–0x0011` are shared rainbow/color state |
 | Bedtime Bear — Numbers and Counting | `0x0D` | `B7B9` | global `0x0057` is the requested number: **8..10 Easy / 11..20 Difficult** |
 | Funshine Bear — Letters | `0x06/0x08` | `BAEA` | global `0x0020` is the target letter count: **12 / 16**; globals `0x001B/0x001C` are repeatedly written per spawned letter/object |
@@ -23,10 +23,14 @@ Easy      -> [0x002A] = 9
 Difficult -> [0x002A] = 15
 ```
 
-Class `B5D3` directly creates `BE55`, `BCE3`, and `B8C1` children and
-owns additional globals `0x0028–0x0046`.  The next reverse target is to
-separate current matched-pair count, remaining cards/objects, and completion
-state within that block.
+Class `B5D3` directly creates `BE55`, `BCE3`, and `B8C1` children.
+
+The progression routine at `0x21A90` proves that global **`0x0028` is the
+live current progress/pair index**: it compares `[0x0028]` directly against
+target `[0x002A]`, and takes the completed/exhausted path when they are equal.
+The same value is then used to index the current board/object entry.  Globals
+`0x002E/0x002F` are subsequently rewritten as active spawn/display state and
+are not the pair counter.
 
 ### Share Bear
 
@@ -34,10 +38,17 @@ Modes `0x0B/0x0C` have no ordinary primary spawn list; callback `0x1129B`
 initializes the gameplay family instead.  Static recovery now proves that this
 family creates **class `B500` at `0x111A6`**.
 
-`B500` is a 12-word, 9-event gameplay object.  It reads/writes the
-`0x0080–0x0095` state block and emits events `0x201D`, `0x201E`,
-`0x201F`, and `0x2034`.  This removes Share Bear from the remaining
-"unknown controller" category; the remaining work is field-level semantics.
+`B500` is a 12-word, 9-event **dynamically spawned gameplay-object class**,
+not yet proven to be the activity root controller.  The procedural Share setup
+and generation family remains centered on `0x1129B` / `0x11609` /
+`0x117DF`.  `B500` consumes shared state from `0x0080–0x0095` and emits
+events `0x201D`, `0x201E`, `0x201F`, and `0x2034`.
+
+Within the shared block, `0x0080` and `0x0081` are initialized to zero and
+incremented by the procedural object-generation path, while `0x0093` is used
+as a bitmask by `B500`'s event logic.  Their exact player-facing names remain
+open; the important correction is that the hidden dynamic object class is now
+identified without over-labeling it as the sole controller.
 
 ### Tenderheart Bear
 
