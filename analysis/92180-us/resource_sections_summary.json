@@ -1,0 +1,40 @@
+{
+  "resource_pointer_table_word": "0xADA7",
+  "resource_pointer_count": 39,
+  "index_semantic": "public runtime mode ID 0x00..0x26",
+  "mode_resource_join_proof": {
+    "mode_entry_word": "0x24EBD",
+    "push_public_mode_word": "0x24F5B",
+    "resource_loader_call_word": "0x24F5D",
+    "resource_loader_word": "0xC021",
+    "resource_index_global": "0x2052"
+  },
+  "object_area_relative_word": "0x012C",
+  "section_4443": {
+    "mode_count": 17,
+    "object_count": 287,
+    "modes": {
+      "0x06":13,"0x07":8,"0x08":12,"0x09":7,
+      "0x0B":70,"0x0C":88,"0x0D":22,"0x0E":6,
+      "0x12":12,
+      "0x14":8,"0x15":9,"0x16":8,"0x17":8,
+      "0x21":5,"0x22":5,"0x23":2,"0x26":4
+    },
+    "layout": "compact 5-word head counted as object 0; count-1 normal 7-word 0x4443 records; 2-word trailer"
+  },
+  "section_4643": {
+    "mode_count": 39,
+    "object_count": 476,
+    "layout": "7-word records; first record field3 is section count; zero-class 7-word terminator"
+  },
+  "total_serialized_objects": 763,
+  "ordinary_record_fields": {
+    "0": "resource/object type ID (proven from B3A8 dispatch)",
+    "1": "X placement coordinate (proven from B3A8 constructor use)",
+    "2": "Y placement coordinate (proven from B3A8 constructor use)",
+    "3": "per-object config/state value; exact universal name still open",
+    "4": "unresolved envelope field",
+    "5": "class descriptor",
+    "6": "section marker 0x4443 or 0x4643"
+  }
+}
