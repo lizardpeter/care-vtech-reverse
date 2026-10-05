@@ -83,6 +83,15 @@ Mode **`0x20`** is now proven to be the final **Music On/Off** menu. Its confirm
 
 Mode **`0x0F`** is the corresponding **Easy/Difficult** selector. Its mode-specific confirm branch at `0x18AB6` writes bit **`0x0001`** of `0x21FD`, the same bit later read by the gameplay initializers for all proven difficulty-dependent target counts.
 
+Mode **`0x10`** is the **Learning Adventure New Game / Continue** menu. This is proven by the routing around the main menu and by its two deterministic choices:
+
+- at `0x18A19`, the main-menu Learning Adventure path tests saved-state bit `0x0100` in `0x21FD`;
+- when the bit is clear, it goes directly to mode `0x0F` (choose Easy/Difficult for a new game);
+- when the bit is set, it goes to mode `0x10`;
+- mode `0x10` choice 0 targets `0x0F`, while choice 1 targets `0x05` (the five-bear selector).
+
+Mode **`0x1F`** is the new-game transition after choosing difficulty. Its `B99C` handler at `0x28B09` sets saved-state bit **`0x0100`** and then routes to selector mode `0x05`. The bit therefore means that Learning Adventure progress/continue state has been established.
+
 The main-menu special path can enter **mode `0x25`** before the final music menu. Mode `0x25` spawns class `B6E1` and has an explicit back path to `0x1D`; it is therefore part of the Options flow, but its exact intermediate presentation/transition role is still being traced.
 
 Modes `0x1A`, `0x1B`, and `0x1C` are inside the Learning Zone navigation flow.
@@ -97,7 +106,7 @@ Direct handler analysis proves:
 - mode `0x00` transitions to main menu `0x1D`;
 - mode `0x1F` transitions to Learning Adventure selector `0x05` and sets
   settings bit `0x0100`;
-- mode `0x24` transitions to main menu `0x1D`;
+- mode `0x24` is the special **all five Learning Adventure activities completed** feedback screen and then transitions to main menu `0x1D`;
 - modes `0x21`, `0x22`, `0x23`, and `0x26` are the four common
   end-of-activity feedback modes selected by result mapper `0x295B9`.
 
@@ -116,6 +125,46 @@ Modes `0x01..0x04` also use `B99C` with a separate shared constructor
 argument family.  They are confirmed transition/interstitial states, but their
 precise user-facing labels remain open; they should not be guessed from their
 numeric IDs.
+
+### Learning Adventure completion-bit field
+
+Bits **3..7** (`0x00F8`) of saved settings word `0x21FD` form a five-bit
+Learning Adventure completion field.
+
+Helper `0x29614` preserves the rest of `0x21FD`, ORs a one-hot
+five-bit activity mask into the compact field, shifts it into bits 3..7,
+persists the word through `0x1610D`, and then performs the requested
+transition.
+
+Four activity families call it with the following proven masks:
+
+| activity | compact mask | saved bit | helper transition mode |
+|---|---:|---:|---:|
+| Friend Bear | `0x01` | `0x08` | `0x02` |
+| Share Bear | `0x02` | `0x10` | `0x03` |
+| Tenderheart Bear | `0x04` | `0x20` | `0x04` |
+| Bedtime Bear | `0x10` | `0x80` | `0x01` |
+
+The remaining completion bit is `0x40` (compact mask `0x08`), so it belongs
+to Funshine Bear; the relevant completion family writes that bit directly
+instead of going through `0x29614`.
+
+Helper `0x295EC` tests:
+
+```text
+([0x21FD] & 0x00F8) == 0x00F8
+```
+
+If true, it routes to mode `0x24`; otherwise it routes to normal post-game
+mode `0x1E`. Because all five one-hot completion bits must be set for
+`0x24`, and `0x24` then returns to the main menu, `0x24` is the
+all-five-adventures-completed final feedback screen.
+
+Modes `0x01..0x04` are therefore not generic unknown interstitials anymore:
+they are the four activity-specific `B99C` completion/transition screens
+requested by Bedtime, Friend, Share, and Tenderheart respectively. Funshine
+uses the direct-bit path and proceeds through the common completion check
+without one of these four mode IDs.
 
 ## Post-game menu `0x1E`
 
