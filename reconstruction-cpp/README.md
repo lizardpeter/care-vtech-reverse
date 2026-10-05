@@ -15,6 +15,12 @@ The project targets **C++26**. Use the newest practical conforming toolchain rat
 ### Runtime and flow
 
 - complete typed runtime mode domain `0x00..0x26`, with unresolved/internal modes named conservatively;
+- typed semantic class IDs for the proven root/menu/feedback/audio-test/activity controller classes;
+- a C++ parser for the retail class-descriptor format, including constructor/destructor slots, explicit null handler pairs, and event-dispatch lookup;
+- a word-addressed ROM view plus the exact 39 × 10-word runtime mode registry and zero-terminated three-word spawn-list parser;
+- the public-mode-ID → non-ordered registry record → per-mode resource-table join used by the retail mode loader;
+- the `B4D4` five-word menu header, six-word choice records, far-pointer target lists, and `N=0` special-action representation;
+- the `B448` five-entry Learning Adventure selector state and its proven activity/completion/mode-family mapping;
 - proven shared lifecycle/input event IDs and the exact five-event mode-transition lifecycle;
 - typed `0x2003` mode-transition request while its control-bit semantics remain raw;
 - persistent settings/progress word `0x21FD`: difficulty, one/two-player, music, Continue, and five Adventure completion bits;
@@ -38,7 +44,8 @@ The project targets **C++26**. Use the newest practical conforming toolchain rat
 - Alphabet Adventure: `10 / 15` target and one/two-player progress slots;
 - Number Matching: `6 / 9` pairs and one/two-player setup passes;
 - Color Champion: `6 / 10` rounds, exact completion equality, paired player state, and `0x0045 = 4 / 1` initialization;
-- exact mode families for all nine retail learning activities.
+- exact mode families for all nine retail learning activities;
+- exact per-mode resource pointer-table decoding and both serialized object loader formats (`0x4443` compact-head and `0x4643` seven-word), preserving resource type, X/Y placement, config/state, unresolved field 4, and class descriptor.
 
 Shape Sorter is mapped to its four runtime variants and falling-object controller family, but its full state machine is still being reconstructed.
 
@@ -49,7 +56,21 @@ Shape Sorter is mapped to its four runtime variants and falling-object controlle
 - 100-slot runtime audio-service count;
 - hidden-test `0x8000..0x801A` sequence-ID mapping;
 - faithful standard mono IMA ADPCM decoder, low nibble first, zero predictor/index;
-- `SunplusTech.02.` voice header parser with the mirrored-size invariant and exact `0x28` payload boundary.
+- `SunplusTech.02.` voice header parser with the mirrored-size invariant and exact `0x28` payload boundary;
+- whole-bank voice/SFX locator validating the complete 298-object physical chain;
+- exact 27 retail sequence byte ranges;
+- a faithful SunMidi/SunMidiAr structural parser preserving unresolved upper-byte/DT fields;
+- checked-in corpus invariants: 7,979 notes, 3,053 durations, 144 program changes, 27 tempos, zero unknown words, observed channels `{0,1,2,3,4,5,9}`, and program selectors `0..13`.
+
+## Graphics
+
+- typed SPG2xx Page 1/Page 2, segment, sprite, IRQ, and DMA register addresses;
+- exact page BPP, enable, priority, and sprite-enable masks;
+- exact segment-register → graphics-word-base conversion;
+- MSB-first 2/4/6/8-bpp indexed pixel decoding, including cross-byte 6-bpp;
+- proven full 256-word palette upload and 16-word palette-bank upload plans;
+- exact 256-word scroll-RAM clear operation;
+- proven Page 1/Page 2 initial control values, enable/disable behavior, and video-shutdown zero state.
 
 ## Still intentionally unresolved
 
@@ -59,7 +80,8 @@ Shape Sorter is mapped to its four runtime variants and falling-object controlle
 - the full Shape Sorter state machine;
 - exact semantic names for hidden sound-test namespaces `0x2000..0x218C` and `0xC000..0xC01F`;
 - remaining SunMidi command-field semantics and the candidate program-to-instrument remap;
-- graphics/runtime object implementations and complete per-class event handlers.
+- full graphics scene/tilemap/sprite assembly and RGB555 palette association;
+- complete runtime object implementations and per-class event-handler bodies.
 
 ## Build
 
