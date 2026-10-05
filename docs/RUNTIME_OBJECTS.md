@@ -62,6 +62,34 @@ Static recovery currently finds:
 
 The most frequently direct-instantiated class is descriptor `0xB729`, with 11 direct creation sites.
 
+## Shared event protocol
+
+The descriptor tables are now tied to a partially named engine-wide event
+vocabulary.
+
+High-confidence shared events include:
+
+- `0x0001` — update/service tick
+- `0x0101` — pre-unload release-owned-objects
+- `0x2014` — activate
+- `0x2015` — deactivate
+- `0x201A` — mode/object entry initialization
+- `0x2101` — OK / confirm
+- `0x2102` — Quit / back
+- `0x2103` — Help
+- `0x2104` — ABC / Learning Zone shortcut
+- `0x2105` — directional input
+- `0x2107` — input release / neutral
+- `0x2108` — hidden test gesture
+
+The shutdown path broadcasts `0x0101` immediately before bulk object teardown
+`0x212BB`.  The root mode loader broadcasts `0x201A` only after all
+selected mode objects have been constructed.
+
+Activity-specific `0x20xx` messages remain numeric until both sender and
+receiver semantics are proven.  See [`EVENTS.md`](EVENTS.md) and
+`tools/event_vocabulary.py`.
+
 ## Bootstrap-created root object
 
 The late bootstrap routine at **`0x2B9A5`** performs:
