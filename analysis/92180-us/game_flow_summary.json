@@ -164,5 +164,40 @@
       "0x1942B",
       "0x22884"
     ]
+  },
+  "learning_adventure_completion": {
+    "settings_global": "0x21FD",
+    "field_mask": "0x00F8",
+    "selector_decode": "0x26174",
+    "all_complete_check": "0x295EC",
+    "all_complete_mode": "0x24",
+    "activities": {
+      "Friend Bear": {
+        "compact_flag": 1,
+        "persisted_bit": "0x08",
+        "completion_mode": "0x02"
+      },
+      "Share Bear": {
+        "compact_flag": 2,
+        "persisted_bit": "0x10",
+        "completion_mode": "0x03"
+      },
+      "Tenderheart Bear": {
+        "compact_flag": 4,
+        "persisted_bit": "0x20",
+        "completion_mode": "0x04"
+      },
+      "Bedtime Bear": {
+        "compact_flag": 8,
+        "persisted_bit": "0x40",
+        "completion_mode": "direct 0x295EC"
+      },
+      "Funshine Bear": {
+        "compact_flag": 16,
+        "persisted_bit": "0x80",
+        "completion_mode": "0x01"
+      }
+    },
+    "helper": "0x29614"
   }
 }
