@@ -12,9 +12,9 @@ raw_byte_offset = word_address * 2
 
 The architecture can address a larger segmented word space, so far `call`/`goto` targets may include segment bits above the low 16-bit address.
 
-## Reset and interrupt vectors
+## Cartridge-resident vector table
 
-The vector table at µ'nSP word addresses `0xFFF6–0xFFFF` is populated in this game:
+The cartridge contains a populated vector table at µ'nSP word addresses `0xFFF6–0xFFFF`. MAME notes that many V.Smile games carry spare copies of system BIOS code inside the cartridge, so these vectors are useful executable landmarks but are **not yet claimed to be the game's primary boot ABI**:
 
 | vector | vector word | target word | LOW raw byte |
 |---|---:|---:|---:|
@@ -31,7 +31,7 @@ The vector table at µ'nSP word addresses `0xFFF6–0xFFFF` is populated in this
 
 `tools/unsp_vectors.py` reproduces this table directly from LOW.
 
-The reset routine is strongly validated by behavior: beginning at `0x00AFEC`, it immediately performs a series of writes to addresses in the `0x3Dxx` I/O register range, consistent with SPG24x hardware initialization.
+The routine reached by the cartridge-resident RESET vector, `0x00AFEC`, immediately writes the `0x3Dxx` I/O register range, consistent with low-level SPG24x hardware initialization and therefore also consistent with the spare-BIOS explanation. Separately, LOW byte `0x10012` / word `0x8009` begins a cartridge initialization routine after a nine-word header/table; that remains the stronger game/cartridge entry candidate.
 
 ## Direct-call census
 
