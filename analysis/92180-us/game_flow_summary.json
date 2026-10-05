@@ -199,5 +199,37 @@
       }
     },
     "helper": "0x29614"
+  },
+  "settings": {
+    "global": "0x21FD",
+    "difficulty": {
+      "mask": "0x0001",
+      "adventure_mode": "0x0F",
+      "learning_zone_mode": "0x1A"
+    },
+    "two_player": {
+      "mask": "0x0002",
+      "adventure_side_mode": "0x11",
+      "learning_zone_mode": "0x1C",
+      "confirmation_handler": "0x18ADF",
+      "evidence": [
+        "Alphabet Adventure switches between single progress state and paired 0x008A/0x008B state",
+        "Color Champion switches between single-player and paired 0x0043/0x0044 state",
+        "other Learning Zone controllers independently test the same bit"
+      ],
+      "platform_gate": {
+        "helper": "0x2B8A3",
+        "register": "0x3D0B",
+        "mask": "0x0020",
+        "register_name": "GPIO Port C IOC5",
+        "interpretation": "platform/capability gate; exact physical meaning unresolved"
+      }
+    },
+    "music": {
+      "mask": "0x0004",
+      "mode": "0x20"
+    },
+    "adventure_completion_mask": "0x00F8",
+    "adventure_continue_mask": "0x0100"
   }
 }
