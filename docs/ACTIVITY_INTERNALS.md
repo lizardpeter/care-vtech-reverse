@@ -124,6 +124,17 @@ takes the completion path through `0x18469`; otherwise the game emits event
 `0x200F` to continue the activity.  `0x0035` is a separate one-word state
 flag and `0x0042` remains a frequently used activity-state field.
 
+### Number Matching multiplayer setup
+
+Number Matching gives an additional direct proof for settings bit `0x0002`.
+Initializer `0x25316` always performs one player-state setup through
+`0x2536E`. It then tests `[0x21FD] & 0x0002`; when the bit is set it calls
+`0x2536E` **a second time for the second player**. When the bit is clear, the
+second setup is skipped.
+
+This matches the resource manifests independently: mode `0x19` contains
+roughly doubled `BEA2/BEAE` gameplay populations compared with mode `0x18`.
+
 ## Global settings bits
 
 The generic menu controller has now separated two superficially similar
@@ -143,9 +154,10 @@ Port C bit IOC5. If the probe is clear, player-count mode `0x1C` is skipped;
 if set, the one-player/two-player screen is shown. This is treated as a
 platform/capability gate; IOC5's exact physical meaning remains unresolved.
 
-The special mode-`0x1D` main-menu path can enter mode `0x25` first; that
-screen is part of the Options flow but is not the final two-choice music menu.
-Its exact transition role is still being traced.
+Mode `0x25` is separate from Options: it is the hidden audio/sound test,
+entered only through secret event `0x2108` while on main-menu mode `0x1D`.
+Its first audition range is the exact 27-ID music-sequence namespace
+`0x8000..0x801A`.
 
 ## Reproducibility
 
