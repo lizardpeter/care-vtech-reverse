@@ -105,9 +105,9 @@ These are **word addresses** in the CPU data address space, not raw ROM offsets.
 
 ## Runtime object/class framework
 
-The game uses a data-driven class/event framework centered on object creation at `0x212CC`. Static validation now recovers **78 class descriptors**, **81 direct object-creation calls**, and **34 distinct directly instantiated classes**. Constructors and event handlers are reached through far-function slots and `pop sr,pc` context transfers, so direct-call-only analysis substantially undercounts real gameplay control flow.
+The game uses a data-driven class/event framework centered on object creation at `0x212CC`. Static validation now recovers **95 class descriptor records**, **81 direct object-creation calls**, **74 constant-descriptor creation sites**, and **36 distinct directly instantiated classes**. Constructors and event handlers are reached through far-function slots and `pop sr,pc` context transfers, so direct-call-only analysis substantially undercounts real gameplay control flow.
 
-The top-level bootstrap at `0x2B9A5` calls `0x2405D`, creates descriptor `0xBB62`, and then enters `0x240CA`. See [`RUNTIME_OBJECTS.md`](RUNTIME_OBJECTS.md) and `tools/class_descriptors.py`.
+The top-level bootstrap at `0x2B9A5` calls `0x2405D`, creates descriptor `0xBB62`, and then enters `0x240CA`. Mode-driven object creation is recovered from the 39-entry registry at `0x2C9B4`; mode `0x05` constructs the five-choice Learning Adventure selector `0xB448`. See [`RUNTIME_OBJECTS.md`](RUNTIME_OBJECTS.md), [`MODE_REGISTRY.md`](MODE_REGISTRY.md), and the class/mode tools.
 
 ## Ghidra
 
