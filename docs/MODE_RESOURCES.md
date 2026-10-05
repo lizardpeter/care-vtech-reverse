@@ -44,34 +44,33 @@ is the game's own resource-selection path.
 
 ## Serialized objects inside each block
 
-Static validation finds exactly **476** seven-word object/factory records.  They
-form exactly **39 consecutive groups**, and every resource block contains
-**exactly one** group.
+The object area begins at resource-relative word offset `0x12C`.
 
-Each record is:
+The complete parser now recognizes **two loader sections**:
 
-```text
-+0 field0
-+1 field1
-+2 field2
-+3 field3
-+4 field4
-+5 validated class descriptor
-+6 0x4643
-```
+- an optional `0x4443` section in 17 modes containing **287 objects**;
+- a mandatory `0x4643` section in all 39 modes containing **476 objects**.
 
-The first record in every group embeds the group's object count in field +3.
-All **39 / 39** counts equal the number of recovered records in that block.
+That is **763 serialized mode-resource objects total**.
 
-This gives a strong three-way invariant:
+The `0x4443` section uses a compact first entry followed by
+`count - 1` ordinary seven-word records and a two-word trailer.  The
+`0x4643` section uses seven-word records throughout; its first record embeds
+the exact count in field +3 and a zero-class seven-word terminator follows the
+last object.
+
+This gives a stronger invariant:
 
 ```text
 public mode ID
     -> resource pointer 0xADA7[mode]
-    -> exactly one serialized object group
-    -> embedded count matches recovered record count
+    -> object area at block + 0x12C
+    -> optional 0x4443 section + mandatory 0x4643 section
+    -> every embedded count/stride validates exactly
 ```
 
+See [`OBJECT_TABLES.md`](OBJECT_TABLES.md) for the full encoding and the
+currently proven field semantics.
 ## Selected gameplay manifests
 
 | mode | role | resource block | object group | objects | dominant / notable classes |
@@ -116,7 +115,7 @@ The remaining modes are no longer anonymous resource blobs:
 python tools/mode_resources.py "...LOW.bin" -o build/mode_resources.json
 ```
 
-The next layer is to name the first five raw fields of each seven-word object
-record by tracing the common object-table consumer.  Once those fields are
-known, the per-mode manifests should become full placement/resource manifests
-rather than class-only inventories.
+The ordinary seven-word envelope is now partly named: field +0 is a
+resource/object type ID, fields +1/+2 are X/Y placement coordinates, and
+field +3 is a per-object configuration/state value.  Field +4 remains the
+main unresolved envelope field.
