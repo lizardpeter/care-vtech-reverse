@@ -48,6 +48,10 @@ saved progress it opens mode `0x10`, whose two choices are exactly New Game
 (`0x0F`) and Continue (`0x05`). After choosing difficulty, mode `0x1F`
 sets `0x0100` and enters `0x05`.
 
+The selector routine around `0x26174` independently reads the compact five-bit
+field and assigns masks `1,2,4,8,16` to selector indices `0..4`, proving the
+following order.
+
 The five completion flags are:
 
 | bear/activity | saved bit |
@@ -55,8 +59,8 @@ The five completion flags are:
 | Friend | `0x08` |
 | Share | `0x10` |
 | Tenderheart | `0x20` |
-| Funshine | `0x40` |
-| Bedtime | `0x80` |
+| Funshine | `0x80` |
+| Bedtime | `0x40` |
 
 When all five are set, `0x295EC` routes to final feedback mode `0x24`
 instead of the ordinary post-game menu.
