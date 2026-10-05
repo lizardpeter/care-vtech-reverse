@@ -8,7 +8,7 @@ The cartridge has two ROM chips, represented by the MAME-style `LOW` and `HIGH` 
 |---|---|---:|---|
 | `0x000000–0x3FFFFF` | LOW | 4 MiB | executable, tables, and large graphics/data banks |
 | `0x400000–0x5FFFFF` | HIGH | 2 MiB | small graphics bank, music/instruments, voices/SFX |
-| `0x600000–0x7FFFFF` | unpopulated | 2 MiB | filled with `0xFF` by `assemble_rom.py` |
+| `0x600000–0x7FFFFF` | unpopulated | 2 MiB | no physical ROM chip; `build_rom.py` pads this analysis image with zeroes by default |
 
 The CPU is word-addressed. Divide logical byte addresses by two for µ'nSP word addresses.
 
@@ -48,4 +48,4 @@ See `AUDIO.md` for exact audio-table details.
 
 ## Why LOW/HIGH are not “part 1 / part 2”
 
-They are physical chips participating in one cartridge address space. The game is not divided into independently playable halves. `assemble_rom.py` validates the exact known-good hashes before reconstructing the logical image.
+They are physical chips participating in one cartridge address space. The game is not divided into independently playable halves. `build_rom.py` validates the exact known-good hashes before reconstructing the logical image.
