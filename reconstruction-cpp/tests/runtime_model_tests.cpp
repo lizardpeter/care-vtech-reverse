@@ -12,6 +12,7 @@
 #include <care/audio/VoiceSfxBank.hpp>
 
 #include <care/runtime/ActivityRules.hpp>
+#include <care/runtime/ClassDescriptor.hpp>
 #include <care/runtime/ActivitySelection.hpp>
 #include <care/runtime/EventId.hpp>
 #include <care/runtime/GameplayFlow.hpp>
@@ -434,6 +435,47 @@ int main() {
         synthetic_low_rom[byte_offset + 0U] = static_cast<std::uint8_t>(value);
         synthetic_low_rom[byte_offset + 1U] = static_cast<std::uint8_t>(value >> 8U);
     };
+
+    // Synthetic retail class descriptor with one explicit null event slot.
+    put_word(1200, 10);    // instance words
+    put_word(1201, 3);     // handler count
+    put_word(1202, 1300);  // constructor far-pointer slot
+    put_word(1203, 1302);  // destructor far-pointer slot
+    put_word(1204, 0x201A);
+    put_word(1205, 1304);
+    put_word(1206, 0x0000);
+    put_word(1207, 0x0000);
+    put_word(1208, 0x2101);
+    put_word(1209, 1306);
+
+    put_word(1300, 0);
+    put_word(1301, 1500);
+    put_word(1302, 0);
+    put_word(1303, 1510);
+    put_word(1304, 0);
+    put_word(1305, 1520);
+    put_word(1306, 0);
+    put_word(1307, 1530);
+
+    const auto synthetic_class = parse_class_descriptor(
+        rom_view,
+        1200,
+        1300,
+        1400,
+        1500,
+        1600
+    );
+    assert(synthetic_class.has_value());
+    assert(synthetic_class->instance_words == 10);
+    assert(synthetic_class->constructor_target_word == 1500);
+    assert(synthetic_class->destructor_target_word == 1510);
+    assert(synthetic_class->handlers.size() == 3);
+    assert(synthetic_class->handlers[0].event_id == 0x201A);
+    assert(synthetic_class->handlers[0].target_word == 1520);
+    assert(synthetic_class->handlers[1].is_null);
+    assert(!synthetic_class->handlers[1].target_word.has_value());
+    assert(synthetic_class->handlers[2].event_id == 0x2101);
+    assert(synthetic_class->handlers[2].target_word == 1530);
 
     // Synthetic 39 x 10-word registry with exact public mode-ID domain.
     for (std::size_t index = 0; index < ModeCount; ++index) {
