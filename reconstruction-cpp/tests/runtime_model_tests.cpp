@@ -477,6 +477,10 @@ int main() {
     assert(!synthetic_class->handlers[1].target_word.has_value());
     assert(synthetic_class->handlers[2].event_id == 0x2101);
     assert(synthetic_class->handlers[2].target_word == 1530);
+    const auto* enter_handler = find_event_handler(*synthetic_class, 0x201A);
+    assert(enter_handler != nullptr);
+    assert(enter_handler->target_word == 1520);
+    assert(find_event_handler(*synthetic_class, 0x9999) == nullptr);
 
     // Synthetic 39 x 10-word registry with exact public mode-ID domain.
     for (std::size_t index = 0; index < ModeCount; ++index) {
