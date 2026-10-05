@@ -44,7 +44,7 @@
     {
       "event": "0x0103",
       "classes": 69,
-      "name": "resource_event_notification_candidate"
+      "name": "audio_slot_released"
     },
     {
       "event": "0x2014",
