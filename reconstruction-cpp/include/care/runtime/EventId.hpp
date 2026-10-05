@@ -6,6 +6,7 @@ namespace care::runtime {
 
 enum class EventId : std::uint16_t {
     UpdateTick = 0x0001,
+    ModeResourcesLoaded = 0x0100,
     PreUnloadRelease = 0x0101,
     ModeObjectsUnloaded = 0x0102,
     AudioSlotReleased = 0x0103,
