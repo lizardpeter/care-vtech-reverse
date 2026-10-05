@@ -85,6 +85,36 @@ choose_music_enabled(PersistentState& state, bool enabled) noexcept {
     return ModeId::MainMenu;
 }
 
+
+enum class MainMenuChoice : std::uint8_t {
+    LearningAdventure = 0,
+    LearningZone = 1,
+    Options = 2,
+};
+
+[[nodiscard]] constexpr ModeId
+main_menu_target(MainMenuChoice choice, const PersistentState& state) noexcept {
+    switch (choice) {
+    case MainMenuChoice::LearningAdventure:
+        return learning_adventure_entry(state);
+    case MainMenuChoice::LearningZone:
+        return ModeId::LearningZoneDifficulty;
+    case MainMenuChoice::Options:
+        return ModeId::MusicOptions;
+    }
+    return ModeId::MainMenu;
+}
+
+// B4D4 handler 0x18EE8 accepts the hidden-test event only on main-menu mode
+// 0x1D, and only argument 2 takes the proven transition to mode 0x25.
+[[nodiscard]] constexpr std::optional<ModeId>
+hidden_audio_test_entry(ModeId current_mode, std::uint16_t event_argument) noexcept {
+    if (current_mode == ModeId::MainMenu && event_argument == 2) {
+        return ModeId::HiddenAudioTest;
+    }
+    return std::nullopt;
+}
+
 [[nodiscard]] constexpr AdventureCompletionTransition
 adventure_completion_transition(AdventureActivity activity) noexcept {
     switch (activity) {
