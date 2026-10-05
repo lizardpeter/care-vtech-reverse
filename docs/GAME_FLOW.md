@@ -23,11 +23,41 @@ This makes the `B448` selector topology correspond to the retail five-bear layou
 - mode **`0x1D`**: main menu — three choices, matching Learning Adventure / Learning Zone / Options.
 - mode **`0x20`**: Options/music menu — two choices and exit target `0x1D`.
 - mode **`0x10`**: Learning Adventure **New Game / Continue** menu.
-- mode **`0x0F`**: Easy/Difficult selector.
+- mode **`0x0F`**: Learning Adventure Easy/Difficult selector.
+- mode **`0x11`**: Adventure-side one-player/two-player selector present in the runtime; its ordinary entry path is still being traced.
+- mode **`0x1A`**: Learning Zone Easy/Difficult selector.
+- mode **`0x1C`**: Learning Zone one-player/two-player selector; a platform-capability probe can skip it and go directly to `0x1B`.
 - mode **`0x1F`**: new-game setup transition that marks Learning Adventure progress as established, then enters `0x05`.
 - mode **`0x05`**: Learning Adventure five-bear selection screen, class `0xB448`.
 
 The reusable `0xB4D4` class is a **menu/navigation controller**, not a nine-game activity wrapper.
+
+## One-player / two-player state
+
+Bit **`0x0002`** of saved settings word `0x21FD` is now identified as the
+game's **two-player flag**.
+
+The identification is based on behavior, not only menu shape:
+
+- `B4D4` modes `0x11` and `0x1C` initialize their two-choice cursor from
+  `[0x21FD] & 0x0002` and set/clear that exact bit on confirmation;
+- Alphabet Adventure uses a single live counter path when the bit is clear and
+  a paired `0x008A/0x008B` player-state path when it is set;
+- Color Champion similarly switches from one-player state to paired
+  `0x0043/0x0044` state when the bit is set;
+- the other Learning Zone controller families independently test the same bit.
+
+Mode `0x1C` is therefore the Learning Zone **one-player/two-player** setup
+screen. Mode `0x11` implements the same saved setting on the Adventure side,
+although its normal entry transition is still being traced.
+
+The Learning Zone setup first uses mode `0x1A` for Easy/Difficult. Its confirm
+path calls `0x2B8A3`, which returns `[0x3D0B] & 0x20` — SPG2xx GPIO Port C
+bit IOC5. When that platform probe is clear, the runtime skips `0x1C` and
+continues directly to selector `0x1B`; otherwise it presents the player-count
+screen. The exact physical meaning of IOC5 is intentionally left unresolved:
+the ROM uses it as a **platform/capability gate**, but current public hardware
+documentation does not justify naming IOC5 itself as a controller-presence bit.
 
 ## Learning Adventure persistent completion state
 
@@ -35,8 +65,8 @@ Global `0x21FD` contains both settings and persistent Learning Adventure
 progress:
 
 - bit `0x0001`: Easy/Difficult;
-- bit `0x0002`: another two-choice saved setting whose final user-facing name
-  is still open;
+- bit `0x0002`: **two-player mode**; clear = single-player state paths,
+  set = paired player-state paths;
 - bit `0x0004`: Music On/Off;
 - bits `0x0008..0x0080`: five one-hot Learning Adventure completion flags;
 - bit `0x0100`: Learning Adventure has established progress / Continue is
