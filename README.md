@@ -36,6 +36,7 @@ The first structural pass is already well beyond simple file carving:
 - mode `0x05` spawns class `0xB448`, a proven **five-choice Learning Adventure selector** whose five selections route into five distinct gameplay-mode families;
 - class `0xB4D4`, previously suspected to be a nine-game wrapper, is now proven to be a reusable **menu/navigation controller**, and that earlier interpretation has been retired;
 - all **nine retail learning activities** are now tied to runtime mode families: Friend `0x0A`, Share `0x0B/0x0C`, Tenderheart `0x0E`, Bedtime `0x0D`, Funshine `0x06/0x08`; Alphabet `0x12`, Number Matching `0x18/0x19`, Shape Sorter `0x14..0x17`, Color Champion `0x13`, with multiple mappings independently confirmed by exact Easy/Difficult target counts;
+- **per-activity state analysis** now names core objective variables including Friend `0x0028/0x002A`, Bedtime `0x0057`, Funshine `0x0020`, and Color Champion `0x0033`, and exposes Share Bear's previously hidden dynamic `B500` gameplay objects;
 
 This is an active whole-cartridge reverse-engineering project. “Mapped” above means the structure and pointers are established; it does not yet mean every gameplay routine, sequence command, graphic asset, or data table has a final semantic name.
 
@@ -56,7 +57,7 @@ python tools/class_descriptors.py "...LOW.bin" -o build/classes.json
 python tools/mode_registry.py "...LOW.bin" -o build/modes.json
 python tools/menu_configs.py "...LOW.bin" -o build/menu_configs.json
 python tools/object_tables.py "...LOW.bin" -o build/object_tables.json
-python tools/class_graph.py "...LOW.bin" -o build/class_graph.json
+python tools/class_graph.py "...LOW.bin" -o build/class_graph.json\npython tools/activity_state_map.py "...LOW.bin" -o build/activity_state.json
 python tools/map_audio_tables.py "...LOW.bin" "...HIGH.bin" > build/audio_tables.json
 python tools/extract_sequences.py "...LOW.bin" "...HIGH.bin" --out build/sequences
 python tools/extract_audio.py "...HIGH.bin" --out build/audio_objects
@@ -74,6 +75,7 @@ For graphics exploration, `tools/render_tiles.py` can render raw SPG2xx 2/4/6/8-
 - [`docs/RUNTIME_OBJECTS.md`](docs/RUNTIME_OBJECTS.md) — object creation, class descriptors, constructors/destructors, and event handlers
 - [`docs/MODE_REGISTRY.md`](docs/MODE_REGISTRY.md) — 39-entry runtime registry, menus, and mode-driven object spawning
 - [`docs/GAME_FLOW.md`](docs/GAME_FLOW.md) — resolved menu flow and all nine activity-to-mode mappings
+- [`docs/ACTIVITY_INTERNALS.md`](docs/ACTIVITY_INTERNALS.md) — per-activity controllers, counters, globals, and event-flow reverse
 - [`docs/OBJECT_TABLES.md`](docs/OBJECT_TABLES.md) — serialized object/factory lists
 - [`docs/REFERENCES.md`](docs/REFERENCES.md) — public architecture/emulation references
 
