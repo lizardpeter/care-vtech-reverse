@@ -1008,9 +1008,12 @@ int main() {
     );
     assert(transition_plan.has_value());
     assert(transition_plan->request.target == ModeId::StartupTransition);
+    assert(transition_plan->request_mode_transition_handler_word == 0x24D59);
     assert(transition_plan->old_mode_pre_unload.size() == 5);
     assert(transition_plan->old_mode_destruction.size() == 5);
+    assert(transition_plan->mode_objects_unloaded_handler_word == 0x24DC9);
     assert(transition_plan->new_mode.load.resource_block_word == 800);
+    assert(transition_plan->mode_resources_loaded_handler_word == 0x25005);
     assert(transition_plan->new_mode.objects.top_level_spawns.size() == 1);
     assert(transition_plan->new_mode_enter.size() == 5);
 
