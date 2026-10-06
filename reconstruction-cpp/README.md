@@ -45,14 +45,14 @@ The project targets **C++26**. Use the newest practical conforming toolchain rat
 
 ### Activities
 
-- Friend Bear Matching: `9 / 15` pairs and exact live-vs-target completion;
-- Share Bear: recovered `12 / 18` kite objective;
-- Tenderheart Bear: `4 / 6` missing colors;
-- Bedtime Bear: exact `8..10 / 11..20` requested-number generator;
-- Funshine Bear: `12 / 16` letters;
-- Alphabet Adventure: `10 / 15` target and one/two-player progress slots;
-- Number Matching: `6 / 9` pairs and one/two-player setup passes;
-- Color Champion: `6 / 10` rounds, exact completion equality, paired player state, and `0x0045 = 4 / 1` initialization;
+- Friend Bear Matching: dedicated runtime contract, `9 / 15` pairs, exact globals `0x0028/0x002A`, and exact completion compare at `0x21A96`;
+- Share Bear: dedicated procedural runtime contract for `0x1129B -> 0x11609/0x117DF -> B500`, recovered `12 / 18` kite objective, raw `0x0080/0x0081/0x0093` state, and proven emitted events;
+- Tenderheart Bear: dedicated runtime contract, `4 / 6` missing colors, `BD91/B5AB/B6BD`, and shared state block `0x0008..0x0011`;
+- Bedtime Bear: dedicated runtime contract, exact `0x1E5C4` requested-number generator, global `0x0057`, and `8..10 / 11..20` ranges;
+- Funshine Bear: dedicated runtime contract for modes `0x06/0x08`, controller `BAEA`, target global `0x0020`, and `12 / 16` letters;
+- Alphabet Adventure: dedicated runtime contract for `BD1F` / initializer `0x2AD74`, `10 / 15` target, and one/two-player `0x008A/0x008B` progress slots;
+- Number Matching: dedicated runtime contract for `BA2C/BBC2`, initializer `0x25316`, player setup `0x2536E`, `6 / 9` pairs, and resolved `0x18` one-player / `0x19` two-player routing;
+- Color Champion: dedicated runtime contract with difficulty init `0x17E39`, exact `0x0034 == 0x0033` comparison at `0x181A2`, continuation event `0x200F`, completion path `0x18469`, paired player state, and `0x0045 = 4 / 1` initialization;
 - exact mode families for all nine retail learning activities;
 - exact per-mode resource pointer-table decoding and both serialized object loader formats (`0x4443` compact-head and `0x4643` seven-word), preserving resource type, X/Y placement, config/state, unresolved field 4, and class descriptor.
 
@@ -64,6 +64,7 @@ Shape Sorter now has a source-level runtime-family model: modes `0x14..0x17`, co
 - 35 instrument/sample objects plus one ToneMaker object;
 - 100-slot runtime audio-service count;
 - hidden-test `0x8000..0x801A` sequence-ID mapping;
+- hidden sound-test music row maps every `0x8000..0x801A` ID directly to its exact retail SunMidi byte span through the combined pointer table;
 - faithful standard mono IMA ADPCM decoder, low nibble first, zero predictor/index;
 - `SunplusTech.02.` voice header parser with the mirrored-size invariant and exact `0x28` payload boundary;
 - whole-bank voice/SFX locator validating the complete 298-object physical chain;
@@ -84,6 +85,7 @@ Shape Sorter now has a source-level runtime-family model: modes `0x14..0x17`, co
 - exact per-tile extended-attribute layout (palette, X/Y flip, blend), 512×256 page tile addressing, signed row-scroll behavior, wallpaper lookup, and Page1 → Page2 → sprites composition order for priorities 0..3;
 - executable 320-pixel transparent scanline composition with 9-bit horizontal wrapping/clipping;
 - end-to-end Page 1/Page 2/sprite scanline rendering from tilemaps, packed per-tile attributes, logical graphics bytes, palette RAM, sprite RAM, and the proven four-priority hardware composition order;
+- the indexed tile-page renderer explicitly rejects bitmap, HiColor, horizontal-compression, and vertical-compression modes until their distinct hardware fetch semantics are reconstructed, preventing plausible-but-wrong fallback rendering;
 - source-level scene address manifests for the proven `DS=0x3F:[0xFFC2..0xFFC4]` palette-table/graphics roots, including exact palette descriptor slot addresses and tile ROM spans while descriptor word polarity remains raw;
 - proven full 256-word palette upload and 16-word palette-bank upload plans;
 - exact 256-word scroll-RAM clear operation;
