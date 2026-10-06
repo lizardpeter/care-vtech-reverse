@@ -88,9 +88,9 @@ def main() -> None:
         for i in range(PROGRAM_COUNT)
     ]
 
-    cfg = walk(words, [SEQUENCE_PLAYBACK_WORD])
+    cfg = walk(words, [SEQUENCE_PLAYBACK_WORD], include_instruction_words=True)
     seeds = cfg["targets"]
-    expanded = walk(words, seeds)
+    expanded = walk(words, seeds, include_instruction_words=True)
     seen = set(cfg["instruction_words"]) | set(expanded["instruction_words"])
 
     segment_hits = immediate_hits(words, seen, PROGRAM_TABLE_SEGMENT)
