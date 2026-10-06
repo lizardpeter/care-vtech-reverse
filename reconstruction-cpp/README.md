@@ -21,6 +21,11 @@ The project targets **C++26**. Use the newest practical conforming toolchain rat
 - the public-mode-ID → non-ordered registry record → per-mode resource-table join used by the retail mode loader;
 - the `B4D4` five-word menu header, six-word choice records, far-pointer target lists, and `N=0` special-action representation;
 - the `B448` five-entry Learning Adventure selector state and its proven activity/completion/mode-family mapping;
+- opaque retail object handles and proven object services `0x212CC` create, `0x212BB` bulk teardown, and `0x21338` owned-child release, without guessing the handle-table encoding;
+- shared event-dispatch service `0x1C278` represented with payload words intentionally raw until its register/stack ABI is proven;
+- raw `0x2034` targeted-command contract (target key + unresolved subcommand/state), including observed menu values 4/5/6 without assigning a premature semantic event name;
+- exact V.Smile button-code → runtime-event decoding and the Learning Zone IOC5 gate at `0x2B8A3` / GPIO Port C `0x3D0B & 0x20`;
+- shared `0x2014/0x2015` activation state and the verified hot-event receiver census;
 - Learning Zone selector routing, including resolved Number Matching `0x18` single-player / `0x19` two-player selection from persistent bit `0x0002`;
 - a source-level `BB62` transition phase model and an end-to-end transition execution plan joining old-object release, destructor targets, root-only `0x0102/0x0100` boundaries, new-mode construction, and final `0x201A` broadcasts;
 - proven shared lifecycle/input event IDs and the exact five-event mode-transition lifecycle;
@@ -49,7 +54,7 @@ The project targets **C++26**. Use the newest practical conforming toolchain rat
 - exact mode families for all nine retail learning activities;
 - exact per-mode resource pointer-table decoding and both serialized object loader formats (`0x4443` compact-head and `0x4643` seven-word), preserving resource type, X/Y placement, config/state, unresolved field 4, and class descriptor.
 
-Shape Sorter is mapped to its four runtime variants and falling-object controller family, but its full state machine is still being reconstructed.
+Shape Sorter now has a source-level runtime-family model: modes `0x14..0x17`, common initializer `0x2B4B5`, one `BE45` companion plus four `BAB8` falling objects, and still-raw events `0x2004/0x2010`. Their narrower event semantics remain intentionally unresolved.
 
 ### Audio
 
@@ -81,7 +86,7 @@ Shape Sorter is mapped to its four runtime variants and falling-object controlle
 - exact Share/Funshine variant-selection semantics beyond the already-proven mode families;
 - the full Shape Sorter state machine;
 - exact semantic names for hidden sound-test namespaces `0x2000..0x218C` and `0xC000..0xC01F`;
-- remaining SunMidi command-field semantics and the candidate program-to-instrument remap;
+- remaining SunMidi command-field semantics and the candidate program-to-instrument remap (a dedicated xref proof probe now targets the candidate table at LOW `0x1017D8`);
 - full graphics scene/tilemap/sprite assembly and RGB555 palette association;
 - complete runtime object implementations and per-class event-handler bodies.
 
