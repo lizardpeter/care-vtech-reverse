@@ -15,11 +15,13 @@
 #include <care/audio/RetailSequenceLayout.hpp>
 #include <care/audio/VoiceSfxBank.hpp>
 
+#include <care/runtime/ActivationState.hpp>
 #include <care/runtime/ActivityRules.hpp>
 #include <care/runtime/ClassDescriptor.hpp>
 #include <care/runtime/ClassCorpus.hpp>
 #include <care/runtime/ClassId.hpp>
 #include <care/runtime/ActivitySelection.hpp>
+#include <care/runtime/EventCorpus.hpp>
 #include <care/runtime/EventDispatcher.hpp>
 #include <care/runtime/EventId.hpp>
 #include <care/runtime/FeedbackController.hpp>
@@ -284,6 +286,31 @@ static_assert(is_observed_menu_2034_subcommand(6));
 static_assert(!is_observed_menu_2034_subcommand(3));
 static_assert(TargetedResourceCommand2034{0x0431, 5}.targets(0x0431));
 static_assert(!TargetedResourceCommand2034{0x0431, 5}.targets(0x0432));
+
+constexpr bool activation_state_flow() {
+    ActivationState state{};
+    if (state.active()) {
+        return false;
+    }
+    state.apply(EventId::Activate);
+    if (!state.active() || state.active_word != 1) {
+        return false;
+    }
+    state.apply(EventId::Deactivate);
+    return !state.active() && state.active_word == 0;
+}
+static_assert(activation_state_flow());
+
+static_assert(event_receiver_count(0x0101) == 79);
+static_assert(event_receiver_count(0x0103) == 69);
+static_assert(event_receiver_count(0x2014) == 40);
+static_assert(event_receiver_count(0x2015) == 40);
+static_assert(event_receiver_count(0x201A) == 33);
+static_assert(event_receiver_count(0x2034) == 21);
+static_assert(event_receiver_count(0x2004) == 16);
+static_assert(event_receiver_count(0x9999) == 0);
+static_assert(AudioSlotReleasedUniqueHandlers == 64);
+static_assert(AudioSlotReleasedHandlersCallingSlotService == 62);
 
 static_assert(to_underlying(EventId::OkConfirm) == 0x2101);
 static_assert(to_underlying(EventId::HiddenTestGesture) == 0x2108);
