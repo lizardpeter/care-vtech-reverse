@@ -26,6 +26,7 @@
 #include <care/runtime/Input.hpp>
 #include <care/runtime/LearningAdventureSelector.hpp>
 #include <care/runtime/LearningZoneSelector.hpp>
+#include <care/runtime/ModeAudioPolicy.hpp>
 #include <care/runtime/ModeId.hpp>
 #include <care/runtime/ModeLifecycle.hpp>
 #include <care/runtime/ModeLoading.hpp>
@@ -377,6 +378,14 @@ static_assert(main_menu_target(MainMenuChoice::LearningZone, PersistentState{})
     == ModeId::LearningZoneDifficulty);
 static_assert(main_menu_target(MainMenuChoice::Options, PersistentState{})
     == ModeId::MusicOptions);
+static_assert(ModeBackgroundMusicGateWord == 0x24EFD);
+static_assert(SequencePlaybackServiceWord == 0x1C7D1);
+static_assert(!mode_background_music_plan(PersistentState{}).playback_enabled);
+static_assert(mode_background_music_plan(
+    PersistentState{PersistentState::MusicEnabledMask}
+).playback_enabled);
+static_assert(mode_background_music_plan(PersistentState{}).playback_service_word
+    == 0x1C7D1);
 static_assert(hidden_audio_test_entry(ModeId::MainMenu, 2) == ModeId::HiddenAudioTest);
 static_assert(!hidden_audio_test_entry(ModeId::MainMenu, 1).has_value());
 static_assert(!hidden_audio_test_entry(ModeId::MusicOptions, 2).has_value());
