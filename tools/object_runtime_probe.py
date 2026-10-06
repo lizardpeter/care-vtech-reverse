@@ -63,7 +63,7 @@ def direct_callers(words: list[int], target: int) -> list[dict]:
 
 
 def service_report(words: list[int], name: str, root: int) -> dict:
-    cfg = walk(words, [root])
+    cfg = walk(words, [root], include_instruction_words=True)
     pcs = set(cfg["instruction_words"])
 
     globals_ = Counter()
