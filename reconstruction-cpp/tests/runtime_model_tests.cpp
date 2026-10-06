@@ -5,6 +5,7 @@
 #include <care/activities/ColorChampionObjects.hpp>
 #include <care/activities/ShapeSorter.hpp>
 #include <care/audio/AudioIds.hpp>
+#include <care/audio/AudioSlotRuntime.hpp>
 #include <care/audio/AudioImageLayout.hpp>
 #include <care/audio/ImaAdpcm.hpp>
 #include <care/audio/SunplusVoiceObject.hpp>
@@ -111,6 +112,37 @@ static_assert(SunMidiRetailUnknownWordCount == 0);
 static_assert(SunMidiFamily8Notes + SunMidiFamily9Notes == SunMidiRetailNoteCount);
 static_assert(SunMidiObservedChannels[6] == 9);
 static_assert(SunMidiProgramMin == 0 && SunMidiProgramMax == 13);
+
+static_assert(AudioSlotServiceWord == 0x0F330);
+static_assert(ForcedAudioSlotReleaseWord == 0x0F525);
+static_assert(AudioSlotMetadataTable0 == 0x065E);
+static_assert(AudioSlotMetadataTable1 == 0x065F);
+static_assert(AudioSlotMetadataTable2 == 0x0660);
+static_assert(AudioSlotFreeSentinel == 0xFFFF);
+static_assert(audio_playback_backend(0x8000) == AudioPlaybackBackend::Sequence);
+static_assert(audio_playback_backend(0x801A) == AudioPlaybackBackend::Sequence);
+static_assert(audio_playback_backend(0x2000) == AudioPlaybackBackend::Effect);
+static_assert(audio_playback_service(0x8005) == 0x1C7D1);
+static_assert(audio_playback_service(0x2001) == 0x258EA);
+static_assert(AudioSlotReleaseEvent == EventId::AudioSlotReleased);
+
+constexpr bool audio_slot_runtime_flow() {
+    AudioSlotRuntime runtime{};
+    if (runtime.first_free_slot() != 0) {
+        return false;
+    }
+    runtime.slots[0].field_065e = 1;
+    runtime.slots[0].field_065f = 2;
+    runtime.slots[0].field_0660 = 3;
+    if (runtime.first_free_slot() != 1) {
+        return false;
+    }
+    if (!runtime.force_release(0) || !runtime.slots[0].free()) {
+        return false;
+    }
+    return !runtime.force_release(RuntimeAudioSlotCount);
+}
+static_assert(audio_slot_runtime_flow());
 
 static_assert(SequenceCount == 27);
 static_assert(VoiceSfxCount == 298);
