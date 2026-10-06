@@ -7,6 +7,7 @@
 #include <care/activities/ShareBear.hpp>
 #include <care/audio/AudioIds.hpp>
 #include <care/audio/AudioSlotRuntime.hpp>
+#include <care/audio/HiddenAudioSequence.hpp>
 #include <care/audio/AudioImageLayout.hpp>
 #include <care/audio/ImaAdpcm.hpp>
 #include <care/audio/InstrumentBank.hpp>
@@ -2243,6 +2244,20 @@ int main() {
     synthetic_high[1] = 0x20;
     const auto sequence0 = sequence_bytes(synthetic_high, *pointer_table, 0);
     assert(sequence0.has_value());
+    const auto hidden_sequence0 = hidden_audio_sequence_from_test_id(
+        synthetic_high,
+        *pointer_table,
+        0x8000
+    );
+    assert(hidden_sequence0.has_value());
+    assert(hidden_sequence0->sequence_index == 0);
+    assert(hidden_sequence0->test_id == 0x8000);
+    assert(hidden_sequence0->bytes.size() == sequence0->size());
+    assert(!hidden_audio_sequence_from_test_id(
+        synthetic_high,
+        *pointer_table,
+        0x801B
+    ).has_value());
     assert(sequence0->size() == 2);
     assert((*sequence0)[0] == 0x00 && (*sequence0)[1] == 0x20);
 
