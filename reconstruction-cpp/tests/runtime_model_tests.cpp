@@ -240,6 +240,31 @@ constexpr auto wallpaper_lookup = care::graphics::spg_page_tile_lookup(
 static_assert(wallpaper_lookup.tilemap_word_offset == 0);
 static_assert(wallpaper_lookup.attribute_word_offset == 0);
 
+static_assert(care::graphics::spg_tile_row_words(0x0001) == 2);
+constexpr auto tile_address = care::graphics::spg_tile_graphics_address(
+    3,
+    5,
+    2,
+    0x0001,
+    false
+);
+static_assert(tile_address.word_address == 0x0114);
+static_assert(tile_address.byte_offset == 0x0228);
+static_assert(tile_address.row_words == 2);
+static_assert(tile_address.words_per_tile == 16);
+static_assert(tile_address.source_row == 2);
+
+constexpr auto flipped_tile_address = care::graphics::spg_tile_graphics_address(
+    3,
+    5,
+    2,
+    0x0001,
+    true
+);
+static_assert(flipped_tile_address.word_address == 0x011A);
+static_assert(flipped_tile_address.byte_offset == 0x0234);
+static_assert(flipped_tile_address.source_row == 5);
+
 constexpr auto scanline_order = care::graphics::spg_scanline_render_order();
 static_assert(scanline_order.front()
     == care::graphics::SpgRenderStep{0, care::graphics::SpgRenderLayer::Page1});
