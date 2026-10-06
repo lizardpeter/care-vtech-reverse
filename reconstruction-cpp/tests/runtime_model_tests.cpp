@@ -61,6 +61,7 @@
 #include <care/graphics/PageRenderer.hpp>
 #include <care/graphics/Rgb555.hpp>
 #include <care/graphics/SceneAttributes.hpp>
+#include <care/graphics/SceneAddressManifest.hpp>
 #include <care/graphics/ScanlineComposer.hpp>
 #include <care/graphics/Spg2xxPpu.hpp>
 #include <care/graphics/SpgRendererSemantics.hpp>
@@ -317,6 +318,33 @@ static_assert(care::graphics::PaletteDescriptorSegmentGlobal == 0x0016);
 static_assert(care::graphics::SystemInterfacePaletteOffset == 0xFFC2);
 static_assert(care::graphics::SystemInterfacePaletteSegment == 0xFFC3);
 static_assert(care::graphics::SystemInterfaceGraphicsSegment == 0xFFC4);
+
+constexpr care::graphics::SystemGraphicsRoots graphics_roots{
+    .palette_table_offset = 0x1234,
+    .palette_table_segment = 0x0002,
+    .graphics_segment = 0x0040,
+};
+static_assert(graphics_roots.palette_descriptor_table_word() == 0x21234);
+static_assert(graphics_roots.graphics_word_base() == 0x1000);
+static_assert(graphics_roots.shared_segments().page1_segment == 0x0040);
+static_assert(care::graphics::palette_descriptor_slot(graphics_roots, 3).descriptor_word
+    == 0x2123A);
+
+constexpr auto tile_span = care::graphics::tile_graphics_span(
+    0x0040,
+    2,
+    0x0001
+);
+static_assert(tile_span.words_per_tile == 16);
+static_assert(tile_span.first_word == 0x1020);
+static_assert(tile_span.end_word_exclusive == 0x1030);
+static_assert(tile_span.first_byte == 0x2040);
+static_assert(tile_span.end_byte_exclusive == 0x2060);
+
+constexpr auto scene_manifest =
+    care::graphics::scene_address_manifest(graphics_roots, 5);
+static_assert(scene_manifest.palette.descriptor_word == 0x2123E);
+static_assert(scene_manifest.segments.sprite_segment == 0x0040);
 static_assert(care::graphics::shared_graphics_segments(0x1234).page1_segment == 0x1234);
 static_assert(care::graphics::shared_graphics_segments(0x1234).page2_segment == 0x1234);
 static_assert(care::graphics::shared_graphics_segments(0x1234).sprite_segment == 0x1234);
@@ -983,6 +1011,26 @@ constexpr bool hidden_audio_test_state_round_trip() {
 static_assert(hidden_audio_test_state_round_trip());
 
 int main() {
+    std::array<std::uint8_t, 0x42490> graphics_manifest_rom_bytes{};
+    const auto put_graphics_word = [&graphics_manifest_rom_bytes](
+        std::size_t word,
+        std::uint16_t value
+    ) {
+        graphics_manifest_rom_bytes[word * 2U + 0U] =
+            static_cast<std::uint8_t>(value);
+        graphics_manifest_rom_bytes[word * 2U + 1U] =
+            static_cast<std::uint8_t>(value >> 8U);
+    };
+    put_graphics_word(0x2123E, 0xCAFE);
+    put_graphics_word(0x2123F, 0xBEEF);
+    const care::rom::WordView graphics_manifest_rom{graphics_manifest_rom_bytes};
+    const auto raw_palette_descriptor = care::graphics::read_raw_palette_descriptor(
+        graphics_manifest_rom,
+        care::graphics::palette_descriptor_slot(graphics_roots, 5)
+    );
+    assert(raw_palette_descriptor.word0 == 0xCAFE);
+    assert(raw_palette_descriptor.word1 == 0xBEEF);
+
     // Proven-only startup VM decoding: commands with unresolved operand
     // contracts stop the decoder rather than guessing their serialized width.
     std::array<std::uint8_t, 64> startup_vm_bytes{};
