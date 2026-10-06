@@ -944,11 +944,9 @@ int main() {
     static_assert(ObjectCreateServiceWord == 0x212CC);
     static_assert(BulkObjectTeardownServiceWord == 0x212BB);
     static_assert(ReleaseOwnedObjectServiceWord == 0x21338);
-    static_assert(!valid_object_handle(NullObjectHandle));
-    static_assert(valid_object_handle(ObjectHandle{1}));
-    static_assert(!owned_object_release_request(NullObjectHandle).has_value());
-    static_assert(owned_object_release_request(ObjectHandle{9})->valid());
-    static_assert(owned_object_release_request(ObjectHandle{9})->service_word == 0x21338);
+    static_assert(owned_object_release_request(ObjectHandle{0}).handle == ObjectHandle{0});
+    static_assert(owned_object_release_request(ObjectHandle{9}).handle == ObjectHandle{9});
+    static_assert(owned_object_release_request(ObjectHandle{9}).service_word == 0x21338);
 
     const auto created_menu = object_create_result_contract(
         catalog,
@@ -964,11 +962,13 @@ int main() {
     assert(created_menu->descriptor_word == B4D4MenuDescriptorWord);
     assert(created_menu->instance_words == 10);
     assert(created_menu->constructor_target_word == 1500);
-    assert(!object_create_result_contract(
+    const auto opaque_zero_handle = object_create_result_contract(
         catalog,
         ObjectCreateRequest{.descriptor_word = B4D4MenuDescriptorWord},
-        NullObjectHandle
-    ).has_value());
+        ObjectHandle{0}
+    );
+    assert(opaque_zero_handle.has_value());
+    assert(opaque_zero_handle->handle == ObjectHandle{0});
 
     const auto menu_object_plan =
         object_construction_plan(catalog, B4D4MenuDescriptorWord);
