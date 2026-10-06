@@ -52,6 +52,23 @@ constexpr void set_difficulty(PersistentState& state, Difficulty difficulty) noe
     state.set_difficult(difficulty == Difficulty::Difficult);
 }
 
+inline constexpr std::uint32_t SharedPlayerCountConfirmHandlerWord = 0x18ADF;
+
+constexpr void set_player_count(PersistentState& state, bool two_player) noexcept {
+    state.set_two_player(two_player);
+}
+
+// Adventure-side mode 0x11 and Learning-Zone mode 0x1C both reach the same
+// B4D4 confirmation handler at 0x18ADF. The persistent-state mutation is
+// therefore exact even though the post-confirm destination of 0x11 is not yet
+// independently preserved in the checked-in evidence.
+constexpr void apply_adventure_player_count_choice(
+    PersistentState& state,
+    bool two_player
+) noexcept {
+    set_player_count(state, two_player);
+}
+
 // Adventure Easy/Difficult mode 0x0F writes bit 0 and proceeds through the
 // new-game transition screen 0x1F.
 [[nodiscard]] constexpr ModeId
@@ -96,7 +113,7 @@ choose_learning_zone_difficulty_from_gpio(
 // Learning Zone one/two-player mode 0x1C writes bit 0x0002 and enters 0x1B.
 [[nodiscard]] constexpr ModeId
 choose_learning_zone_player_count(PersistentState& state, bool two_player) noexcept {
-    state.set_two_player(two_player);
+    set_player_count(state, two_player);
     return ModeId::LearningZoneSelector;
 }
 
