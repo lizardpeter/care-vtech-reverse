@@ -56,6 +56,7 @@
 #include <care/graphics/PackedPixels.hpp>
 #include <care/graphics/Rgb555.hpp>
 #include <care/graphics/Spg2xxPpu.hpp>
+#include <care/graphics/SpgRendererSemantics.hpp>
 
 using namespace care::runtime;
 using namespace care::activities;
@@ -125,6 +126,30 @@ static_assert(care::graphics::decode_spg_palette_word(0x001F)
 static_assert(care::graphics::spg_palette_rgb888(0x7FFF) == 0x00FFFFFF);
 static_assert(care::graphics::decode_spg_palette_word(0x8000).transparent);
 static_assert(care::graphics::spg_palette_rgb888(0xFC00) == 0x00FF0000);
+static_assert(care::graphics::spg_blend_weight(0) == 0x08);
+static_assert(care::graphics::spg_blend_weight(1) == 0x10);
+static_assert(care::graphics::spg_blend_weight(2) == 0x18);
+static_assert(care::graphics::spg_blend_weight(3) == 0x20);
+static_assert(care::graphics::spg_blend_weight(7) == 0x20);
+static_assert(care::graphics::mix_spg_5bit_channel(0, 31, 0x10) == 15);
+static_assert(care::graphics::spg_composite_rgb555(
+    0x001F, 0x7C00, false, 0
+) == 0x7C00);
+static_assert(care::graphics::spg_composite_rgb555(
+    0x001F, 0xFC00, true, 0
+) == 0x001F);
+static_assert(care::graphics::spg_composite_rgb555(
+    0x8000, 0x7C00, true, 0
+) == 0x7C00);
+static_assert(care::graphics::spg_composite_rgb555(
+    0x001F, 0x7C00, true, 3
+) == 0x7C00);
+static_assert(care::graphics::spg_palette_index(0x0F00, 3) == 243);
+static_assert(care::graphics::spg_palette_index(0x0F01, 15) == 255);
+static_assert(care::graphics::spg_palette_index(0x0F02, 63) == 255);
+static_assert(care::graphics::spg_palette_index(0x0F03, 255) == 255);
+static_assert(care::graphics::spg_words_per_tile(0x0000) == 8);
+static_assert(care::graphics::spg_words_per_tile(0x0033) == 2048);
 static_assert(care::graphics::page_enabled(0x0008));
 static_assert(!care::graphics::page_enabled(0x0000));
 static_assert(care::graphics::sprites_enabled(0x0001));
