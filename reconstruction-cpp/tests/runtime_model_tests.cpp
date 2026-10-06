@@ -64,6 +64,7 @@
 #include <care/platform/StartupResourceVm.hpp>
 #include <care/platform/StartupResourceVmDecoder.hpp>
 #include <care/graphics/GraphicsHardware.hpp>
+#include <care/graphics/FrameRenderer.hpp>
 #include <care/graphics/GraphicsLifecycle.hpp>
 #include <care/graphics/IndexedRenderer.hpp>
 #include <care/graphics/PackedPixels.hpp>
@@ -1142,6 +1143,66 @@ constexpr bool hidden_audio_test_state_round_trip() {
 static_assert(hidden_audio_test_state_round_trip());
 
 int main() {
+    std::array<std::uint16_t, 1> frame_wallpaper_tilemap{0};
+    std::array<std::uint16_t, 1> frame_unused_attributes{0};
+    std::array<std::uint8_t, 16> frame_graphics{};
+    frame_graphics.fill(0x55);
+    std::array<std::uint16_t, care::graphics::FullPaletteWords> frame_palette{};
+    frame_palette.fill(care::graphics::SpgTransparentPixel);
+    frame_palette[1] = 0x7C00;
+
+    const care::graphics::SpgPageScanlineSource frame_page1{
+        .state = {
+            .x_scroll = 0,
+            .y_scroll = 0,
+            .attributes = 0,
+            .control = static_cast<std::uint16_t>(
+                care::graphics::PageEnableMask
+                | care::graphics::PageUseGlobalAttributesMask
+                | care::graphics::PageWallpaperMask
+            ),
+            .graphics_segment = 0,
+            .blend_register = 0,
+        },
+        .tilemap_words = frame_wallpaper_tilemap,
+        .attribute_words = frame_unused_attributes,
+        .row_scroll_value = 0,
+    };
+    const care::graphics::SpgPageScanlineSource frame_page2{};
+    const care::graphics::SpgSpriteScanlineSource frame_sprites{};
+
+    const auto logical_frame = care::graphics::render_spg_logical_frame(
+        frame_page1,
+        frame_page2,
+        frame_sprites,
+        frame_graphics,
+        frame_palette
+    );
+    assert(logical_frame.ok());
+    assert(logical_frame.pixels.size() == care::graphics::SpgLogicalFramePixels);
+    assert(logical_frame.scanline(0).size() == care::graphics::SpgLogicalFrameWidth);
+    assert(logical_frame.scanline(255).size() == care::graphics::SpgLogicalFrameWidth);
+    assert(logical_frame.scanline(256).empty());
+    assert(logical_frame.pixels.front() == 0x7C00);
+    assert(logical_frame.pixels.back() == 0x7C00);
+
+    auto unsupported_frame_page1 = frame_page1;
+    unsupported_frame_page1.state.control = static_cast<std::uint16_t>(
+        unsupported_frame_page1.state.control
+        | care::graphics::PageHiColorMask
+    );
+    const auto unsupported_frame = care::graphics::render_spg_logical_frame(
+        unsupported_frame_page1,
+        frame_page2,
+        frame_sprites,
+        frame_graphics,
+        frame_palette
+    );
+    assert(!unsupported_frame.ok());
+    assert(unsupported_frame.failed_scanline == 0);
+    assert(unsupported_frame.failed_layer
+        == care::graphics::SpgSceneRenderFailedLayer::Page1);
+
     std::array<std::uint16_t, 64> scene_page1_tilemap{};
     scene_page1_tilemap.fill(0);
     std::array<std::uint16_t, 64> scene_page2_tilemap{};
