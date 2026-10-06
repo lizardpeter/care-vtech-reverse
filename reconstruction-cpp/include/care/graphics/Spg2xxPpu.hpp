@@ -43,9 +43,21 @@ inline constexpr std::uint16_t SpriteRamStart = 0x2C00;
 inline constexpr std::uint16_t SpriteRamEnd = 0x2FFF;
 
 inline constexpr std::uint16_t PageBppMask = 0x0003;
-inline constexpr std::uint16_t PageEnableMask = 0x0008;
+inline constexpr std::uint16_t FlipXMask = 0x0004;
+inline constexpr std::uint16_t FlipYMask = 0x0008;
+inline constexpr std::uint16_t TileWidthMask = 0x0030;
+inline constexpr std::uint16_t TileHeightMask = 0x00C0;
+inline constexpr std::uint16_t PaletteSelectMask = 0x0F00;
 inline constexpr std::uint16_t PagePriorityMask = 0x3000;
+
+inline constexpr std::uint16_t PageBitmapModeMask = 0x0001;
+inline constexpr std::uint16_t PageEnableMask = 0x0008;
+inline constexpr std::uint16_t PageRowScrollMask = 0x0010;
+inline constexpr std::uint16_t PageVerticalCompressionMask = 0x0040;
+inline constexpr std::uint16_t PageBlendMask = 0x0100;
+
 inline constexpr std::uint16_t SpriteEnableMask = 0x0001;
+inline constexpr std::uint16_t SpriteBlendMask = 0x4000;
 
 inline constexpr std::uint16_t FullPaletteWords = 256;
 inline constexpr std::uint16_t PaletteBankWords = 16;
@@ -55,6 +67,61 @@ inline constexpr std::uint16_t ScrollRamWords = 256;
     std::uint16_t attributes
 ) noexcept {
     return static_cast<std::uint8_t>(2U * ((attributes & PageBppMask) + 1U));
+}
+
+[[nodiscard]] constexpr std::uint16_t
+tile_width_pixels(std::uint16_t attributes) noexcept {
+    return static_cast<std::uint16_t>(
+        8U << ((attributes & TileWidthMask) >> 4U)
+    );
+}
+
+[[nodiscard]] constexpr std::uint16_t
+tile_height_pixels(std::uint16_t attributes) noexcept {
+    return static_cast<std::uint16_t>(
+        8U << ((attributes & TileHeightMask) >> 6U)
+    );
+}
+
+[[nodiscard]] constexpr bool flip_x(std::uint16_t attributes) noexcept {
+    return (attributes & FlipXMask) != 0;
+}
+
+[[nodiscard]] constexpr bool flip_y(std::uint16_t attributes) noexcept {
+    return (attributes & FlipYMask) != 0;
+}
+
+// SPG2xx forms an initial 16-color-bank-aligned base from attribute bits
+// 8..11, then aligns that base down to the active 2^bpp palette span.
+// Consequently 6-bpp palettes align to 64 entries and 8-bpp to entry 0.
+[[nodiscard]] constexpr std::uint16_t
+palette_base_index(std::uint16_t attributes) noexcept {
+    const auto bpp = page_bits_per_pixel(attributes);
+    const auto span = static_cast<std::uint16_t>(1U << bpp);
+    auto base = static_cast<std::uint16_t>(
+        (attributes & PaletteSelectMask) >> 4U
+    );
+    return static_cast<std::uint16_t>(base & static_cast<std::uint16_t>(~(span - 1U)));
+}
+
+[[nodiscard]] constexpr bool page_bitmap_mode(std::uint16_t control) noexcept {
+    return (control & PageBitmapModeMask) != 0;
+}
+
+[[nodiscard]] constexpr bool page_row_scroll(std::uint16_t control) noexcept {
+    return (control & PageRowScrollMask) != 0;
+}
+
+[[nodiscard]] constexpr bool page_vertical_compression(std::uint16_t control) noexcept {
+    return (control & PageVerticalCompressionMask) != 0;
+}
+
+[[nodiscard]] constexpr bool page_blending(std::uint16_t control) noexcept {
+    return (control & PageBlendMask) != 0;
+}
+
+[[nodiscard]] constexpr bool sprite_blending(std::uint16_t attributes) noexcept {
+    return (attributes & SpriteBlendMask) != 0;
 }
 
 [[nodiscard]] constexpr bool page_enabled(std::uint16_t control) noexcept {
