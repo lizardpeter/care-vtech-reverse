@@ -58,6 +58,7 @@
 #include <care/graphics/PageRenderer.hpp>
 #include <care/graphics/Rgb555.hpp>
 #include <care/graphics/SceneAttributes.hpp>
+#include <care/graphics/ScanlineComposer.hpp>
 #include <care/graphics/Spg2xxPpu.hpp>
 #include <care/graphics/SpgRendererSemantics.hpp>
 
@@ -248,6 +249,13 @@ static_assert(scanline_order[2]
     == care::graphics::SpgRenderStep{0, care::graphics::SpgRenderLayer::Sprites});
 static_assert(scanline_order.back()
     == care::graphics::SpgRenderStep{3, care::graphics::SpgRenderLayer::Sprites});
+static_assert(care::graphics::new_spg_line_buffer().front()
+    == care::graphics::SpgTransparentPixel);
+static_assert(care::graphics::new_spg_line_buffer().back()
+    == care::graphics::SpgTransparentPixel);
+static_assert(care::graphics::spg_tile_row_index(0, 8, false) == 0);
+static_assert(care::graphics::spg_tile_row_index(0, 8, true) == 7);
+static_assert(care::graphics::spg_tile_row_index(3, 8, true) == 4);
 static_assert(care::graphics::page_enabled(0x0008));
 static_assert(!care::graphics::page_enabled(0x0000));
 static_assert(care::graphics::sprites_enabled(0x0001));
@@ -1045,6 +1053,48 @@ int main() {
     assert((*colored4)[2].color.rgb == care::graphics::Rgb8{0, 0, 255});
     assert((*colored4)[3].palette_index == 43);
     assert((*colored4)[3].color.transparent);
+
+    {
+        auto line = care::graphics::new_spg_line_buffer();
+        constexpr std::array<std::uint16_t, 3> row{
+            0x7C00,
+            0x8000,
+            0x001F,
+        };
+        care::graphics::composite_spg_row(
+            line, row, 0, false, false, 0
+        );
+        assert(line[0] == 0x7C00);
+        assert(line[1] == 0x8000);
+        assert(line[2] == 0x001F);
+
+        auto flipped = care::graphics::new_spg_line_buffer();
+        care::graphics::composite_spg_row(
+            flipped, row, 0, true, false, 0
+        );
+        assert(flipped[0] == 0x001F);
+        assert(flipped[1] == 0x8000);
+        assert(flipped[2] == 0x7C00);
+
+        auto wrapped = care::graphics::new_spg_line_buffer();
+        constexpr std::array<std::uint16_t, 2> wrap_row{
+            0x7C00,
+            0x03E0,
+        };
+        care::graphics::composite_spg_row(
+            wrapped, wrap_row, -1, false, false, 0
+        );
+        assert(wrapped[0] == 0x03E0);
+        assert(wrapped[319] == 0x8000);
+
+        auto blended = care::graphics::new_spg_line_buffer();
+        blended[0] = 0x001F;
+        constexpr std::array<std::uint16_t, 1> red{0x7C00};
+        care::graphics::composite_spg_row(
+            blended, red, 0, false, true, 1
+        );
+        assert(blended[0] == 0x3C0F);
+    }
 
     constexpr std::array<std::uint16_t, 8> sprite_words{
         5, 10, 20, 0x7301,
