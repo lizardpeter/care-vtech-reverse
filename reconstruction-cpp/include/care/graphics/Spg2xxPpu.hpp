@@ -23,6 +23,9 @@ enum class PpuRegister : std::uint16_t {
     Page2Segment = 0x2821,
     SpriteSegment = 0x2822,
 
+    BlendLevelControl = 0x282A,
+    FadeEffectControl = 0x2830,
+    TvControl1 = 0x283C,
     SpriteControl = 0x2842,
 
     VideoIrqEnable = 0x2862,
@@ -51,9 +54,13 @@ inline constexpr std::uint16_t PaletteSelectMask = 0x0F00;
 inline constexpr std::uint16_t PagePriorityMask = 0x3000;
 
 inline constexpr std::uint16_t PageBitmapModeMask = 0x0001;
+inline constexpr std::uint16_t PageRegisterSetMask = 0x0002;
+inline constexpr std::uint16_t PageWallpaperMask = 0x0004;
 inline constexpr std::uint16_t PageEnableMask = 0x0008;
 inline constexpr std::uint16_t PageRowScrollMask = 0x0010;
+inline constexpr std::uint16_t PageHorizontalCompressionMask = 0x0020;
 inline constexpr std::uint16_t PageVerticalCompressionMask = 0x0040;
+inline constexpr std::uint16_t PageHiColorMask = 0x0080;
 inline constexpr std::uint16_t PageBlendMask = 0x0100;
 
 inline constexpr std::uint16_t SpriteEnableMask = 0x0001;
@@ -108,12 +115,28 @@ palette_base_index(std::uint16_t attributes) noexcept {
     return (control & PageBitmapModeMask) != 0;
 }
 
+[[nodiscard]] constexpr bool page_register_set(std::uint16_t control) noexcept {
+    return (control & PageRegisterSetMask) != 0;
+}
+
+[[nodiscard]] constexpr bool page_wallpaper(std::uint16_t control) noexcept {
+    return (control & PageWallpaperMask) != 0;
+}
+
 [[nodiscard]] constexpr bool page_row_scroll(std::uint16_t control) noexcept {
     return (control & PageRowScrollMask) != 0;
 }
 
+[[nodiscard]] constexpr bool page_horizontal_compression(std::uint16_t control) noexcept {
+    return (control & PageHorizontalCompressionMask) != 0;
+}
+
 [[nodiscard]] constexpr bool page_vertical_compression(std::uint16_t control) noexcept {
     return (control & PageVerticalCompressionMask) != 0;
+}
+
+[[nodiscard]] constexpr bool page_hi_color(std::uint16_t control) noexcept {
+    return (control & PageHiColorMask) != 0;
 }
 
 [[nodiscard]] constexpr bool page_blending(std::uint16_t control) noexcept {
