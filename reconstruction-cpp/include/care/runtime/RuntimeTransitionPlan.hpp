@@ -32,6 +32,11 @@ struct RuntimeTransitionPlan final {
     std::vector<EventDispatchPlan> old_mode_pre_unload{};
     std::vector<ObjectDestructionPlan> old_mode_destruction{};
 
+    // Instance-preserving forms of the same old-mode work. These retain
+    // manifest ordinal/source identity without assuming retail handle bits.
+    std::vector<ObjectEventDispatchPlan> old_mode_pre_unload_instances{};
+    std::vector<ObjectInstanceDestructionPlan> old_mode_destruction_instances{};
+
     // Root-only notification after bulk teardown.
     std::uint32_t mode_objects_unloaded_handler_word{};
 
@@ -42,6 +47,7 @@ struct RuntimeTransitionPlan final {
 
     // 0x25005 then broadcasts ModeEnter to the complete new object set.
     std::vector<EventDispatchPlan> new_mode_enter{};
+    std::vector<ObjectEventDispatchPlan> new_mode_enter_instances{};
 };
 
 [[nodiscard]] inline std::optional<RuntimeTransitionPlan>
@@ -61,6 +67,15 @@ build_runtime_transition_plan(
         classes,
         old_mode_manifest
     );
+    const auto old_pre_unload_instances = broadcast_event_object_plans(
+        classes,
+        old_mode_manifest,
+        to_underlying(EventId::PreUnloadRelease)
+    );
+    const auto old_destruction_instances = bulk_instance_destruction_plans(
+        classes,
+        old_mode_manifest
+    );
 
     const auto new_mode = build_mode_runtime_plan(
         rom,
@@ -77,6 +92,11 @@ build_runtime_transition_plan(
         classes,
         new_mode->objects
     );
+    const auto new_enter_instances = broadcast_event_object_plans(
+        classes,
+        new_mode->objects,
+        to_underlying(EventId::ModeEnter)
+    );
 
     return RuntimeTransitionPlan{
         .request = request,
@@ -84,12 +104,15 @@ build_runtime_transition_plan(
             root_runtime_handler(EventId::RequestModeTransition),
         .old_mode_pre_unload = old_lifecycle.pre_unload_release,
         .old_mode_destruction = old_destruction,
+        .old_mode_pre_unload_instances = old_pre_unload_instances,
+        .old_mode_destruction_instances = old_destruction_instances,
         .mode_objects_unloaded_handler_word =
             root_runtime_handler(EventId::ModeObjectsUnloaded),
         .new_mode = *new_mode,
         .mode_resources_loaded_handler_word =
             root_runtime_handler(EventId::ModeResourcesLoaded),
         .new_mode_enter = new_lifecycle.mode_enter,
+        .new_mode_enter_instances = new_enter_instances,
     };
 }
 
