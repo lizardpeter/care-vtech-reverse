@@ -55,6 +55,7 @@
 #include <care/graphics/GraphicsLifecycle.hpp>
 #include <care/graphics/IndexedRenderer.hpp>
 #include <care/graphics/PackedPixels.hpp>
+#include <care/graphics/PageRenderer.hpp>
 #include <care/graphics/Rgb555.hpp>
 #include <care/graphics/SceneAttributes.hpp>
 #include <care/graphics/Spg2xxPpu.hpp>
@@ -194,6 +195,59 @@ static_assert(care::graphics::spg_sprite_position(
     },
     care::graphics::SpriteDirectCoordinateMask
 ) == care::graphics::SpgSpritePosition{10, 20});
+
+constexpr auto page_lookup = care::graphics::spg_page_tile_lookup(
+    10,
+    0,
+    12,
+    3,
+    0x0000,
+    0x0008
+);
+static_assert(page_lookup.bitmap_y == 13);
+static_assert(page_lookup.tile_row == 1);
+static_assert(page_lookup.tile_scanline == 5);
+static_assert(page_lookup.effective_x_scroll == 12);
+static_assert(page_lookup.tile_column == 1);
+static_assert(page_lookup.tile_address == 65);
+static_assert(page_lookup.tilemap_word_offset == 65);
+static_assert(page_lookup.attribute_word_offset == 32);
+static_assert(page_lookup.attribute_high_byte);
+static_assert(page_lookup.draw_x == -4);
+
+constexpr auto row_scrolled_lookup = care::graphics::spg_page_tile_lookup(
+    0,
+    0,
+    2,
+    0,
+    0x0000,
+    care::graphics::PageRowScrollMask | care::graphics::PageEnableMask,
+    -5
+);
+static_assert(row_scrolled_lookup.effective_x_scroll == -3);
+static_assert(row_scrolled_lookup.tile_column == 63);
+static_assert(row_scrolled_lookup.draw_x == -5);
+
+constexpr auto wallpaper_lookup = care::graphics::spg_page_tile_lookup(
+    0,
+    4,
+    0,
+    0,
+    0x0000,
+    care::graphics::PageWallpaperMask | care::graphics::PageEnableMask
+);
+static_assert(wallpaper_lookup.tilemap_word_offset == 0);
+static_assert(wallpaper_lookup.attribute_word_offset == 0);
+
+constexpr auto scanline_order = care::graphics::spg_scanline_render_order();
+static_assert(scanline_order.front()
+    == care::graphics::SpgRenderStep{0, care::graphics::SpgRenderLayer::Page1});
+static_assert(scanline_order[1]
+    == care::graphics::SpgRenderStep{0, care::graphics::SpgRenderLayer::Page2});
+static_assert(scanline_order[2]
+    == care::graphics::SpgRenderStep{0, care::graphics::SpgRenderLayer::Sprites});
+static_assert(scanline_order.back()
+    == care::graphics::SpgRenderStep{3, care::graphics::SpgRenderLayer::Sprites});
 static_assert(care::graphics::page_enabled(0x0008));
 static_assert(!care::graphics::page_enabled(0x0000));
 static_assert(care::graphics::sprites_enabled(0x0001));
