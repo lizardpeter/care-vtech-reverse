@@ -2379,48 +2379,42 @@ int main() {
     assert(transition_plan->new_mode_enter_instances.back().object.ordinal == 4);
 
     ModeObjectConstructionManifest shape_manifest{};
-    shape_manifest.section_4643.push_back(ResourceObjectConstructionPlan{
+    shape_manifest.top_level_spawns.push_back(SpawnObjectConstructionPlan{
         .object = ObjectConstructionPlan{
             .descriptor_word = ShapeSorterCompanionDescriptorWord,
             .instance_words = 8,
             .constructor_target_word = 0x20000,
             .destructor_target_word = 0x20010,
         },
-        .resource_type_id = 0x0500,
-        .x = 100,
-        .y = 20,
-        .config_state = 7,
-        .field4 = 0x1111,
-        .marker = ResourceObjectMarker4643,
+        .constructor_arg0 = ShapeSorterCompanionArg0,
+        .constructor_arg1 = ShapeSorterCompanionArg1,
     });
     for (std::uint16_t i = 0; i < ShapeSorterFallingObjectCount; ++i) {
-        shape_manifest.section_4643.push_back(ResourceObjectConstructionPlan{
+        shape_manifest.top_level_spawns.push_back(SpawnObjectConstructionPlan{
             .object = ObjectConstructionPlan{
                 .descriptor_word = ShapeSorterFallingDescriptorWord,
-                .instance_words = 12,
-                .constructor_target_word = 0x20100,
-                .destructor_target_word = 0x20110,
+                .instance_words = 8,
+                .constructor_target_word = 0x27DE7,
+                .destructor_target_word = 0x27E29,
             },
-            .resource_type_id = static_cast<std::uint16_t>(0x0510 + i),
-            .x = static_cast<std::uint16_t>(40 + i * 32),
-            .y = static_cast<std::uint16_t>(10 + i),
-            .config_state = static_cast<std::uint16_t>(i),
-            .field4 = static_cast<std::uint16_t>(0x2200 + i),
-            .marker = ResourceObjectMarker4643,
+            .constructor_arg0 = i,
+            .constructor_arg1 = 0,
         });
     }
 
-    const auto shape_view = shape_sorter_manifest_view(
+    const auto shape_view = shape_sorter_spawn_view(
         ModeId::ShapeSorterB,
         shape_manifest
     );
     assert(shape_view.has_value());
     assert(shape_view->mode == ModeId::ShapeSorterB);
-    assert(shape_view->companion.resource_type_id == 0x0500);
-    assert(shape_view->falling[0].x == 40);
-    assert(shape_view->falling[3].x == 136);
-    assert(shape_view->falling[2].config_state == 2);
-    assert(shape_view->falling[3].field4 == 0x2203);
+    assert(shape_view->companion.constructor_arg0 == 0x0101);
+    assert(shape_view->companion.constructor_arg1 == 0);
+    assert(shape_view->falling[0].constructor_arg0 == 0);
+    assert(shape_view->falling[1].constructor_arg0 == 1);
+    assert(shape_view->falling[2].constructor_arg0 == 2);
+    assert(shape_view->falling[3].constructor_arg0 == 3);
+    assert(shape_view->falling[3].constructor_arg1 == 0);
     assert(shape_sorter_manifest_matches_retail_topology(
         ModeId::ShapeSorterB,
         shape_manifest
@@ -2431,7 +2425,7 @@ int main() {
     ));
 
     auto incomplete_shape_manifest = shape_manifest;
-    incomplete_shape_manifest.section_4643.pop_back();
+    incomplete_shape_manifest.top_level_spawns.pop_back();
     assert(!shape_sorter_manifest_matches_retail_topology(
         ModeId::ShapeSorterA,
         incomplete_shape_manifest
