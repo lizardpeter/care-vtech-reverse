@@ -53,6 +53,7 @@
 #include <care/runtime/PersistentState.hpp>
 #include <care/rom/WordView.hpp>
 #include <care/platform/StartupResourceVm.hpp>
+#include <care/platform/StartupResourceVmDecoder.hpp>
 #include <care/graphics/GraphicsHardware.hpp>
 #include <care/graphics/GraphicsLifecycle.hpp>
 #include <care/graphics/IndexedRenderer.hpp>
@@ -80,7 +81,8 @@ static_assert(static_cast<std::uint16_t>(StartupVmOpcode::LoadPalette) == 0x0001
 static_assert(static_cast<std::uint16_t>(StartupVmOpcode::FillPalette) == 0x000E);
 static_assert(startup_vm_page_action(0xFFFF) == StartupVmPageAction::Disable);
 static_assert(startup_vm_page_action(0x0000) == StartupVmPageAction::Configure);
-static_assert(StartupVmFarJump{0x1234, 0x0002}.target_word() == 0x21234);
+static_assert(StartupVmFarJump{0x1234, 0x0002}.word0 == 0x1234);
+static_assert(StartupVmFarJump{0x1234, 0x0002}.word1 == 0x0002);
 static_assert(Page1SetupServiceWord == 0x1A07A);
 static_assert(Page2SetupServiceWord == 0x1A266);
 static_assert(PaletteFillServiceWord == 0x1A6B0);
@@ -981,6 +983,69 @@ constexpr bool hidden_audio_test_state_round_trip() {
 static_assert(hidden_audio_test_state_round_trip());
 
 int main() {
+    // Proven-only startup VM decoding: commands with unresolved operand
+    // contracts stop the decoder rather than guessing their serialized width.
+    std::array<std::uint8_t, 64> startup_vm_bytes{};
+    const auto put_vm_word = [&startup_vm_bytes](
+        std::size_t word,
+        std::uint16_t value
+    ) {
+        startup_vm_bytes[word * 2U + 0U] = static_cast<std::uint8_t>(value);
+        startup_vm_bytes[word * 2U + 1U] = static_cast<std::uint8_t>(value >> 8U);
+    };
+
+    std::size_t vmw = 0;
+    put_vm_word(vmw++, static_cast<std::uint16_t>(StartupVmOpcode::LoadPalette));
+    put_vm_word(vmw++, 7);
+    put_vm_word(vmw++, 2);
+    put_vm_word(vmw++, 9);
+    put_vm_word(vmw++, StartupVmEndWord);
+    put_vm_word(vmw++, static_cast<std::uint16_t>(StartupVmOpcode::WritePaletteEntry));
+    put_vm_word(vmw++, 3);
+    put_vm_word(vmw++, 0x7FFF);
+    put_vm_word(vmw++, static_cast<std::uint16_t>(StartupVmOpcode::ConfigurePage1));
+    put_vm_word(vmw++, 0xFFFF);
+    put_vm_word(vmw++, static_cast<std::uint16_t>(StartupVmOpcode::WaitTicks));
+    put_vm_word(vmw++, 12);
+    put_vm_word(vmw++, static_cast<std::uint16_t>(StartupVmOpcode::FillPalette));
+    put_vm_word(vmw++, 0x001F);
+    put_vm_word(vmw++, StartupVmEndWord);
+
+    const care::rom::WordView startup_vm_rom{startup_vm_bytes};
+    const auto startup_vm = decode_startup_vm_script(startup_vm_rom, 0);
+    assert(startup_vm.ok());
+    assert(startup_vm.instructions.size() == 6);
+    const auto& palette_load =
+        std::get<StartupVmLoadPalette>(startup_vm.instructions[0].payload);
+    assert(palette_load.palette_id == 7);
+    assert(palette_load.transparent_entry_indices.size() == 2);
+    assert(palette_load.transparent_entry_indices[0] == 2);
+    assert(palette_load.transparent_entry_indices[1] == 9);
+    const auto& page1 =
+        std::get<StartupVmConfigurePage>(startup_vm.instructions[2].payload);
+    assert(page1.opcode == StartupVmOpcode::ConfigurePage1);
+    assert(page1.action == StartupVmPageAction::Disable);
+    const auto& wait =
+        std::get<StartupVmWaitTicks>(startup_vm.instructions[3].payload);
+    assert(wait.wait.duration_ticks == 12);
+    const auto& fill =
+        std::get<StartupVmFillPalette>(startup_vm.instructions[4].payload);
+    assert(fill.fill.color_word == 0x001F);
+    assert(std::holds_alternative<StartupVmEnd>(
+        startup_vm.instructions.back().payload
+    ));
+
+    std::array<std::uint8_t, 8> unresolved_vm_bytes{};
+    unresolved_vm_bytes[0] = static_cast<std::uint8_t>(
+        static_cast<std::uint16_t>(StartupVmOpcode::ResourceObjectList)
+    );
+    const care::rom::WordView unresolved_vm_rom{unresolved_vm_bytes};
+    const auto unresolved_vm = decode_startup_vm_script(unresolved_vm_rom, 0);
+    assert(unresolved_vm.error == StartupVmDecodeError::UnresolvedOperandContract);
+    assert(unresolved_vm.error_word == 0);
+    assert(unresolved_vm.raw_opcode
+        == static_cast<std::uint16_t>(StartupVmOpcode::ResourceObjectList));
+
     PersistentState state{0x00F8};
     assert(state.all_adventure_activities_complete());
     assert(!state.continue_available());
