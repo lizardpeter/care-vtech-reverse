@@ -4,6 +4,7 @@
 #include <care/activities/ActivityState.hpp>
 #include <care/activities/ColorChampionObjects.hpp>
 #include <care/activities/ShapeSorter.hpp>
+#include <care/activities/ShareBear.hpp>
 #include <care/audio/AudioIds.hpp>
 #include <care/audio/AudioSlotRuntime.hpp>
 #include <care/audio/AudioImageLayout.hpp>
@@ -832,6 +833,39 @@ static_assert(AlphabetAdventureState::active_player_progress_slots(false) == 1);
 static_assert(AlphabetAdventureState::active_player_progress_slots(true) == 2);
 static_assert(NumberMatchingState::player_setup_passes(false) == 1);
 static_assert(NumberMatchingState::player_setup_passes(true) == 2);
+static_assert(ShareBearSetupWord == 0x1129B);
+static_assert(ShareBearGeneratorWord0 == 0x11609);
+static_assert(ShareBearGeneratorWord1 == 0x117DF);
+static_assert(ShareBearDynamicObjectDescriptorWord == 0xB500);
+static_assert(ShareBearStateBlockFirstWord == 0x0080);
+static_assert(ShareBearStateBlockLastWord == 0x0095);
+static_assert(ShareBearRawState0080 == 0x0080);
+static_assert(ShareBearRawState0081 == 0x0081);
+static_assert(ShareBearEventMaskWord == 0x0093);
+static_assert(share_bear_b500_emits(0x201D));
+static_assert(share_bear_b500_emits(0x201E));
+static_assert(share_bear_b500_emits(0x201F));
+static_assert(share_bear_b500_emits(0x2034));
+static_assert(!share_bear_b500_emits(0x2004));
+
+constexpr auto share_easy = ShareBearRuntimeState::for_difficulty(Difficulty::Easy);
+constexpr auto share_difficult =
+    ShareBearRuntimeState::for_difficulty(Difficulty::Difficult);
+static_assert(share_easy.target_kites == 12);
+static_assert(share_difficult.target_kites == 18);
+static_assert(share_easy.raw_0080 == 0);
+static_assert(share_easy.raw_0081 == 0);
+static_assert(share_easy.event_mask == 0);
+
+constexpr bool share_generator_counters_increment() {
+    auto state = ShareBearRuntimeState::for_difficulty(Difficulty::Easy);
+    state.generator_increment_0080();
+    state.generator_increment_0080();
+    state.generator_increment_0081();
+    return state.raw_0080 == 2 && state.raw_0081 == 1;
+}
+static_assert(share_generator_counters_increment());
+
 static_assert(ShapeSorterInitializerWord == 0x2B4B5);
 static_assert(ShapeSorterCompanionDescriptorWord == 0xBE45);
 static_assert(ShapeSorterFallingDescriptorWord == 0xBAB8);
