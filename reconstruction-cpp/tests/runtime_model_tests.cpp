@@ -253,6 +253,21 @@ static_assert(to_underlying(ClassId::HiddenAudioTestController) == 0xB6E1);
 static_assert(to_underlying(ClassId::ShapeSorterFallingObject) == 0xBAB8);
 static_assert(to_underlying(ClassId::ColorChampionResourceObject) == 0xB3A8);
 
+static_assert(ControllerDecodeServiceWord == 0x24A1C);
+static_assert(OkEventLoadWord == 0x24B10);
+static_assert(QuitEventLoadWord == 0x24B14);
+static_assert(HelpEventLoadWord == 0x24B18);
+static_assert(AbcEventLoadWord == 0x24B1C);
+static_assert(DirectionalEventLoadWord == 0x24B63);
+static_assert(InputReleaseEventLoadWord == 0x24AA4);
+static_assert(HiddenGestureEventLoadWord == 0x24A80);
+static_assert(controller_button_event(1) == EventId::OkConfirm);
+static_assert(controller_button_event(2) == EventId::QuitBack);
+static_assert(controller_button_event(3) == EventId::Help);
+static_assert(controller_button_event(4) == EventId::AbcLearningZone);
+static_assert(!controller_button_event(0).has_value());
+static_assert(!controller_button_event(5).has_value());
+
 static_assert(to_underlying(EventId::OkConfirm) == 0x2101);
 static_assert(to_underlying(EventId::HiddenTestGesture) == 0x2108);
 static_assert(to_underlying(EventId::RequestModeTransition) == 0x2003);
