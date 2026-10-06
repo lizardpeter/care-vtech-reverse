@@ -33,6 +33,7 @@ from activity_state_map import (
 )
 from class_descriptors import immediate16_load, words_from
 from object_tables import parse_mode, pointers
+from unsp_cfg import decode_control
 
 BAB8 = 0xBAB8
 BE45 = 0xBE45
@@ -61,7 +62,29 @@ def method_raw_evidence(
 
     memory_sites = []
     immediates = Counter()
+    instructions = []
+    control_edges = []
     for pc in sorted(pcs):
+        ins = decode_control(words, pc)
+        raw = words[pc:pc + ins.words]
+        instructions.append({
+            "pc_word": pc,
+            "raw_words": raw,
+            "kind": ins.kind,
+            "target_word": ins.target,
+            "valid": ins.valid,
+        })
+        if ins.kind in (
+            "call", "goto", "indirect_goto", "retf", "reti",
+            "jb", "jae", "jge", "jl", "jne", "je", "jpl", "jmi",
+            "jbe", "ja", "jle", "jg", "jvc", "jvs", "jmp",
+        ):
+            control_edges.append({
+                "from_word": pc,
+                "to_word": ins.target,
+                "kind": ins.kind,
+            })
+
         mem = direct_mem(words, pc)
         if mem is not None:
             memory_sites.append({
@@ -77,6 +100,8 @@ def method_raw_evidence(
     return {
         "entry_word": start,
         "instruction_starts": len(pcs),
+        "instructions": instructions,
+        "control_edges": control_edges,
         "memory_sites": memory_sites,
         "immediate16_values": [
             {"value": value, "refs": refs}
