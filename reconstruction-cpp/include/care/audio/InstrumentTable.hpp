@@ -6,6 +6,8 @@
 #include <span>
 #include <vector>
 
+#include <care/audio/AudioIds.hpp>
+
 namespace care::audio {
 
 // Raw LOW byte offsets of the mixed instrument/ToneMaker table.
@@ -14,9 +16,6 @@ inline constexpr std::size_t InstrumentTableLowByteEndExclusive = 0x1018EE;
 
 inline constexpr std::uint16_t InstrumentFarSegmentMin = 0x0020;
 inline constexpr std::uint16_t InstrumentFarSegmentMax = 0x002F;
-
-inline constexpr std::uint16_t InstrumentObjectCount = 35;
-inline constexpr std::uint16_t ToneMakerObjectCount = 1;
 
 // Instrument pointers use logical cartridge word addresses into HIGH.
 inline constexpr std::uint32_t InstrumentHighLogicalWordBase = 0x200000;
