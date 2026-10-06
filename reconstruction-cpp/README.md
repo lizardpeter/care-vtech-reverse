@@ -22,6 +22,7 @@ The project targets **C++26**. Use the newest practical conforming toolchain rat
 - the `B4D4` five-word menu header, six-word choice records, far-pointer target lists, and `N=0` special-action representation;
 - the `B448` five-entry Learning Adventure selector state and its proven activity/completion/mode-family mapping;
 - opaque retail object handles and proven object services `0x212CC` create, `0x212BB` bulk teardown, and `0x21338` owned-child release, without guessing the handle-table encoding;
+- instance-preserving per-mode object slots, construction manifests, in-memory object sets, event-dispatch plans, release/destruction plans, and full old-mode → new-mode transition plans while keeping retail handle bits opaque;
 - shared event-dispatch service `0x1C278` represented with payload words intentionally raw until its register/stack ABI is proven;
 - raw `0x2034` targeted-command contract (target key + unresolved subcommand/state), including observed menu values 4/5/6 without assigning a premature semantic event name;
 - exact V.Smile button-code → runtime-event decoding and the Learning Zone IOC5 gate at `0x2B8A3` / GPIO Port C `0x3D0B & 0x20`;
@@ -71,10 +72,16 @@ Shape Sorter now has a source-level runtime-family model: modes `0x14..0x17`, co
 
 ## Graphics
 
-- typed SPG2xx Page 1/Page 2, segment, sprite, IRQ, and DMA register addresses;
-- exact page BPP, enable, priority, and sprite-enable masks;
-- exact segment-register → graphics-word-base conversion;
+- typed SPG2xx Page 1/Page 2, blend/fade/TV, segment, sprite, IRQ, and DMA register addresses;
+- exact page BPP, dimensions, flip, palette, enable, bitmap/wallpaper/register-set, row-scroll, compression, HiColor, blend, priority, and sprite-control masks;
+- exact segment-register → graphics-word-base conversion and tile → scanline word-address calculation;
 - MSB-first 2/4/6/8-bpp indexed pixel decoding, including cross-byte 6-bpp;
+- exact SPG2xx RGB555 palette format: bit 15 transparency, R=14..10, G=9..5, B=4..0, plus hardware 5→8-bit channel expansion;
+- packed-index → aligned palette index → RGB555/RGB888/transparency decoding;
+- exact four-level 25/50/75/100% 5-bit-channel blend behavior and transparent-pixel compositing;
+- exact 4-word sprite records, center-relative/direct coordinate modes, dimensions, priority, palette, flips and blending;
+- exact per-tile extended-attribute layout (palette, X/Y flip, blend), 512×256 page tile addressing, signed row-scroll behavior, wallpaper lookup, and Page1 → Page2 → sprites composition order for priorities 0..3;
+- executable 320-pixel transparent scanline composition with 9-bit horizontal wrapping/clipping;
 - proven full 256-word palette upload and 16-word palette-bank upload plans;
 - exact 256-word scroll-RAM clear operation;
 - proven Page 1/Page 2 initial control values, enable/disable behavior, and video-shutdown zero state.
@@ -87,7 +94,7 @@ Shape Sorter now has a source-level runtime-family model: modes `0x14..0x17`, co
 - the full Shape Sorter state machine;
 - exact semantic names for hidden sound-test namespaces `0x2000..0x218C` and `0xC000..0xC01F`;
 - remaining SunMidi command-field semantics and the candidate program-to-instrument remap (a dedicated xref proof probe now targets the candidate table at LOW `0x1017D8`);
-- full graphics scene/tilemap/sprite assembly and RGB555 palette association;
+- exact Care Bears scene-to-ROM graphics/palette manifests: the hardware renderer is reconstructed, but the runtime DS=0x3F palette/segment roots still need to be resolved against the active V.Smile bank state;
 - complete runtime object implementations and per-class event-handler bodies.
 
 ## Build
