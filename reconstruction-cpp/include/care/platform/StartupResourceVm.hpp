@@ -49,12 +49,11 @@ struct StartupVmPaletteWrite final {
 };
 
 struct StartupVmFarJump final {
-    std::uint16_t offset{};
-    std::uint16_t segment{};
-
-    [[nodiscard]] constexpr std::uint32_t target_word() const noexcept {
-        return care::rom::far_word_address(segment, offset);
-    }
+    // Opcode 9 consumes two words and replaces the active script offset and
+    // segment. Their exact serialized order is kept raw until independently
+    // pinned from the interpreter instruction sequence.
+    std::uint16_t word0{};
+    std::uint16_t word1{};
 };
 
 struct StartupVmTickWait final {
