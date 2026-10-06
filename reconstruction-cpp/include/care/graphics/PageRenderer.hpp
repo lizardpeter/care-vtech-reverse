@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
 #include <care/graphics/SceneAttributes.hpp>
@@ -60,8 +61,11 @@ spg_page_tile_lookup(
         effective_x_scroll += row_scroll_value;
     }
 
+    const auto tile_width_shift = static_cast<std::uint8_t>(
+        ((attributes & TileWidthMask) >> 4U) + 3U
+    );
     const auto upper_scroll_tiles = static_cast<std::int32_t>(
-        effective_x_scroll / static_cast<std::int32_t>(tile_width)
+        effective_x_scroll >> tile_width_shift
     );
     const auto tile_column = static_cast<std::uint16_t>(
         (static_cast<std::int32_t>(screen_tile_slot) + upper_scroll_tiles)
