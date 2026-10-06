@@ -444,8 +444,30 @@ static_assert(mode_background_music_plan(PersistentState{}).playback_service_wor
 static_assert(hidden_audio_test_entry(ModeId::MainMenu, 2) == ModeId::HiddenAudioTest);
 static_assert(!hidden_audio_test_entry(ModeId::MainMenu, 1).has_value());
 static_assert(!hidden_audio_test_entry(ModeId::MusicOptions, 2).has_value());
+static_assert(LearningZonePlayerCountGateWord == 0x2B8A3);
+static_assert(GpioPortCRegister == 0x3D0B);
+static_assert(GpioPortCIoc5Mask == 0x0020);
+static_assert(!learning_zone_player_count_available(0x0000));
+static_assert(learning_zone_player_count_available(0x0020));
+static_assert(learning_zone_player_count_available(0xFFFF));
 static_assert(learning_zone_after_difficulty(false) == ModeId::LearningZoneSelector);
 static_assert(learning_zone_after_difficulty(true) == ModeId::LearningZonePlayerCount);
+
+constexpr bool learning_zone_gpio_gate_flow() {
+    PersistentState state{};
+    auto target = choose_learning_zone_difficulty_from_gpio(
+        state, Difficulty::Difficult, 0x0000
+    );
+    if (target != ModeId::LearningZoneSelector || !state.difficult()) {
+        return false;
+    }
+
+    target = choose_learning_zone_difficulty_from_gpio(
+        state, Difficulty::Easy, GpioPortCIoc5Mask
+    );
+    return target == ModeId::LearningZonePlayerCount && !state.difficult();
+}
+static_assert(learning_zone_gpio_gate_flow());
 
 static_assert(adventure_completion_transition(AdventureActivity::Friend).compact_completion_flag == 0x01);
 static_assert(adventure_completion_transition(AdventureActivity::Friend).interstitial_mode
