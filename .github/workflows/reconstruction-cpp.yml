@@ -1,11 +1,9 @@
 name: C++26 reconstruction
 
+# Hosted jobs for this private repository currently fail before GitHub assigns
+# a runner (runner_id=0, no steps). Keep validation explicit/manual until
+# runner allocation is available again.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "reconstruction-cpp/**"
-      - ".github/workflows/reconstruction-cpp.yml"
   workflow_dispatch:
 
 jobs:
