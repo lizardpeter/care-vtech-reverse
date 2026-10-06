@@ -89,18 +89,9 @@ def main() -> None:
     ]
 
     cfg = walk(words, [SEQUENCE_PLAYBACK_WORD])
-    seen = set()
-    # walk() exposes edges/targets but not seen PCs, so conservatively rebuild
-    # the reachable method region using its direct function/call targets.
     seeds = cfg["targets"]
     expanded = walk(words, seeds)
-    for edge in cfg["edges"] + expanded["edges"]:
-        seen.add(edge["from"])
-        if edge["to"] is not None:
-            seen.add(edge["to"])
-    seen.update(cfg["targets"])
-    seen.update(expanded["targets"])
-    seen.add(SEQUENCE_PLAYBACK_WORD)
+    seen = set(cfg["instruction_words"]) | set(expanded["instruction_words"])
 
     segment_hits = immediate_hits(words, seen, PROGRAM_TABLE_SEGMENT)
     offset_hits = immediate_hits(words, seen, PROGRAM_TABLE_OFFSET)
