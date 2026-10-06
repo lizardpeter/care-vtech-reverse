@@ -66,6 +66,7 @@
 #include <care/graphics/ScanlineComposer.hpp>
 #include <care/graphics/Spg2xxPpu.hpp>
 #include <care/graphics/SpgRendererSemantics.hpp>
+#include <care/graphics/SpriteScanlineRenderer.hpp>
 
 using namespace care::runtime;
 using namespace care::activities;
@@ -1012,6 +1013,77 @@ constexpr bool hidden_audio_test_state_round_trip() {
 static_assert(hidden_audio_test_state_round_trip());
 
 int main() {
+    std::array<std::uint16_t, 4> synthetic_sprite_ram{
+        1, // tile
+        0, // direct X
+        0, // direct Y
+        0x0000, // 2-bpp, 8x8, priority 0
+    };
+    std::array<std::uint8_t, 32> synthetic_sprite_graphics{};
+    synthetic_sprite_graphics[16] = 0x1B;
+    synthetic_sprite_graphics[17] = 0x1B;
+
+    std::array<std::uint16_t, care::graphics::FullPaletteWords>
+        synthetic_sprite_palette{};
+    synthetic_sprite_palette.fill(care::graphics::SpgTransparentPixel);
+    synthetic_sprite_palette[0] = care::graphics::SpgTransparentPixel;
+    synthetic_sprite_palette[1] = 0x7C00;
+    synthetic_sprite_palette[2] = 0x03E0;
+    synthetic_sprite_palette[3] = 0x001F;
+
+    auto sprite_line = care::graphics::new_spg_line_buffer();
+    const auto sprite_render =
+        care::graphics::render_spg_sprite_priority_scanline(
+            sprite_line,
+            0,
+            0,
+            static_cast<std::uint16_t>(
+                care::graphics::SpriteEnableMask
+                | care::graphics::SpriteDirectCoordinateMask
+            ),
+            0,
+            0,
+            synthetic_sprite_ram,
+            synthetic_sprite_graphics,
+            synthetic_sprite_palette
+        );
+    assert(sprite_render.ok());
+    assert(sprite_render.sprites_considered == 1);
+    assert(sprite_render.visible_sprites == 1);
+    assert(sprite_render.sprites_matching_priority == 1);
+    assert(sprite_render.sprites_crossing_scanline == 1);
+    assert(sprite_render.sprites_drawn == 1);
+    assert(sprite_line[0] == care::graphics::SpgTransparentPixel);
+    assert(sprite_line[1] == 0x7C00);
+    assert(sprite_line[2] == 0x03E0);
+    assert(sprite_line[3] == 0x001F);
+
+    auto sprite_priority_line = care::graphics::new_spg_line_buffer();
+    const auto sprite_priority_render =
+        care::graphics::render_spg_sprite_priority_scanline(
+            sprite_priority_line,
+            0,
+            1,
+            static_cast<std::uint16_t>(
+                care::graphics::SpriteEnableMask
+                | care::graphics::SpriteDirectCoordinateMask
+            ),
+            0,
+            0,
+            synthetic_sprite_ram,
+            synthetic_sprite_graphics,
+            synthetic_sprite_palette
+        );
+    assert(sprite_priority_render.ok());
+    assert(sprite_priority_render.sprites_matching_priority == 0);
+    assert(sprite_priority_render.sprites_drawn == 0);
+
+    static_assert(care::graphics::spg_sprite_logical_row(
+        0,
+        care::graphics::SpgSpritePosition{0, 0x01FE},
+        8
+    ) == 2);
+
     std::array<std::uint16_t, 64> synthetic_tilemap{};
     synthetic_tilemap.fill(0);
     std::array<std::uint16_t, 32> synthetic_attributes{};
