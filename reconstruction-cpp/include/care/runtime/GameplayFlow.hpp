@@ -29,6 +29,15 @@ new_game_continue_target(bool continue_existing_game) noexcept {
         : ModeId::AdventureDifficulty;
 }
 
+inline constexpr std::uint32_t LearningZonePlayerCountGateWord = 0x2B8A3;
+inline constexpr std::uint16_t GpioPortCRegister = 0x3D0B;
+inline constexpr std::uint16_t GpioPortCIoc5Mask = 0x0020;
+
+[[nodiscard]] constexpr bool
+learning_zone_player_count_available(std::uint16_t gpio_port_c) noexcept {
+    return (gpio_port_c & GpioPortCIoc5Mask) != 0;
+}
+
 // After Learning Zone difficulty selection, helper 0x2B8A3 gates whether the
 // one/two-player screen is shown. A clear gate skips directly to selector 0x1B.
 [[nodiscard]] constexpr ModeId
@@ -69,6 +78,19 @@ choose_learning_zone_difficulty(
 ) noexcept {
     set_difficulty(state, difficulty);
     return learning_zone_after_difficulty(player_count_screen_available);
+}
+
+[[nodiscard]] constexpr ModeId
+choose_learning_zone_difficulty_from_gpio(
+    PersistentState& state,
+    Difficulty difficulty,
+    std::uint16_t gpio_port_c
+) noexcept {
+    return choose_learning_zone_difficulty(
+        state,
+        difficulty,
+        learning_zone_player_count_available(gpio_port_c)
+    );
 }
 
 // Learning Zone one/two-player mode 0x1C writes bit 0x0002 and enters 0x1B.
