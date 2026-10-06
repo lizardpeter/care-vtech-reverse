@@ -1213,10 +1213,11 @@ int main() {
     assert(sequence0->size() == 2);
     assert((*sequence0)[0] == 0x00 && (*sequence0)[1] == 0x20);
 
-    constexpr std::array<std::uint8_t, 10> synthetic_instrument_table{
+    constexpr std::array<std::uint8_t, 14> synthetic_instrument_table{
         0x01, 0x00,             // metadata word 0x0001
-        0x20, 0x00, 0x10, 0x00, // far pointer 0x200010
+        0x20, 0x00, 0x10, 0x00, // far pointer 0x200010 -> HIGH 0x20
         0xFF, 0xFF,             // metadata word 0xFFFF
+        0x20, 0x00, 0x20, 0x00, // far pointer 0x200020 -> HIGH 0x40
         0x02, 0x00,             // metadata word 0x0002
     };
     const auto instrument_table = parse_instrument_table(
@@ -1225,8 +1226,8 @@ int main() {
         synthetic_instrument_table.size()
     );
     assert(instrument_table.has_value());
-    assert(instrument_table->entries.size() == 4);
-    assert(instrument_table->pointer_count() == 1);
+    assert(instrument_table->entries.size() == 5);
+    assert(instrument_table->pointer_count() == 2);
     assert(instrument_table->entries[0].kind
         == InstrumentTableEntryKind::MetadataWord);
     assert(instrument_table->entries[1].kind
@@ -1234,6 +1235,27 @@ int main() {
     assert(instrument_table->entries[1].pointer->pointer_word == 0x200010);
     assert(instrument_table->entries[1].pointer->high_byte_offset == 0x20);
     assert(instrument_table->entries[2].metadata->value == 0xFFFF);
+    assert(instrument_table->entries[3].pointer->high_byte_offset == 0x40);
+
+    std::array<std::uint8_t, 0x60> synthetic_instrument_high{};
+    for (std::size_t i = 0; i < InstrumentObjectSignature.size(); ++i) {
+        synthetic_instrument_high[0x20 + i] = InstrumentObjectSignature[i];
+    }
+    for (std::size_t i = 0; i < ToneMakerSignature.size(); ++i) {
+        synthetic_instrument_high[0x40 + i] = ToneMakerSignature[i];
+    }
+    assert(classify_instrument_object(synthetic_instrument_high, 0x20)
+        == ResolvedInstrumentObjectKind::Instrument);
+    assert(classify_instrument_object(synthetic_instrument_high, 0x40)
+        == ResolvedInstrumentObjectKind::ToneMaker);
+    const auto instrument_closure = instrument_table_closure(
+        synthetic_instrument_high,
+        *instrument_table
+    );
+    assert(instrument_closure.instruments == 1);
+    assert(instrument_closure.tone_makers == 1);
+    assert(instrument_closure.unknown_pointers == 0);
+    assert(!instrument_closure.retail_complete());
 
     constexpr std::array<std::uint8_t, 20> sunmidi_stream{
         0x03, 0x02,             // program: channel 2, program 3
