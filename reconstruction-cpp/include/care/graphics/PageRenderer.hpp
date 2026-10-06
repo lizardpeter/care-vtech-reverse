@@ -39,9 +39,13 @@ spg_tile_graphics_address(
 ) noexcept {
     const auto height = tile_height_pixels(attributes);
     const auto row_words = spg_tile_row_words(attributes);
-    const auto words_per_tile = spg_words_per_tile(attributes);
+    const auto words_per_tile = static_cast<std::uint16_t>(
+        row_words * height
+    );
     const auto source_row = static_cast<std::uint16_t>(
-        spg_tile_row_index(logical_tile_row, height, flip_vertical)
+        flip_vertical
+            ? (logical_tile_row ^ (height - 1U))
+            : logical_tile_row
     );
     const auto address =
         graphics_segment_word_base(segment)
