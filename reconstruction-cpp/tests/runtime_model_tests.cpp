@@ -38,6 +38,7 @@
 #include <care/runtime/ModeRuntimePlan.hpp>
 #include <care/runtime/ObjectRuntime.hpp>
 #include <care/runtime/RootRuntime.hpp>
+#include <care/runtime/TargetedResourceCommand.hpp>
 #include <care/runtime/RetailGlobals.hpp>
 #include <care/runtime/RuntimeTransitionPlan.hpp>
 #include <care/runtime/MenuConfig.hpp>
@@ -271,6 +272,17 @@ static_assert(controller_button_event(3) == EventId::Help);
 static_assert(controller_button_event(4) == EventId::AbcLearningZone);
 static_assert(!controller_button_event(0).has_value());
 static_assert(!controller_button_event(5).has_value());
+
+static_assert(TargetedResourceCommandEvent2034 == 0x2034);
+static_assert(Generic2034ReceiverWord == 0x26C78);
+static_assert(TargetedCommandRelatedServices.size() == 5);
+static_assert(TargetedCommandRelatedServices[1] == 0x0EF45);
+static_assert(is_observed_menu_2034_subcommand(4));
+static_assert(is_observed_menu_2034_subcommand(5));
+static_assert(is_observed_menu_2034_subcommand(6));
+static_assert(!is_observed_menu_2034_subcommand(3));
+static_assert(TargetedResourceCommand2034{0x0431, 5}.targets(0x0431));
+static_assert(!TargetedResourceCommand2034{0x0431, 5}.targets(0x0432));
 
 static_assert(to_underlying(EventId::OkConfirm) == 0x2101);
 static_assert(to_underlying(EventId::HiddenTestGesture) == 0x2108);
