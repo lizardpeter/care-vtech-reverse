@@ -383,6 +383,24 @@ static_assert(PersistentState::completion_mask(
     persistent_activity(LearningAdventureActivity::Bedtime)
 ) == 0x0040);
 
+static_assert(PersistentState::persistent_completion_bits_from_compact(0x01) == 0x0008);
+static_assert(PersistentState::persistent_completion_bits_from_compact(0x02) == 0x0010);
+static_assert(PersistentState::persistent_completion_bits_from_compact(0x04) == 0x0020);
+static_assert(PersistentState::persistent_completion_bits_from_compact(0x08) == 0x0040);
+static_assert(PersistentState::persistent_completion_bits_from_compact(0x10) == 0x0080);
+static_assert(PersistentState::persistent_completion_bits_from_compact(0x1F) == 0x00F8);
+
+constexpr bool compact_completion_merge_flow() {
+    PersistentState state{PersistentState::MusicEnabledMask};
+    state.merge_compact_adventure_completion(0x05);
+    return state.music_enabled()
+        && state.adventure_complete(AdventureActivity::Friend)
+        && state.adventure_complete(AdventureActivity::Tenderheart)
+        && !state.adventure_complete(AdventureActivity::Share)
+        && state.raw() == 0x002C;
+}
+static_assert(compact_completion_merge_flow());
+
 constexpr PersistentState selector_progress{0x0028}; // Friend + Tenderheart complete.
 static_assert(LearningAdventureSelectorState{0}.selected_activity_complete(selector_progress));
 static_assert(!LearningAdventureSelectorState{1}.selected_activity_complete(selector_progress));
