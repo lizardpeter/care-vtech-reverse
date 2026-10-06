@@ -1230,12 +1230,42 @@ int main() {
     assert(active_mode_descriptors[0] == B4D4MenuDescriptorWord);
     assert(active_mode_descriptors[4] == LearningAdventureSelectorDescriptorWord);
 
+    const auto object_slots = mode_object_slots(*mode_manifest);
+    assert(object_slots.size() == 5);
+    assert(object_slots[0].ordinal == 0);
+    assert(object_slots[0].source_kind == ModeObjectSourceKind::TopLevelSpawn);
+    assert(object_slots[1].source_kind == ModeObjectSourceKind::Compact4443Head);
+    assert(object_slots[2].source_kind == ModeObjectSourceKind::Regular4443);
+    assert(object_slots[3].source_kind == ModeObjectSourceKind::Section4643);
+    assert(object_slots[4].source_kind == ModeObjectSourceKind::Section4643);
+    assert(object_slots[4].source_index == 1);
+
+    const auto object_enter_plans = broadcast_event_object_plans(
+        catalog,
+        *mode_manifest,
+        to_underlying(EventId::ModeEnter)
+    );
+    assert(object_enter_plans.size() == 5);
+    assert(object_enter_plans[0].object.ordinal == 0);
+    assert(object_enter_plans[4].object.ordinal == 4);
+    assert(object_enter_plans[4].object.descriptor_word
+        == LearningAdventureSelectorDescriptorWord);
+    assert(object_enter_plans[4].dispatch.handler_target_word == 1520);
+
     const auto lifecycle = build_mode_object_lifecycle_plan(catalog, *mode_manifest);
     assert(lifecycle.mode_enter.size() == 5);
     assert(lifecycle.pre_unload_release.size() == 5);
     assert(lifecycle.mode_enter[0].handler_target_word == 1520);
     assert(lifecycle.pre_unload_release[0].handler_target_word == 1540);
     assert(lifecycle.pre_unload_release.back().handler_target_word == 1550);
+
+    const auto instance_destruction =
+        bulk_instance_destruction_plans(catalog, *mode_manifest);
+    assert(instance_destruction.size() == 5);
+    assert(instance_destruction[0].object.ordinal == 0);
+    assert(instance_destruction[4].object.ordinal == 4);
+    assert(instance_destruction[4].object.source_index == 1);
+    assert(instance_destruction[4].destructor_target_word == 1510);
 
     const auto destruction = bulk_destruction_plans(catalog, *mode_manifest);
     assert(destruction.size() == 5);
