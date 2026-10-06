@@ -1262,6 +1262,44 @@ int main() {
     assert(priority_one_render.tiles_drawn == 0);
     assert(priority_one_line[1] == care::graphics::SpgTransparentPixel);
 
+    const auto expect_page_mode_error = [&](
+        std::uint16_t mode_bit,
+        care::graphics::SpgPageRenderError expected
+    ) {
+        auto line = care::graphics::new_spg_line_buffer();
+        auto page = synthetic_page;
+        page.control = static_cast<std::uint16_t>(page.control | mode_bit);
+        const auto rendered = care::graphics::render_spg_page_priority_scanline(
+            line,
+            0,
+            0,
+            page,
+            synthetic_tilemap,
+            synthetic_attributes,
+            synthetic_graphics,
+            synthetic_palette
+        );
+        assert(rendered.error == expected);
+        assert(rendered.tiles_considered == 0);
+        assert(rendered.tiles_drawn == 0);
+    };
+    expect_page_mode_error(
+        care::graphics::PageBitmapModeMask,
+        care::graphics::SpgPageRenderError::UnsupportedBitmapMode
+    );
+    expect_page_mode_error(
+        care::graphics::PageHorizontalCompressionMask,
+        care::graphics::SpgPageRenderError::UnsupportedHorizontalCompression
+    );
+    expect_page_mode_error(
+        care::graphics::PageVerticalCompressionMask,
+        care::graphics::SpgPageRenderError::UnsupportedVerticalCompression
+    );
+    expect_page_mode_error(
+        care::graphics::PageHiColorMask,
+        care::graphics::SpgPageRenderError::UnsupportedHiColor
+    );
+
     std::array<std::uint8_t, 0x42490> graphics_manifest_rom_bytes{};
     const auto put_graphics_word = [&graphics_manifest_rom_bytes](
         std::size_t word,
