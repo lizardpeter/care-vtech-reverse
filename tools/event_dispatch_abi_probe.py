@@ -62,7 +62,7 @@ def main() -> None:
     words = words_from(args.rom.read_bytes())
     known_events = recovered_events(words)
 
-    cfg = walk(words, [DISPATCHER])
+    cfg = walk(words, [DISPATCHER], include_instruction_words=True)
     pcs = set(cfg["instruction_words"])
 
     dispatcher_globals = Counter()
