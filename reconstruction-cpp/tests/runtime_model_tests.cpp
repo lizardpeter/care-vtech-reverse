@@ -120,11 +120,15 @@ static_assert(AudioSlotMetadataTable0 == 0x065E);
 static_assert(AudioSlotMetadataTable1 == 0x065F);
 static_assert(AudioSlotMetadataTable2 == 0x0660);
 static_assert(AudioSlotFreeSentinel == 0xFFFF);
-static_assert(audio_playback_backend(0x8000) == AudioPlaybackBackend::Sequence);
-static_assert(audio_playback_backend(0x801A) == AudioPlaybackBackend::Sequence);
-static_assert(audio_playback_backend(0x2000) == AudioPlaybackBackend::Effect);
-static_assert(audio_playback_service(0x8005) == 0x1C7D1);
-static_assert(audio_playback_service(0x2001) == 0x258EA);
+static_assert(known_audio_playback_backend(0x8000) == AudioPlaybackBackend::Sequence);
+static_assert(known_audio_playback_backend(0x801A) == AudioPlaybackBackend::Sequence);
+static_assert(known_audio_playback_backend(0x2000) == AudioPlaybackBackend::Effect);
+static_assert(known_audio_playback_backend(0xC01F) == AudioPlaybackBackend::Effect);
+static_assert(!known_audio_playback_backend(0x1000).has_value());
+static_assert(!known_audio_playback_backend(0x9000).has_value());
+static_assert(known_audio_playback_service(0x8005) == 0x1C7D1);
+static_assert(known_audio_playback_service(0x2001) == 0x258EA);
+static_assert(!known_audio_playback_service(0x3000).has_value());
 static_assert(AudioSlotReleaseEvent == EventId::AudioSlotReleased);
 
 constexpr bool audio_slot_runtime_flow() {
