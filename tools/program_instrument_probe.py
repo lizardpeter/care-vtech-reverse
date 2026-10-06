@@ -43,6 +43,47 @@ def immediate_hits(words: list[int], pcs: set[int], value: int) -> list[int]:
     return sorted(pc for pc in pcs if immediate16_load(words, pc) == value)
 
 
+def paired_address_materializations(
+    words: list[int],
+    pcs: set[int],
+    segment_hits: list[int],
+    offset_hits: list[int],
+    radius: int = 24,
+) -> list[dict]:
+    pc_set = set(pcs)
+    rows = []
+    for segment_pc in segment_hits:
+        for offset_pc in offset_hits:
+            if abs(segment_pc - offset_pc) > radius:
+                continue
+
+            lo = max(0, min(segment_pc, offset_pc) - radius)
+            hi = min(len(words), max(segment_pc, offset_pc) + radius + 1)
+            reachable_window = sorted(pc for pc in pc_set if lo <= pc < hi)
+            control = []
+            for pc in reachable_window:
+                ins = decode_control(words, pc)
+                if ins.kind != "normal":
+                    control.append({
+                        "pc_word": pc,
+                        "kind": ins.kind,
+                        "target_word": ins.target,
+                        "raw_words": words[pc:pc + ins.words],
+                    })
+
+            rows.append({
+                "segment_load_word": segment_pc,
+                "offset_load_word": offset_pc,
+                "distance_words": abs(segment_pc - offset_pc),
+                "window_start_word": lo,
+                "window_end_word_exclusive": hi,
+                "reachable_instruction_words": reachable_window,
+                "raw_words": words[lo:hi],
+                "control_flow_in_window": control,
+            })
+    return rows
+
+
 def contexts(words: list[int], hits: list[int], radius: int = 8) -> list[dict]:
     rows = []
     for pc in hits:
@@ -105,6 +146,13 @@ def main() -> None:
         words, PROGRAM_TABLE_OFFSET, PROGRAM_TABLE_SEGMENT
     )
 
+    paired_materializations = paired_address_materializations(
+        words,
+        seen,
+        segment_hits,
+        offset_hits,
+    )
+
     candidate_value_refs = Counter()
     for pc in seen:
         imm = immediate16_load(words, pc)
@@ -137,6 +185,7 @@ def main() -> None:
             "offset_hit_contexts": contexts(words, offset_hits),
             "raw_segment_offset_pairs_global": far_pair_segment_offset,
             "raw_offset_segment_pairs_global": far_pair_offset_segment,
+            "paired_reachable_materializations": paired_materializations,
         },
         "candidate_value_immediates_in_reachable_graph": [
             {"value": value, "refs": refs}
@@ -146,7 +195,8 @@ def main() -> None:
         "proof_rule": (
             "Do not promote the table to a runtime program->instrument remap "
             "unless the sequence playback graph reaches a code/data reference "
-            "to 0x080BEC or an equivalent bounded lookup can be proven."
+            "to 0x080BEC or an equivalent bounded lookup can be proven. A "
+            "segment/offset pair is stronger than either immediate in isolation."
         ),
     }
 
