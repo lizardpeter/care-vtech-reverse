@@ -10,6 +10,7 @@
 #include <care/audio/ImaAdpcm.hpp>
 #include <care/audio/InstrumentTable.hpp>
 #include <care/audio/SunplusVoiceObject.hpp>
+#include <care/audio/SunplusInstrumentObject.hpp>
 #include <care/audio/SunMidi.hpp>
 #include <care/audio/SunMidiCorpus.hpp>
 #include <care/audio/RetailSequenceLayout.hpp>
@@ -995,6 +996,56 @@ int main() {
     for (std::size_t i = 0; i < expected_pcm.size(); ++i) {
         assert(pcm[i] == expected_pcm[i]);
     }
+
+    std::array<std::uint8_t, SunplusInstrumentHeaderSize> instrument_object{};
+    for (std::size_t i = 0; i < SunplusInstrumentSignature.size(); ++i) {
+        instrument_object[i] = SunplusInstrumentSignature[i];
+    }
+    const auto put_instrument_u32 =
+        [&instrument_object](std::size_t offset, std::uint32_t value) {
+            instrument_object[offset + 0U] = static_cast<std::uint8_t>(value);
+            instrument_object[offset + 1U] = static_cast<std::uint8_t>(value >> 8U);
+            instrument_object[offset + 2U] = static_cast<std::uint8_t>(value >> 16U);
+            instrument_object[offset + 3U] = static_cast<std::uint8_t>(value >> 24U);
+        };
+    put_instrument_u32(0x10, 22'050);
+    put_instrument_u32(0x14, 0x1234);
+    put_instrument_u32(0x18, 0x11111111);
+    put_instrument_u32(0x1C, 0x22222222);
+    put_instrument_u32(0x20, 0x33333333);
+    put_instrument_u32(0x24, 0x44444444);
+
+    const auto instrument_header =
+        parse_sunplus_instrument_header(instrument_object);
+    assert(instrument_header.has_value());
+    assert(instrument_header->sample_rate == 22'050);
+    assert(instrument_header->declared_size == 0x1234);
+    assert(instrument_header->field_u1 == 0x11111111);
+    assert(instrument_header->field_u2 == 0x22222222);
+    assert(instrument_header->field_u3 == 0x33333333);
+    assert(instrument_header->field_u4 == 0x44444444);
+
+    auto bad_instrument = instrument_object;
+    bad_instrument[0] = 'X';
+    assert(!parse_sunplus_instrument_header(bad_instrument).has_value());
+
+    constexpr std::array<std::uint8_t, 8> mixed_instrument_table{
+        0x20, 0x00, 0x34, 0x12, // far pointer: 0x0020:0x1234
+        0xFF, 0xFF,             // raw metadata word
+        0x07, 0x00,             // raw metadata word
+    };
+    const auto parsed_instrument_table =
+        parse_instrument_pointer_table(mixed_instrument_table, 0, mixed_instrument_table.size());
+    assert(parsed_instrument_table.has_value());
+    assert(parsed_instrument_table->size() == 3);
+    const auto& instrument_pointer =
+        std::get<InstrumentFarPointerEntry>((*parsed_instrument_table)[0]);
+    assert(instrument_pointer.segment == 0x0020);
+    assert(instrument_pointer.offset_word == 0x1234);
+    assert(instrument_pointer.pointer_word == 0x00201234);
+    assert(instrument_pointer.high_offset == 0x2468);
+    assert(std::get<InstrumentMetadataWord>((*parsed_instrument_table)[1]).value == 0xFFFF);
+    assert(std::get<InstrumentMetadataWord>((*parsed_instrument_table)[2]).value == 7);
 
     std::array<std::uint8_t, 42> voice_object{};
     for (std::size_t i = 0; i < SunplusVoiceSignature.size(); ++i) {
