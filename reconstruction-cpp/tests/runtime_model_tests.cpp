@@ -54,6 +54,7 @@
 #include <care/graphics/GraphicsHardware.hpp>
 #include <care/graphics/GraphicsLifecycle.hpp>
 #include <care/graphics/PackedPixels.hpp>
+#include <care/graphics/Rgb555.hpp>
 #include <care/graphics/Spg2xxPpu.hpp>
 
 using namespace care::runtime;
@@ -84,6 +85,46 @@ static_assert(care::graphics::page_bits_per_pixel(0x0000) == 2);
 static_assert(care::graphics::page_bits_per_pixel(0x0001) == 4);
 static_assert(care::graphics::page_bits_per_pixel(0x0002) == 6);
 static_assert(care::graphics::page_bits_per_pixel(0x0003) == 8);
+static_assert(care::graphics::tile_width_pixels(0x0000) == 8);
+static_assert(care::graphics::tile_width_pixels(0x0010) == 16);
+static_assert(care::graphics::tile_width_pixels(0x0020) == 32);
+static_assert(care::graphics::tile_width_pixels(0x0030) == 64);
+static_assert(care::graphics::tile_height_pixels(0x0000) == 8);
+static_assert(care::graphics::tile_height_pixels(0x0040) == 16);
+static_assert(care::graphics::tile_height_pixels(0x0080) == 32);
+static_assert(care::graphics::tile_height_pixels(0x00C0) == 64);
+static_assert(care::graphics::flip_x(0x0004));
+static_assert(care::graphics::flip_y(0x0008));
+static_assert(care::graphics::page_bitmap_mode(0x0001));
+static_assert(care::graphics::page_row_scroll(0x0010));
+static_assert(care::graphics::page_vertical_compression(0x0040));
+static_assert(care::graphics::page_blending(0x0100));
+static_assert(care::graphics::sprite_blending(0x4000));
+static_assert(care::graphics::palette_base_index(0x0F00) == 240);
+static_assert(care::graphics::palette_base_index(0x0F01) == 240);
+static_assert(care::graphics::palette_base_index(0x0F02) == 192);
+static_assert(care::graphics::palette_base_index(0x0F03) == 0);
+
+static_assert(care::graphics::expand_5_to_8(0) == 0);
+static_assert(care::graphics::expand_5_to_8(31) == 255);
+static_assert(care::graphics::decode_spg_palette_word(0x7C00)
+    == care::graphics::SpgPaletteColor{
+        .rgb = {255, 0, 0},
+        .transparent = false,
+    });
+static_assert(care::graphics::decode_spg_palette_word(0x03E0)
+    == care::graphics::SpgPaletteColor{
+        .rgb = {0, 255, 0},
+        .transparent = false,
+    });
+static_assert(care::graphics::decode_spg_palette_word(0x001F)
+    == care::graphics::SpgPaletteColor{
+        .rgb = {0, 0, 255},
+        .transparent = false,
+    });
+static_assert(care::graphics::spg_palette_rgb888(0x7FFF) == 0x00FFFFFF);
+static_assert(care::graphics::decode_spg_palette_word(0x8000).transparent);
+static_assert(care::graphics::spg_palette_rgb888(0xFC00) == 0x00FF0000);
 static_assert(care::graphics::page_enabled(0x0008));
 static_assert(!care::graphics::page_enabled(0x0000));
 static_assert(care::graphics::sprites_enabled(0x0001));
