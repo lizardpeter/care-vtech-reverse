@@ -64,6 +64,7 @@
 #include <care/graphics/SceneAttributes.hpp>
 #include <care/graphics/SceneAddressManifest.hpp>
 #include <care/graphics/ScanlineComposer.hpp>
+#include <care/graphics/SceneScanlineRenderer.hpp>
 #include <care/graphics/Spg2xxPpu.hpp>
 #include <care/graphics/SpgRendererSemantics.hpp>
 #include <care/graphics/SpriteScanlineRenderer.hpp>
@@ -1013,6 +1014,85 @@ constexpr bool hidden_audio_test_state_round_trip() {
 static_assert(hidden_audio_test_state_round_trip());
 
 int main() {
+    std::array<std::uint16_t, 64> scene_page1_tilemap{};
+    scene_page1_tilemap.fill(0);
+    std::array<std::uint16_t, 64> scene_page2_tilemap{};
+    scene_page2_tilemap.fill(1);
+    std::array<std::uint16_t, 1> scene_unused_attributes{0};
+
+    std::array<std::uint8_t, 48> scene_graphics{};
+    scene_graphics[0] = 0x55;
+    scene_graphics[1] = 0x55;
+    scene_graphics[16] = 0xAA;
+    scene_graphics[17] = 0xAA;
+    scene_graphics[32] = 0xFF;
+    scene_graphics[33] = 0xFF;
+
+    std::array<std::uint16_t, care::graphics::FullPaletteWords> scene_palette{};
+    scene_palette.fill(care::graphics::SpgTransparentPixel);
+    scene_palette[1] = 0x7C00;
+    scene_palette[2] = 0x03E0;
+    scene_palette[3] = 0x001F;
+
+    const auto scene_page_control = static_cast<std::uint16_t>(
+        care::graphics::PageEnableMask
+        | care::graphics::PageUseGlobalAttributesMask
+    );
+    const care::graphics::SpgPageScanlineSource scene_page1{
+        .state = {
+            .x_scroll = 0,
+            .y_scroll = 0,
+            .attributes = 0,
+            .control = scene_page_control,
+            .graphics_segment = 0,
+            .blend_register = 0,
+        },
+        .tilemap_words = scene_page1_tilemap,
+        .attribute_words = scene_unused_attributes,
+        .row_scroll_value = 0,
+    };
+    const care::graphics::SpgPageScanlineSource scene_page2{
+        .state = {
+            .x_scroll = 0,
+            .y_scroll = 0,
+            .attributes = 0,
+            .control = scene_page_control,
+            .graphics_segment = 0,
+            .blend_register = 0,
+        },
+        .tilemap_words = scene_page2_tilemap,
+        .attribute_words = scene_unused_attributes,
+        .row_scroll_value = 0,
+    };
+    const std::array<std::uint16_t, 4> scene_sprite_ram{
+        2, 0, 0, 0x0000,
+    };
+    const care::graphics::SpgSpriteScanlineSource scene_sprites{
+        .control = static_cast<std::uint16_t>(
+            care::graphics::SpriteEnableMask
+            | care::graphics::SpriteDirectCoordinateMask
+        ),
+        .graphics_segment = 0,
+        .blend_register = 0,
+        .sprite_ram = scene_sprite_ram,
+    };
+
+    const auto composed_scene = care::graphics::render_spg_scene_scanline(
+        0,
+        scene_page1,
+        scene_page2,
+        scene_sprites,
+        scene_graphics,
+        scene_palette
+    );
+    assert(composed_scene.ok());
+    assert(composed_scene.line[0] == 0x001F);
+    assert(composed_scene.line[7] == 0x001F);
+    assert(composed_scene.line[8] == 0x03E0);
+    assert(composed_scene.page1[0].tiles_drawn == 41);
+    assert(composed_scene.page2[0].tiles_drawn == 41);
+    assert(composed_scene.sprites[0].sprites_drawn == 1);
+
     std::array<std::uint16_t, 4> synthetic_sprite_ram{
         1, // tile
         0, // direct X
