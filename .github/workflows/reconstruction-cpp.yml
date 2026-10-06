@@ -1,9 +1,11 @@
 name: C++26 reconstruction
 
-# Kept as an explicit validation workflow because this private repository's
-# hosted jobs currently fail before GitHub allocates a runner. Re-enable push
-# triggers when hosted-runner execution is available again.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "reconstruction-cpp/**"
+      - ".github/workflows/reconstruction-cpp.yml"
   workflow_dispatch:
 
 jobs:
