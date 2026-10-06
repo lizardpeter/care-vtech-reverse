@@ -2,6 +2,8 @@
 #include <cassert>
 
 #include <care/activities/ActivityState.hpp>
+#include <care/activities/ColorChampion.hpp>
+#include <care/activities/FriendMatching.hpp>
 #include <care/activities/Tenderheart.hpp>
 #include <care/activities/NumberMatching.hpp>
 #include <care/activities/FunshineBear.hpp>
@@ -823,6 +825,30 @@ static_assert(ColorChampionRules::player_state_slots(true) == 2);
 
 static_assert(FriendMatchingState::for_difficulty(Difficulty::Easy).target_pairs == 9);
 static_assert(FriendMatchingState::for_difficulty(Difficulty::Difficult).target_pairs == 15);
+static_assert(FriendMatchingMode == ModeId::FriendMatching);
+static_assert(FriendMatchingControllerDescriptorWord == 0xB5D3);
+static_assert(FriendMatchingProgressWord == 0x0028);
+static_assert(FriendMatchingTargetWord == 0x002A);
+static_assert(FriendMatchingCompletionCompareWord == 0x21A96);
+static_assert(friend_matching_initial_state(Difficulty::Easy).target_pairs == 9);
+static_assert(friend_matching_initial_state(Difficulty::Difficult).target_pairs == 15);
+
+static_assert(ColorChampionMode == ModeId::ColorChampion);
+static_assert(ColorChampionControllerDescriptorWord == 0xB9D8);
+static_assert(ColorChampionDifficultyInitWord == 0x17E39);
+static_assert(ColorChampionCompletionCompareWord == 0x181A2);
+static_assert(ColorChampionCompletionPathWord == 0x18469);
+static_assert(ColorChampionContinueEvent == 0x200F);
+static_assert(ColorChampionTargetRoundsWord == 0x0033);
+static_assert(ColorChampionCompletedRoundsWord == 0x0034);
+static_assert(ColorChampionPlayer1StateWord == 0x0043);
+static_assert(ColorChampionPlayer2StateWord == 0x0044);
+static_assert(ColorChampionColorStateWord == 0x0045);
+static_assert(color_champion_branch_action(ColorChampionState{6, 5, 0, 0, 4})
+    == ColorChampionBranchAction::EmitContinueEvent200F);
+static_assert(color_champion_branch_action(ColorChampionState{6, 6, 0, 0, 4})
+    == ColorChampionBranchAction::EnterCompletionPath18469);
+
 static_assert(FriendMatchingState{9, 9}.complete());
 static_assert(!FriendMatchingState{8, 9}.complete());
 static_assert(FriendMatchingState{8, 9}.progress_action()
