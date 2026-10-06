@@ -59,6 +59,7 @@
 #include <care/graphics/IndexedRenderer.hpp>
 #include <care/graphics/PackedPixels.hpp>
 #include <care/graphics/PageRenderer.hpp>
+#include <care/graphics/PageScanlineRenderer.hpp>
 #include <care/graphics/Rgb555.hpp>
 #include <care/graphics/SceneAttributes.hpp>
 #include <care/graphics/SceneAddressManifest.hpp>
@@ -1011,6 +1012,69 @@ constexpr bool hidden_audio_test_state_round_trip() {
 static_assert(hidden_audio_test_state_round_trip());
 
 int main() {
+    std::array<std::uint16_t, 64> synthetic_tilemap{};
+    synthetic_tilemap.fill(0);
+    std::array<std::uint16_t, 32> synthetic_attributes{};
+    std::array<std::uint8_t, 16> synthetic_graphics{};
+    synthetic_graphics[0] = 0x1B;
+    synthetic_graphics[1] = 0x1B;
+
+    std::array<std::uint16_t, care::graphics::FullPaletteWords> synthetic_palette{};
+    synthetic_palette.fill(care::graphics::SpgTransparentPixel);
+    synthetic_palette[0] = care::graphics::SpgTransparentPixel;
+    synthetic_palette[1] = 0x7C00;
+    synthetic_palette[2] = 0x03E0;
+    synthetic_palette[3] = 0x001F;
+
+    auto synthetic_line = care::graphics::new_spg_line_buffer();
+    const care::graphics::SpgPageRuntimeState synthetic_page{
+        .x_scroll = 0,
+        .y_scroll = 0,
+        .attributes = 0x0000,
+        .control = static_cast<std::uint16_t>(
+            care::graphics::PageEnableMask
+            | care::graphics::PageUseGlobalAttributesMask
+        ),
+        .graphics_segment = 0,
+        .blend_register = 0,
+    };
+    const auto page_render = care::graphics::render_spg_page_priority_scanline(
+        synthetic_line,
+        0,
+        0,
+        synthetic_page,
+        synthetic_tilemap,
+        synthetic_attributes,
+        synthetic_graphics,
+        synthetic_palette
+    );
+    assert(page_render.ok());
+    assert(page_render.tiles_considered == 41);
+    assert(page_render.tiles_matching_priority == 41);
+    assert(page_render.tiles_drawn == 41);
+    assert(synthetic_line[0] == care::graphics::SpgTransparentPixel);
+    assert(synthetic_line[1] == 0x7C00);
+    assert(synthetic_line[2] == 0x03E0);
+    assert(synthetic_line[3] == 0x001F);
+    assert(synthetic_line[5] == 0x7C00);
+
+    auto priority_one_line = care::graphics::new_spg_line_buffer();
+    const auto priority_one_render =
+        care::graphics::render_spg_page_priority_scanline(
+            priority_one_line,
+            0,
+            1,
+            synthetic_page,
+            synthetic_tilemap,
+            synthetic_attributes,
+            synthetic_graphics,
+            synthetic_palette
+        );
+    assert(priority_one_render.ok());
+    assert(priority_one_render.tiles_matching_priority == 0);
+    assert(priority_one_render.tiles_drawn == 0);
+    assert(priority_one_line[1] == care::graphics::SpgTransparentPixel);
+
     std::array<std::uint8_t, 0x42490> graphics_manifest_rom_bytes{};
     const auto put_graphics_word = [&graphics_manifest_rom_bytes](
         std::size_t word,
