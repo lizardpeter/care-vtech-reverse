@@ -49,6 +49,7 @@
 #include <care/runtime/ModeTransition.hpp>
 #include <care/runtime/PersistentState.hpp>
 #include <care/rom/WordView.hpp>
+#include <care/platform/StartupResourceVm.hpp>
 #include <care/graphics/GraphicsHardware.hpp>
 #include <care/graphics/GraphicsLifecycle.hpp>
 #include <care/graphics/PackedPixels.hpp>
@@ -57,6 +58,23 @@
 using namespace care::runtime;
 using namespace care::activities;
 using namespace care::audio;
+using namespace care::platform;
+
+static_assert(StartupResourceVmWrapperWord == 0x15980);
+static_assert(StartupResourceVmWord == 0x159B3);
+static_assert(StartupFirmwareSignatureCheckWord == 0x157CC);
+static_assert(FarWordReadServiceWord == 0x1A60E);
+static_assert(GlobalTickReadServiceWord == 0x26E62);
+static_assert(GlobalTickWord == 0x1F11);
+static_assert(StartupVmEndWord == 0xFFFF);
+static_assert(static_cast<std::uint16_t>(StartupVmOpcode::LoadPalette) == 0x0001);
+static_assert(static_cast<std::uint16_t>(StartupVmOpcode::FillPalette) == 0x000E);
+static_assert(startup_vm_page_action(0xFFFF) == StartupVmPageAction::Disable);
+static_assert(startup_vm_page_action(0x0000) == StartupVmPageAction::Configure);
+static_assert(StartupVmFarJump{0x1234, 0x0002}.target_word() == 0x21234);
+static_assert(Page1SetupServiceWord == 0x1A07A);
+static_assert(Page2SetupServiceWord == 0x1A266);
+static_assert(PaletteFillServiceWord == 0x1A6B0);
 
 static_assert(static_cast<std::uint16_t>(care::graphics::PpuRegister::Page1Attributes) == 0x2812);
 static_assert(static_cast<std::uint16_t>(care::graphics::PpuRegister::Page2Control) == 0x2819);
