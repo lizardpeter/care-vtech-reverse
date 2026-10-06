@@ -74,16 +74,25 @@ enum class AudioPlaybackBackend : std::uint8_t {
 // The proven sequence test namespace maps exactly to the 27 recovered
 // SunMidi streams. Other IDs entering the shared slot service route through
 // the effect/event audio service.
-[[nodiscard]] constexpr AudioPlaybackBackend
-audio_playback_backend(std::uint16_t id) noexcept {
-    return id >= 0x8000 && id <= 0x801A
-        ? AudioPlaybackBackend::Sequence
-        : AudioPlaybackBackend::Effect;
+[[nodiscard]] constexpr std::optional<AudioPlaybackBackend>
+known_audio_playback_backend(std::uint16_t id) noexcept {
+    if (id >= 0x8000 && id <= 0x801A) {
+        return AudioPlaybackBackend::Sequence;
+    }
+    if ((id >= 0x2000 && id <= 0x218C)
+        || (id >= 0xC000 && id <= 0xC01F)) {
+        return AudioPlaybackBackend::Effect;
+    }
+    return std::nullopt;
 }
 
-[[nodiscard]] constexpr std::uint32_t
-audio_playback_service(std::uint16_t id) noexcept {
-    return audio_playback_backend(id) == AudioPlaybackBackend::Sequence
+[[nodiscard]] constexpr std::optional<std::uint32_t>
+known_audio_playback_service(std::uint16_t id) noexcept {
+    const auto backend = known_audio_playback_backend(id);
+    if (!backend) {
+        return std::nullopt;
+    }
+    return *backend == AudioPlaybackBackend::Sequence
         ? SequenceAudioServiceWord
         : EffectAudioServiceWord;
 }
