@@ -13,7 +13,49 @@ inline constexpr std::uint16_t SpgPageLogicalWidth = 512;
 inline constexpr std::uint16_t SpgPageLogicalHeight = 256;
 inline constexpr std::uint16_t SpgVisibleWidth = 320;
 
-inline constexpr std::uint16_t PageWallpaperMask = PageSingleTileMask;
+[[nodiscard]] constexpr std::uint16_t
+spg_tile_row_words(std::uint16_t attributes) noexcept {
+    return static_cast<std::uint16_t>(
+        (static_cast<std::uint32_t>(page_bits_per_pixel(attributes))
+            * tile_width_pixels(attributes)) / 16U
+    );
+}
+
+struct SpgTileGraphicsAddress final {
+    std::uint32_t word_address{};
+    std::uint32_t byte_offset{};
+    std::uint16_t row_words{};
+    std::uint16_t words_per_tile{};
+    std::uint16_t source_row{};
+};
+
+[[nodiscard]] constexpr SpgTileGraphicsAddress
+spg_tile_graphics_address(
+    std::uint16_t segment,
+    std::uint16_t tile,
+    std::uint16_t logical_tile_row,
+    std::uint16_t attributes,
+    bool flip_vertical
+) noexcept {
+    const auto height = tile_height_pixels(attributes);
+    const auto row_words = spg_tile_row_words(attributes);
+    const auto words_per_tile = spg_words_per_tile(attributes);
+    const auto source_row = static_cast<std::uint16_t>(
+        spg_tile_row_index(logical_tile_row, height, flip_vertical)
+    );
+    const auto address =
+        graphics_segment_word_base(segment)
+        + static_cast<std::uint32_t>(words_per_tile) * tile
+        + static_cast<std::uint32_t>(row_words) * source_row;
+
+    return {
+        .word_address = address,
+        .byte_offset = address * 2U,
+        .row_words = row_words,
+        .words_per_tile = words_per_tile,
+        .source_row = source_row,
+    };
+}
 
 struct SpgPageTileLookup final {
     std::uint16_t logical_scanline{};
