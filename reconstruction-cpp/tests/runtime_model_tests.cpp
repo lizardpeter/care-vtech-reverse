@@ -1276,6 +1276,65 @@ int main() {
     assert(transition_plan->new_mode.objects.top_level_spawns.size() == 1);
     assert(transition_plan->new_mode_enter.size() == 5);
 
+    ModeObjectConstructionManifest shape_manifest{};
+    shape_manifest.section_4643.push_back(ResourceObjectConstructionPlan{
+        .object = ObjectConstructionPlan{
+            .descriptor_word = ShapeSorterCompanionDescriptorWord,
+            .instance_words = 8,
+            .constructor_target_word = 0x20000,
+            .destructor_target_word = 0x20010,
+        },
+        .resource_type_id = 0x0500,
+        .x = 100,
+        .y = 20,
+        .config_state = 7,
+        .field4 = 0x1111,
+        .marker = ResourceObjectMarker4643,
+    });
+    for (std::uint16_t i = 0; i < ShapeSorterFallingObjectCount; ++i) {
+        shape_manifest.section_4643.push_back(ResourceObjectConstructionPlan{
+            .object = ObjectConstructionPlan{
+                .descriptor_word = ShapeSorterFallingDescriptorWord,
+                .instance_words = 12,
+                .constructor_target_word = 0x20100,
+                .destructor_target_word = 0x20110,
+            },
+            .resource_type_id = static_cast<std::uint16_t>(0x0510 + i),
+            .x = static_cast<std::uint16_t>(40 + i * 32),
+            .y = static_cast<std::uint16_t>(10 + i),
+            .config_state = static_cast<std::uint16_t>(i),
+            .field4 = static_cast<std::uint16_t>(0x2200 + i),
+            .marker = ResourceObjectMarker4643,
+        });
+    }
+
+    const auto shape_view = shape_sorter_manifest_view(
+        ModeId::ShapeSorterB,
+        shape_manifest
+    );
+    assert(shape_view.has_value());
+    assert(shape_view->mode == ModeId::ShapeSorterB);
+    assert(shape_view->companion.resource_type_id == 0x0500);
+    assert(shape_view->falling[0].x == 40);
+    assert(shape_view->falling[3].x == 136);
+    assert(shape_view->falling[2].config_state == 2);
+    assert(shape_view->falling[3].field4 == 0x2203);
+    assert(shape_sorter_manifest_matches_retail_topology(
+        ModeId::ShapeSorterB,
+        shape_manifest
+    ));
+    assert(!shape_sorter_manifest_matches_retail_topology(
+        ModeId::ColorChampion,
+        shape_manifest
+    ));
+
+    auto incomplete_shape_manifest = shape_manifest;
+    incomplete_shape_manifest.section_4643.pop_back();
+    assert(!shape_sorter_manifest_matches_retail_topology(
+        ModeId::ShapeSorterA,
+        incomplete_shape_manifest
+    ));
+
     // Synthetic whole voice bank: 298 exact 42-byte SunplusTech.02 objects.
     constexpr std::size_t synthetic_sequence_prefix_bytes = 54;
     constexpr std::size_t synthetic_voice_object_bytes = 42;
