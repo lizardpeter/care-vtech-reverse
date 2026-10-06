@@ -8,6 +8,7 @@
 #include <care/audio/AudioSlotRuntime.hpp>
 #include <care/audio/AudioImageLayout.hpp>
 #include <care/audio/ImaAdpcm.hpp>
+#include <care/audio/InstrumentBank.hpp>
 #include <care/audio/InstrumentTable.hpp>
 #include <care/audio/SunplusVoiceObject.hpp>
 #include <care/audio/SunplusInstrumentObject.hpp>
@@ -1034,6 +1035,69 @@ int main() {
         0xFF, 0xFF,             // raw metadata word
         0x07, 0x00,             // raw metadata word
     };
+    std::vector<std::uint8_t> synthetic_instrument_high(
+        (InstrumentObjectCount + ToneMakerObjectCount) * 32U
+    );
+    std::vector<InstrumentTableEntry> synthetic_instrument_entries;
+    synthetic_instrument_entries.reserve(
+        InstrumentObjectCount + ToneMakerObjectCount
+    );
+
+    for (std::uint16_t i = 0; i < InstrumentObjectCount; ++i) {
+        const auto high_offset = static_cast<std::size_t>(i) * 32U;
+        for (std::size_t j = 0; j < SunplusInstrumentSignature.size(); ++j) {
+            synthetic_instrument_high[high_offset + j] =
+                SunplusInstrumentSignature[j];
+        }
+        synthetic_instrument_entries.emplace_back(InstrumentFarPointerEntry{
+            .low_byte_offset = i * 4U,
+            .segment = 0x20,
+            .offset_word = i,
+            .pointer_word = static_cast<std::uint32_t>(0x200000U + i),
+            .high_offset = high_offset,
+        });
+    }
+
+    const auto tone_offset =
+        static_cast<std::size_t>(InstrumentObjectCount) * 32U;
+    for (std::size_t j = 0; j < ToneMakerSignature.size(); ++j) {
+        synthetic_instrument_high[tone_offset + j] = ToneMakerSignature[j];
+    }
+    synthetic_instrument_entries.emplace_back(InstrumentFarPointerEntry{
+        .low_byte_offset = InstrumentObjectCount * 4U,
+        .segment = 0x20,
+        .offset_word = InstrumentObjectCount,
+        .pointer_word = static_cast<std::uint32_t>(
+            0x200000U + InstrumentObjectCount
+        ),
+        .high_offset = tone_offset,
+    });
+
+    const auto resolved_instruments = resolve_instrument_pointer_entries(
+        synthetic_instrument_entries,
+        synthetic_instrument_high
+    );
+    const auto instrument_closure =
+        instrument_bank_closure(resolved_instruments);
+    assert(instrument_closure.pointer_entries == 36);
+    assert(instrument_closure.instruments == 35);
+    assert(instrument_closure.tone_makers == 1);
+    assert(instrument_closure.unknown == 0);
+    assert(instrument_closure.unique_target_offsets == 36);
+    assert(instrument_closure.matches_retail_census());
+    assert(validate_retail_instrument_bank(
+        synthetic_instrument_entries,
+        synthetic_instrument_high
+    ));
+
+    auto duplicate_instrument_entries = synthetic_instrument_entries;
+    std::get<InstrumentFarPointerEntry>(duplicate_instrument_entries.back())
+        .high_offset = 0;
+    assert(!validate_retail_instrument_bank(
+        duplicate_instrument_entries,
+        synthetic_instrument_high
+    ));
+
     const auto parsed_instrument_table =
         parse_instrument_pointer_table(mixed_instrument_table, 0, mixed_instrument_table.size());
     assert(parsed_instrument_table.has_value());
