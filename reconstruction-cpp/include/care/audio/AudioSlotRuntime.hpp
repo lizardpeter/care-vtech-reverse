@@ -20,23 +20,23 @@ inline constexpr std::uint16_t AudioSlotTableRangeLast = 0x0661;
 inline constexpr std::uint16_t AudioSlotMetadataTable0 = 0x065E;
 inline constexpr std::uint16_t AudioSlotMetadataTable1 = 0x065F;
 inline constexpr std::uint16_t AudioSlotMetadataTable2 = 0x0660;
-inline constexpr std::uint16_t AudioSlotFreeSentinel = 0xFFFF;
+inline constexpr std::uint16_t AudioSlotClearedSentinel = 0xFFFF;
 
 struct AudioSlotMetadata final {
-    std::uint16_t field_065e{AudioSlotFreeSentinel};
-    std::uint16_t field_065f{AudioSlotFreeSentinel};
-    std::uint16_t field_0660{AudioSlotFreeSentinel};
+    std::uint16_t field_065e{};
+    std::uint16_t field_065f{};
+    std::uint16_t field_0660{};
 
-    [[nodiscard]] constexpr bool free() const noexcept {
-        return field_065e == AudioSlotFreeSentinel
-            && field_065f == AudioSlotFreeSentinel
-            && field_0660 == AudioSlotFreeSentinel;
+    [[nodiscard]] constexpr bool cleared() const noexcept {
+        return field_065e == AudioSlotClearedSentinel
+            && field_065f == AudioSlotClearedSentinel
+            && field_0660 == AudioSlotClearedSentinel;
     }
 
-    constexpr void clear() noexcept {
-        field_065e = AudioSlotFreeSentinel;
-        field_065f = AudioSlotFreeSentinel;
-        field_0660 = AudioSlotFreeSentinel;
+    constexpr void clear_after_release() noexcept {
+        field_065e = AudioSlotClearedSentinel;
+        field_065f = AudioSlotClearedSentinel;
+        field_0660 = AudioSlotClearedSentinel;
     }
 };
 
@@ -47,21 +47,16 @@ struct AudioSlotRuntime final {
         return index < slots.size();
     }
 
-    [[nodiscard]] constexpr std::optional<std::uint16_t>
-    first_free_slot() const noexcept {
-        for (std::uint16_t i = 0; i < slots.size(); ++i) {
-            if (slots[i].free()) {
-                return i;
-            }
-        }
-        return std::nullopt;
-    }
-
-    constexpr bool force_release(std::uint16_t index) noexcept {
+    // Forced-release routine 0xF525 converges on 0x0103 notification and then
+    // writes 0xFFFF to these metadata tables. This models that proven final
+    // state only; it does not assume how 0xF330 finds/allocates a free slot.
+    constexpr bool clear_metadata_after_forced_release(
+        std::uint16_t index
+    ) noexcept {
         if (!valid_index(index)) {
             return false;
         }
-        slots[index].clear();
+        slots[index].clear_after_release();
         return true;
     }
 };
