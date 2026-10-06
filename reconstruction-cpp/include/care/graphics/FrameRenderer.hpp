@@ -17,10 +17,11 @@ inline constexpr std::size_t SpgLogicalFramePixels =
     SpgLogicalFrameWidth * SpgLogicalFrameHeight;
 
 struct SpgLogicalFrameResult final {
-    std::vector<std::uint16_t> pixels{
-        SpgLogicalFramePixels,
-        SpgTransparentPixel,
-    };
+    std::vector<std::uint16_t> pixels =
+        std::vector<std::uint16_t>(
+            SpgLogicalFramePixels,
+            SpgTransparentPixel
+        );
     bool failed{};
     std::uint16_t failed_scanline{};
     SpgSceneRenderFailedLayer failed_layer{SpgSceneRenderFailedLayer::None};
