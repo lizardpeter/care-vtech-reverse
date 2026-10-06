@@ -202,7 +202,12 @@ def decode_switch_targets(
     return targets
 
 
-def walk(words: list[int], seeds: list[int], max_linear: int = 20000) -> dict:
+def walk(
+    words: list[int],
+    seeds: list[int],
+    max_linear: int = 20000,
+    include_instruction_words: bool = False,
+) -> dict:
     todo = deque(seeds)
     starts = set(seeds)
     seen: set[int] = set()
@@ -274,10 +279,9 @@ def walk(words: list[int], seeds: list[int], max_linear: int = 20000) -> dict:
         else:
             stops["linear_limit"] += 1
 
-    return {
+    report = {
         "seed_words": seeds,
         "instruction_starts": len(seen),
-        "instruction_words": sorted(seen),
         "function_or_call_targets": len(starts),
         "min_word": min(seen) if seen else None,
         "max_word": max(seen) if seen else None,
@@ -287,6 +291,9 @@ def walk(words: list[int], seeds: list[int], max_linear: int = 20000) -> dict:
         "targets": sorted(starts),
         "edges": [{"from": a, "to": b, "kind": kind} for a, b, kind in edges],
     }
+    if include_instruction_words:
+        report["instruction_words"] = sorted(seen)
+    return report
 
 
 def main() -> None:
