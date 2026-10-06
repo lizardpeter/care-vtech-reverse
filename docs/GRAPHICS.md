@@ -186,9 +186,16 @@ The static 4-bpp result at `0x200014` tells us a real format boundary. The PPU x
 
 ## Next graphics work
 
-1. resolve the shared `DS=0x3F:[0xFFC4]` segment value in the active V.Smile bank state;
-2. combine that segment with the recovered page/sprite tile-address state to exact ROM byte ranges;
-3. trace palette initialization/writes, including indirect palette-RAM population;
-4. decode the sprite list around the `0x024393` writer;
-5. emit a graphics manifest tying ROM ranges to BPP, dimensions, palette, and owning scene;
-6. correlate recovered assets with the five Learning Adventure games and four Learning Zone games/screens.
+The hardware-side renderer is now reconstructed through page/sprite scanline
+composition. The remaining work is primarily **live scene binding**:
+
+1. resolve the active V.Smile-bank values at `DS=0x3F:[0xFFC2..0xFFC4]`;
+2. prove the two-word offset/segment polarity of each selected palette
+   descriptor used by `0x1A10F/0x1A127`;
+3. bind mode/resource setup paths to the active Page 1/Page 2 tilemaps,
+   extended-attribute maps, sprite RAM, palette ID, and row-scroll state;
+4. use those bindings to emit exact Care Bears scene manifests against the
+   already-reconstructed logical ROM addressing and scanline renderer.
+
+Focused proof tooling now includes `tools/palette_descriptor_probe.py` for
+item 2.
