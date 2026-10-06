@@ -631,6 +631,18 @@ static_assert(hidden_audio_music_sequence_index(0x8000) == 0);
 static_assert(hidden_audio_music_sequence_index(0x801A) == 26);
 static_assert(!hidden_audio_music_sequence_index(0x801B).has_value());
 
+static_assert(LearningAdventurePrompts.size() == 5);
+static_assert(LearningAdventurePrompts[0].event_id == 0x2031);
+static_assert(LearningAdventurePrompts[0].resource_sequence[0] == 0xC0BC);
+static_assert(LearningAdventurePrompts[1].event_id == 0x202E);
+static_assert(LearningAdventurePrompts[2].event_id == 0x202D);
+static_assert(LearningAdventurePrompts[3].event_id == 0x2030);
+static_assert(LearningAdventurePrompts[4].event_id == 0x202F);
+static_assert(LearningAdventurePrompts[4].resource_sequence[0] == 0xC0B9);
+static_assert(LearningAdventurePrompts[4].resource_sequence[1] == 0xC0BB);
+static_assert(learning_adventure_prompt_for_index(0)->event_id == 0x2031);
+static_assert(!learning_adventure_prompt_for_index(5).has_value());
+
 static_assert(LearningAdventureSelectorDescriptorWord == 0xB448);
 static_assert(LearningAdventureSelectorEntryCount == 5);
 static_assert(LearningAdventureSelectorExitTarget == ModeId::MainMenu);
