@@ -277,6 +277,7 @@ def walk(words: list[int], seeds: list[int], max_linear: int = 20000) -> dict:
     return {
         "seed_words": seeds,
         "instruction_starts": len(seen),
+        "instruction_words": sorted(seen),
         "function_or_call_targets": len(starts),
         "min_word": min(seen) if seen else None,
         "max_word": max(seen) if seen else None,
