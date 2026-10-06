@@ -56,6 +56,7 @@
 #include <care/graphics/IndexedRenderer.hpp>
 #include <care/graphics/PackedPixels.hpp>
 #include <care/graphics/Rgb555.hpp>
+#include <care/graphics/SceneAttributes.hpp>
 #include <care/graphics/Spg2xxPpu.hpp>
 #include <care/graphics/SpgRendererSemantics.hpp>
 
@@ -151,6 +152,48 @@ static_assert(care::graphics::spg_palette_index(0x0F02, 63) == 255);
 static_assert(care::graphics::spg_palette_index(0x0F03, 255) == 255);
 static_assert(care::graphics::spg_words_per_tile(0x0000) == 8);
 static_assert(care::graphics::spg_words_per_tile(0x0033) == 2048);
+static_assert(care::graphics::spg_extended_attribute_byte(0xABCD, false) == 0xCD);
+static_assert(care::graphics::spg_extended_attribute_byte(0xABCD, true) == 0xAB);
+
+constexpr auto extended_tile = care::graphics::apply_spg_extended_attribute(
+    0x0001,
+    0x0008,
+    0x6A
+);
+static_assert((extended_tile.attributes & care::graphics::PaletteSelectMask) == 0x0A00);
+static_assert(!care::graphics::flip_x(extended_tile.attributes));
+static_assert(care::graphics::flip_y(extended_tile.attributes));
+static_assert(care::graphics::page_blending(extended_tile.control));
+
+constexpr auto global_tile = care::graphics::apply_spg_extended_attribute(
+    0x0F0D,
+    care::graphics::PageUseGlobalAttributesMask | 0x0008,
+    0x00
+);
+static_assert(global_tile.attributes == 0x0F0D);
+static_assert(global_tile.control
+    == (care::graphics::PageUseGlobalAttributesMask | 0x0008));
+
+constexpr care::graphics::SpgSpriteEntry centered_sprite{
+    .tile = 1,
+    .raw_x = 0,
+    .raw_y = 0,
+    .attributes = 0x0000,
+};
+static_assert(centered_sprite.visible());
+static_assert(centered_sprite.width() == 8);
+static_assert(centered_sprite.height() == 8);
+static_assert(care::graphics::spg_sprite_position(centered_sprite, 0)
+    == care::graphics::SpgSpritePosition{156, 124});
+static_assert(care::graphics::spg_sprite_position(
+    care::graphics::SpgSpriteEntry{
+        .tile = 1,
+        .raw_x = 10,
+        .raw_y = 20,
+        .attributes = 0x0000,
+    },
+    care::graphics::SpriteDirectCoordinateMask
+) == care::graphics::SpgSpritePosition{10, 20});
 static_assert(care::graphics::page_enabled(0x0008));
 static_assert(!care::graphics::page_enabled(0x0000));
 static_assert(care::graphics::sprites_enabled(0x0001));
@@ -948,6 +991,21 @@ int main() {
     assert((*colored4)[2].color.rgb == care::graphics::Rgb8{0, 0, 255});
     assert((*colored4)[3].palette_index == 43);
     assert((*colored4)[3].color.transparent);
+
+    constexpr std::array<std::uint16_t, 8> sprite_words{
+        5, 10, 20, 0x7301,
+        0, 0, 0, 0,
+    };
+    const auto sprite0 = care::graphics::read_spg_sprite_entry(sprite_words, 0);
+    assert(sprite0.has_value());
+    assert(sprite0->tile == 5);
+    assert(sprite0->raw_x == 10);
+    assert(sprite0->raw_y == 20);
+    assert(sprite0->priority() == 3);
+    assert(sprite0->bits_per_pixel() == 4);
+    assert(sprite0->width() == 64);
+    assert(sprite0->blended());
+    assert(!care::graphics::read_spg_sprite_entry(sprite_words, 2).has_value());
 
     std::array<std::uint8_t, 4000> synthetic_low_rom{};
     const auto put_word = [&synthetic_low_rom](
