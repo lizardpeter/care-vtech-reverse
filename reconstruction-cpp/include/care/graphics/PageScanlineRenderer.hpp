@@ -24,6 +24,10 @@ struct SpgPageRuntimeState final {
 
 enum class SpgPageRenderError : std::uint8_t {
     None,
+    UnsupportedBitmapMode,
+    UnsupportedHorizontalCompression,
+    UnsupportedVerticalCompression,
+    UnsupportedHiColor,
     TilemapOutsideRange,
     AttributeMapOutsideRange,
     GraphicsOutsideRange,
@@ -56,6 +60,27 @@ render_spg_page_priority_scanline(
     SpgPageRenderResult result{};
 
     if (!page_enabled(page.control)) {
+        return result;
+    }
+
+    // These hardware modes use different fetch/address/color semantics from
+    // the reconstructed indexed tile-page path. Refuse them explicitly until
+    // their retail behavior is implemented rather than silently drawing an
+    // ordinary tilemap that merely looks plausible.
+    if (page_bitmap_mode(page.control)) {
+        result.error = SpgPageRenderError::UnsupportedBitmapMode;
+        return result;
+    }
+    if (page_horizontal_compression(page.control)) {
+        result.error = SpgPageRenderError::UnsupportedHorizontalCompression;
+        return result;
+    }
+    if (page_vertical_compression(page.control)) {
+        result.error = SpgPageRenderError::UnsupportedVerticalCompression;
+        return result;
+    }
+    if (page_hi_color(page.control)) {
+        result.error = SpgPageRenderError::UnsupportedHiColor;
         return result;
     }
 
