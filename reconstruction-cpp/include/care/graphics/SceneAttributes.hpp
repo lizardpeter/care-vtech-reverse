@@ -10,8 +10,8 @@
 
 namespace care::graphics {
 
-inline constexpr std::uint16_t PageUseGlobalAttributesMask = 0x0002;
-inline constexpr std::uint16_t PageSingleTileMask = 0x0004;
+inline constexpr std::uint16_t PageUseGlobalAttributesMask = PageRegisterSetMask;
+inline constexpr std::uint16_t PageSingleTileMask = PageWallpaperMask;
 
 struct EffectiveTileState final {
     std::uint16_t attributes{};
