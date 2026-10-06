@@ -20,6 +20,7 @@
 #include <care/runtime/ClassCorpus.hpp>
 #include <care/runtime/ClassId.hpp>
 #include <care/runtime/ActivitySelection.hpp>
+#include <care/runtime/EventDispatcher.hpp>
 #include <care/runtime/EventId.hpp>
 #include <care/runtime/FeedbackController.hpp>
 #include <care/runtime/GameplayFlow.hpp>
@@ -924,6 +925,29 @@ int main() {
         LearningAdventureSelectorDescriptorWord,
         B4D4MenuDescriptorWord,
     };
+    assert(SharedEventDispatcherWord == 0x1C278);
+    const auto lifecycle_broadcast = event_broadcast(EventId::ModeEnter);
+    assert(lifecycle_broadcast.event_id == 0x201A);
+    assert(lifecycle_broadcast.payload_words.empty());
+
+    constexpr std::array<std::uint16_t, 2> raw_2034_payload{0x0431, 5};
+    const auto raw_broadcast = event_broadcast_raw(
+        TargetedResourceCommandEvent2034,
+        raw_2034_payload
+    );
+    assert(raw_broadcast.event_id == 0x2034);
+    assert(raw_broadcast.payload_words.size() == 2);
+    assert(raw_broadcast.payload_words[0] == 0x0431);
+    assert(raw_broadcast.payload_words[1] == 5);
+
+    const auto planned_mode_enter = plan_event_broadcast(
+        catalog,
+        active_descriptors,
+        lifecycle_broadcast
+    );
+    assert(planned_mode_enter.size() == 3);
+    assert(planned_mode_enter[0].handler_target_word == 1520);
+
     const auto enter_broadcast = broadcast_event_plans(
         catalog, active_descriptors, 0x201A
     );
