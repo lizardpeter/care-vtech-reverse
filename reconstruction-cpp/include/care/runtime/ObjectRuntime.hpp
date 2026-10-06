@@ -26,27 +26,13 @@ inline constexpr std::uint32_t ObjectCreateServiceWord = 0x212CC;
 inline constexpr std::uint32_t BulkObjectTeardownServiceWord = 0x212BB;
 inline constexpr std::uint32_t ReleaseOwnedObjectServiceWord = 0x21338;
 
-inline constexpr ObjectHandle NullObjectHandle{0};
-
-[[nodiscard]] constexpr bool valid_object_handle(ObjectHandle handle) noexcept {
-    return handle != NullObjectHandle;
-}
-
 struct OwnedObjectReleaseRequest final {
     ObjectHandle handle{};
     std::uint32_t service_word{ReleaseOwnedObjectServiceWord};
-
-    [[nodiscard]] constexpr bool valid() const noexcept {
-        return valid_object_handle(handle)
-            && service_word == ReleaseOwnedObjectServiceWord;
-    }
 };
 
-[[nodiscard]] constexpr std::optional<OwnedObjectReleaseRequest>
+[[nodiscard]] constexpr OwnedObjectReleaseRequest
 owned_object_release_request(ObjectHandle handle) noexcept {
-    if (!valid_object_handle(handle)) {
-        return std::nullopt;
-    }
     return OwnedObjectReleaseRequest{.handle = handle};
 }
 
@@ -119,10 +105,8 @@ object_create_result_contract(
     ObjectCreateRequest request,
     ObjectHandle returned_handle
 ) noexcept {
-    if (!valid_object_handle(returned_handle)) {
-        return std::nullopt;
-    }
-
+    // No handle sentinel/encoding is assumed here. Even raw value 0 remains
+    // opaque until the retail table ABI proves which values are invalid.
     const auto plan = object_construction_plan(catalog, request.descriptor_word);
     if (!plan) {
         return std::nullopt;
