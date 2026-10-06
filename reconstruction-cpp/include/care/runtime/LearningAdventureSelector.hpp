@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <optional>
 
@@ -13,6 +14,32 @@ inline constexpr std::uint16_t LearningAdventureSelectorDescriptorWord = 0xB448;
 inline constexpr std::uint8_t LearningAdventureSelectorEntryCount = 5;
 inline constexpr ModeId LearningAdventureSelectorExitTarget = ModeId::MainMenu;
 inline constexpr ModeId LearningAdventureSelectorAbcTarget = ModeId::LearningZoneDifficulty;
+
+struct LearningAdventurePrompt final {
+    std::uint16_t event_id{};
+    std::array<std::uint16_t, 2> resource_sequence{};
+};
+
+// Proven B448 selection-name prompt mapping. The first resource component is
+// selection-specific; 0xC0BB is the common second component.
+inline constexpr std::array<
+    LearningAdventurePrompt,
+    LearningAdventureSelectorEntryCount
+> LearningAdventurePrompts{{
+    {0x2031, {0xC0BC, 0xC0BB}}, // Friend
+    {0x202E, {0xC0B8, 0xC0BB}}, // Share
+    {0x202D, {0xC0B7, 0xC0BB}}, // Tenderheart
+    {0x2030, {0xC0BA, 0xC0BB}}, // Bedtime
+    {0x202F, {0xC0B9, 0xC0BB}}, // Funshine
+}};
+
+[[nodiscard]] constexpr std::optional<LearningAdventurePrompt>
+learning_adventure_prompt_for_index(std::uint8_t index) noexcept {
+    if (index >= LearningAdventurePrompts.size()) {
+        return std::nullopt;
+    }
+    return LearningAdventurePrompts[index];
+}
 
 [[nodiscard]] constexpr std::optional<LearningAdventureActivity>
 learning_adventure_activity_for_index(std::uint8_t index) noexcept {
