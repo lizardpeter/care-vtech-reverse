@@ -53,6 +53,7 @@
 #include <care/platform/StartupResourceVm.hpp>
 #include <care/graphics/GraphicsHardware.hpp>
 #include <care/graphics/GraphicsLifecycle.hpp>
+#include <care/graphics/IndexedRenderer.hpp>
 #include <care/graphics/PackedPixels.hpp>
 #include <care/graphics/Rgb555.hpp>
 #include <care/graphics/Spg2xxPpu.hpp>
@@ -922,6 +923,31 @@ int main() {
     const auto indices8 = care::graphics::read_packed_indices(packed8, 0, 3, 8);
     assert(indices8.has_value());
     assert((*indices8)[0] == 7 && (*indices8)[1] == 42 && (*indices8)[2] == 255);
+
+    std::array<std::uint16_t, care::graphics::FullPaletteWords> indexed_palette{};
+    indexed_palette[33] = 0x7C00;
+    indexed_palette[34] = 0x03E0;
+    indexed_palette[42] = 0x001F;
+    indexed_palette[43] = 0xFFFF;
+
+    const auto colored4 = care::graphics::decode_spg_indexed_samples(
+        packed4,
+        0,
+        4,
+        0x0201, // 4-bpp, palette base 32
+        indexed_palette
+    );
+    assert(colored4.has_value());
+    assert(colored4->size() == 4);
+    assert((*colored4)[0].pixel_index == 1);
+    assert((*colored4)[0].palette_index == 33);
+    assert((*colored4)[0].color.rgb == care::graphics::Rgb8{255, 0, 0});
+    assert((*colored4)[1].palette_index == 34);
+    assert((*colored4)[1].color.rgb == care::graphics::Rgb8{0, 255, 0});
+    assert((*colored4)[2].palette_index == 42);
+    assert((*colored4)[2].color.rgb == care::graphics::Rgb8{0, 0, 255});
+    assert((*colored4)[3].palette_index == 43);
+    assert((*colored4)[3].color.transparent);
 
     std::array<std::uint8_t, 4000> synthetic_low_rom{};
     const auto put_word = [&synthetic_low_rom](
