@@ -8,6 +8,7 @@
 #include <care/audio/AudioSlotRuntime.hpp>
 #include <care/audio/AudioImageLayout.hpp>
 #include <care/audio/ImaAdpcm.hpp>
+#include <care/audio/InstrumentTable.hpp>
 #include <care/audio/SunplusVoiceObject.hpp>
 #include <care/audio/SunMidi.hpp>
 #include <care/audio/SunMidiCorpus.hpp>
@@ -147,6 +148,13 @@ static_assert(audio_slot_runtime_flow());
 static_assert(SequenceCount == 27);
 static_assert(VoiceSfxCount == 298);
 static_assert(SequenceVoicePointerCount == 325);
+static_assert(InstrumentTableLowByteStart == 0x101832);
+static_assert(InstrumentTableLowByteEndExclusive == 0x1018EE);
+static_assert(InstrumentFarSegmentMin == 0x0020);
+static_assert(InstrumentFarSegmentMax == 0x002F);
+static_assert(instrument_high_offset(0x200000) == 0);
+static_assert(instrument_high_offset(0x200123) == 0x246);
+
 static_assert(InstrumentObjectCount == 35);
 static_assert(RuntimeAudioSlotCount == 100);
 static_assert(VoiceSampleRateHz == 11'025);
@@ -1204,6 +1212,28 @@ int main() {
     assert(sequence0.has_value());
     assert(sequence0->size() == 2);
     assert((*sequence0)[0] == 0x00 && (*sequence0)[1] == 0x20);
+
+    constexpr std::array<std::uint8_t, 10> synthetic_instrument_table{
+        0x01, 0x00,             // metadata word 0x0001
+        0x00, 0x20, 0x10, 0x00, // far pointer 0x200010
+        0xFF, 0xFF,             // metadata word 0xFFFF
+        0x02, 0x00,             // metadata word 0x0002
+    };
+    const auto instrument_table = parse_instrument_table(
+        synthetic_instrument_table,
+        0,
+        synthetic_instrument_table.size()
+    );
+    assert(instrument_table.has_value());
+    assert(instrument_table->entries.size() == 4);
+    assert(instrument_table->pointer_count() == 1);
+    assert(instrument_table->entries[0].kind
+        == InstrumentTableEntryKind::MetadataWord);
+    assert(instrument_table->entries[1].kind
+        == InstrumentTableEntryKind::FarPointer);
+    assert(instrument_table->entries[1].pointer->pointer_word == 0x200010);
+    assert(instrument_table->entries[1].pointer->high_byte_offset == 0x20);
+    assert(instrument_table->entries[2].metadata->value == 0xFFFF);
 
     constexpr std::array<std::uint8_t, 20> sunmidi_stream{
         0x03, 0x02,             // program: channel 2, program 3
