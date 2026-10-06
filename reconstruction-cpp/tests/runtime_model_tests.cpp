@@ -592,6 +592,50 @@ static_assert(to_underlying(ModeId::FunshineInternal09) == 0x09);
 static_assert(to_underlying(ModeId::MainMenu) == 0x1D);
 static_assert(to_underlying(ModeId::HiddenAudioTest) == 0x25);
 
+static_assert(DifficultyMenuConfirmHandlerWord == 0x18A89);
+static_assert(PlayerCountMenuConfirmHandlerWord == 0x18ADF);
+static_assert(MusicMenuConfirmHandlerWord == 0x18AF9);
+static_assert(bit_backed_menu_initial_state(
+    BitBackedMenuSetting::Difficulty,
+    PersistentState{}
+).selected_index == 0);
+static_assert(bit_backed_menu_initial_state(
+    BitBackedMenuSetting::Difficulty,
+    PersistentState{PersistentState::DifficultyMask}
+).selected_index == 1);
+static_assert(bit_backed_menu_initial_state(
+    BitBackedMenuSetting::PlayerCount,
+    PersistentState{}
+).selected_index == 0);
+static_assert(bit_backed_menu_initial_state(
+    BitBackedMenuSetting::PlayerCount,
+    PersistentState{PersistentState::TwoPlayerMask}
+).selected_index == 1);
+
+constexpr bool bit_backed_menu_apply_flow() {
+    PersistentState state{};
+    apply_bit_backed_menu_selection(
+        state,
+        {BitBackedMenuSetting::Difficulty, 1}
+    );
+    if (!state.difficult()) {
+        return false;
+    }
+    apply_bit_backed_menu_selection(
+        state,
+        {BitBackedMenuSetting::PlayerCount, 1}
+    );
+    if (!state.two_player()) {
+        return false;
+    }
+    apply_bit_backed_menu_selection(
+        state,
+        {BitBackedMenuSetting::Difficulty, 0}
+    );
+    return !state.difficult() && state.two_player();
+}
+static_assert(bit_backed_menu_apply_flow());
+
 static_assert(menu_direction_masks(0x0001).decrement == DirectionMask::Up);
 static_assert(menu_direction_masks(0x0001).increment == DirectionMask::Down);
 static_assert(menu_direction_masks(0x0000).decrement == DirectionMask::Left);
