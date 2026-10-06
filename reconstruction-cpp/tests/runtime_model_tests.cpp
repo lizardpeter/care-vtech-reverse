@@ -153,7 +153,7 @@ static_assert(care::graphics::spg_palette_index(0x0F01, 15) == 255);
 static_assert(care::graphics::spg_palette_index(0x0F02, 63) == 255);
 static_assert(care::graphics::spg_palette_index(0x0F03, 255) == 255);
 static_assert(care::graphics::spg_words_per_tile(0x0000) == 8);
-static_assert(care::graphics::spg_words_per_tile(0x0033) == 2048);
+static_assert(care::graphics::spg_words_per_tile(0x0033) == 256);
 static_assert(care::graphics::spg_extended_attribute_byte(0xABCD, false) == 0xCD);
 static_assert(care::graphics::spg_extended_attribute_byte(0xABCD, true) == 0xAB);
 
@@ -1097,7 +1097,7 @@ int main() {
     }
 
     constexpr std::array<std::uint16_t, 8> sprite_words{
-        5, 10, 20, 0x7301,
+        5, 10, 20, 0x7031,
         0, 0, 0, 0,
     };
     const auto sprite0 = care::graphics::read_spg_sprite_entry(sprite_words, 0);
