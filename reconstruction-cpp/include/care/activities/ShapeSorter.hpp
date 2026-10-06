@@ -66,79 +66,52 @@ shape_sorter_runtime_layout(care::runtime::ModeId mode) noexcept {
 }
 
 
-struct ShapeSorterSerializedObject final {
-    std::uint16_t resource_type_id{};
-    std::uint16_t x{};
-    std::uint16_t y{};
-    std::uint16_t config_state{};
-    std::uint16_t field4{};
-    std::uint16_t marker{};
-};
+inline constexpr std::uint32_t ShapeSorterSpawnListWord = 0x2CB67;
+inline constexpr std::uint16_t ShapeSorterCompanionArg0 = 0x0101;
+inline constexpr std::uint16_t ShapeSorterCompanionArg1 = 0x0000;
 
-struct ShapeSorterManifestView final {
+struct ShapeSorterSpawnView final {
     care::runtime::ModeId mode{};
-    ShapeSorterSerializedObject companion{};
-    std::array<ShapeSorterSerializedObject, ShapeSorterFallingObjectCount> falling{};
+    care::runtime::SpawnObjectConstructionPlan companion{};
+    std::array<
+        care::runtime::SpawnObjectConstructionPlan,
+        ShapeSorterFallingObjectCount
+    > falling{};
 };
 
-[[nodiscard]] inline std::optional<ShapeSorterManifestView>
-shape_sorter_manifest_view(
+[[nodiscard]] inline std::optional<ShapeSorterSpawnView>
+shape_sorter_spawn_view(
     care::runtime::ModeId mode,
     const care::runtime::ModeObjectConstructionManifest& manifest
 ) {
-    if (!is_shape_sorter_mode(mode)) {
+    if (!is_shape_sorter_mode(mode)
+        || manifest.top_level_spawns.size()
+            != static_cast<std::size_t>(ShapeSorterFallingObjectCount) + 1U) {
         return std::nullopt;
     }
 
-    std::optional<ShapeSorterSerializedObject> companion{};
-    std::vector<ShapeSorterSerializedObject> falling{};
-
-    const auto inspect = [&](const care::runtime::ResourceObjectConstructionPlan& object) {
-        const ShapeSorterSerializedObject serialized{
-            .resource_type_id = object.resource_type_id,
-            .x = object.x,
-            .y = object.y,
-            .config_state = object.config_state,
-            .field4 = object.field4,
-            .marker = object.marker,
-        };
-
-        if (object.object.descriptor_word == ShapeSorterCompanionDescriptorWord) {
-            if (companion.has_value()) {
-                return false;
-            }
-            companion = serialized;
-            return true;
-        }
-
-        if (object.object.descriptor_word == ShapeSorterFallingDescriptorWord) {
-            falling.push_back(serialized);
-        }
-        return true;
-    };
-
-    for (const auto& object : manifest.regular_4443) {
-        if (!inspect(object)) {
-            return std::nullopt;
-        }
-    }
-    for (const auto& object : manifest.section_4643) {
-        if (!inspect(object)) {
-            return std::nullopt;
-        }
-    }
-
-    if (!companion.has_value() || falling.size() != ShapeSorterFallingObjectCount) {
+    const auto& companion = manifest.top_level_spawns[0];
+    if (companion.object.descriptor_word != ShapeSorterCompanionDescriptorWord
+        || companion.constructor_arg0 != ShapeSorterCompanionArg0
+        || companion.constructor_arg1 != ShapeSorterCompanionArg1) {
         return std::nullopt;
     }
 
-    ShapeSorterManifestView view{
+    ShapeSorterSpawnView view{
         .mode = mode,
-        .companion = *companion,
+        .companion = companion,
     };
+
     for (std::size_t i = 0; i < ShapeSorterFallingObjectCount; ++i) {
-        view.falling[i] = falling[i];
+        const auto& falling = manifest.top_level_spawns[i + 1U];
+        if (falling.object.descriptor_word != ShapeSorterFallingDescriptorWord
+            || falling.constructor_arg0 != i
+            || falling.constructor_arg1 != 0) {
+            return std::nullopt;
+        }
+        view.falling[i] = falling;
     }
+
     return view;
 }
 
@@ -147,7 +120,7 @@ shape_sorter_manifest_matches_retail_topology(
     care::runtime::ModeId mode,
     const care::runtime::ModeObjectConstructionManifest& manifest
 ) {
-    return shape_sorter_manifest_view(mode, manifest).has_value();
+    return shape_sorter_spawn_view(mode, manifest).has_value();
 }
 
 } // namespace care::activities
