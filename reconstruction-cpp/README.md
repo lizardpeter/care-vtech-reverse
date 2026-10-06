@@ -41,6 +41,7 @@ The project targets **C++26**. Use the newest practical conforming toolchain rat
 - four shared result/rating categories and feedback-mode mapping;
 - exact directional input masks;
 - hidden audio-test entry guard and exact row ranges.
+- conservative startup/system-ROM resource VM decoder for the opcodes with proven operand widths; unresolved opcode contracts stop decoding rather than guessing stream length.
 
 ### Activities
 
@@ -82,6 +83,8 @@ Shape Sorter now has a source-level runtime-family model: modes `0x14..0x17`, co
 - exact 4-word sprite records, center-relative/direct coordinate modes, dimensions, priority, palette, flips and blending;
 - exact per-tile extended-attribute layout (palette, X/Y flip, blend), 512×256 page tile addressing, signed row-scroll behavior, wallpaper lookup, and Page1 → Page2 → sprites composition order for priorities 0..3;
 - executable 320-pixel transparent scanline composition with 9-bit horizontal wrapping/clipping;
+- end-to-end Page 1/Page 2/sprite scanline rendering from tilemaps, packed per-tile attributes, logical graphics bytes, palette RAM, sprite RAM, and the proven four-priority hardware composition order;
+- source-level scene address manifests for the proven `DS=0x3F:[0xFFC2..0xFFC4]` palette-table/graphics roots, including exact palette descriptor slot addresses and tile ROM spans while descriptor word polarity remains raw;
 - proven full 256-word palette upload and 16-word palette-bank upload plans;
 - exact 256-word scroll-RAM clear operation;
 - proven Page 1/Page 2 initial control values, enable/disable behavior, and video-shutdown zero state.
@@ -94,7 +97,7 @@ Shape Sorter now has a source-level runtime-family model: modes `0x14..0x17`, co
 - the full Shape Sorter state machine;
 - exact semantic names for hidden sound-test namespaces `0x2000..0x218C` and `0xC000..0xC01F`;
 - remaining SunMidi command-field semantics and the candidate program-to-instrument remap (a dedicated xref proof probe now targets the candidate table at LOW `0x1017D8`);
-- exact Care Bears scene-to-ROM graphics/palette manifests: the hardware renderer is reconstructed, but the runtime DS=0x3F palette/segment roots still need to be resolved against the active V.Smile bank state;
+- exact live Care Bears scene-to-ROM manifests: the SPG2xx address/render pipeline is reconstructed, but the active V.Smile bank values behind `DS=0x3F:[0xFFC2..0xFFC4]` and the two-word palette-descriptor polarity still need direct runtime/static proof;
 - complete runtime object implementations and per-class event-handler bodies.
 
 ## Build
