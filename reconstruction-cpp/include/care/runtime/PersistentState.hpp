@@ -58,6 +58,25 @@ public:
         assign_bit(completion_mask(activity), value);
     }
 
+    // Retail helper 0x29614 accepts a compact completion field where
+    // Friend/Share/Tenderheart/Bedtime/Funshine are bits 0..4, then merges
+    // that field into persistent bits 3..7 of 0x21FD.
+    constexpr void merge_compact_adventure_completion(
+        std::uint16_t compact_flags
+    ) noexcept {
+        const auto persistent_bits = static_cast<std::uint16_t>(
+            (compact_flags & 0x001FU) << 3U
+        );
+        raw_ = static_cast<std::uint16_t>(raw_ | persistent_bits);
+    }
+
+    [[nodiscard]] static constexpr std::uint16_t
+    persistent_completion_bits_from_compact(std::uint16_t compact_flags) noexcept {
+        return static_cast<std::uint16_t>(
+            (compact_flags & 0x001FU) << 3U
+        );
+    }
+
     [[nodiscard]] static constexpr std::uint16_t completion_mask(AdventureActivity activity) noexcept {
         switch (activity) {
         case AdventureActivity::Friend: return 0x0008;
