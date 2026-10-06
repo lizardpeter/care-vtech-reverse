@@ -25,7 +25,12 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from activity_state_map import direct_mem
+from activity_state_map import (
+    all_method_starts,
+    descriptor_map,
+    direct_mem,
+    walk_method,
+)
 from class_descriptors import immediate16_load, words_from
 from unsp_cfg import decode_control, walk
 
@@ -50,19 +55,60 @@ def context(words: list[int], pc: int, radius: int = 6) -> dict:
     }
 
 
-def direct_callers(words: list[int], target: int) -> list[dict]:
+
+
+def build_method_owner_index(words: list[int]) -> dict[int, list[dict]]:
+    descs = descriptor_map(words)
+    method_starts = all_method_starts(descs)
+    owners: dict[int, list[dict]] = defaultdict(list)
+
+    for descriptor_word, desc in descs.items():
+        methods = [
+            ("constructor", None, desc["constructor_target_word"]),
+            ("destructor", None, desc["destructor_target_word"]),
+        ]
+        methods.extend(
+            ("event", handler["event_id"], handler["target_word"])
+            for handler in desc["handlers"]
+            if not handler.get("null")
+        )
+
+        for role, event_id, method_word in methods:
+            pcs = walk_method(words, method_word, method_starts)
+            owner = {
+                "descriptor_word": descriptor_word,
+                "method_role": role,
+                "event_id": event_id,
+                "method_word": method_word,
+            }
+            for pc in pcs:
+                owners[pc].append(owner)
+
+    return owners
+
+def direct_callers(
+    words: list[int],
+    target: int,
+    owner_index: dict[int, list[dict]],
+) -> list[dict]:
     rows = []
     for pc in range(max(0, CODE_LO), min(CODE_HI, len(words))):
         ins = decode_control(words, pc)
         if ins.kind == "call" and ins.target == target:
             rows.append({
                 "call_word": pc,
+                "owners": owner_index.get(pc, []),
                 "context": context(words, pc),
             })
     return rows
 
 
-def service_report(words: list[int], name: str, root: int) -> dict:
+def service_report(
+    words: list[int],
+    name: str,
+    root: int,
+    owner_index: dict[int, list[dict]],
+) -> dict:
     cfg = walk(words, [root], include_instruction_words=True)
     pcs = set(cfg["instruction_words"])
 
@@ -119,7 +165,7 @@ def service_report(words: list[int], name: str, root: int) -> dict:
             for target, refs in calls.most_common()
         ],
         "direct_call_sites": call_sites,
-        "direct_callers": direct_callers(words, root),
+        "direct_callers": direct_callers(words, root, owner_index),
     }
 
 
@@ -130,8 +176,9 @@ def main() -> None:
     args = ap.parse_args()
 
     words = words_from(args.rom.read_bytes())
+    owner_index = build_method_owner_index(words)
     reports = {
-        name: service_report(words, name, root)
+        name: service_report(words, name, root, owner_index)
         for name, root in SERVICES.items()
     }
 
@@ -159,7 +206,8 @@ def main() -> None:
     report = {
         "method": (
             "conservative service-root CFG + exact direct-memory sites + "
-            "immediate values + global direct-caller scan"
+            "immediate values + global direct-caller scan + class/method "
+            "caller ownership attribution"
         ),
         "services": reports,
         "shared_low_ram_globals": shared,
