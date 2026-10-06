@@ -2,6 +2,11 @@
 #include <cassert>
 
 #include <care/activities/ActivityState.hpp>
+#include <care/activities/Tenderheart.hpp>
+#include <care/activities/NumberMatching.hpp>
+#include <care/activities/FunshineBear.hpp>
+#include <care/activities/BedtimeBear.hpp>
+#include <care/activities/AlphabetAdventure.hpp>
 #include <care/activities/ColorChampionObjects.hpp>
 #include <care/activities/ShapeSorter.hpp>
 #include <care/activities/ShareBear.hpp>
@@ -834,6 +839,68 @@ static_assert(AlphabetAdventureState::active_player_progress_slots(false) == 1);
 static_assert(AlphabetAdventureState::active_player_progress_slots(true) == 2);
 static_assert(NumberMatchingState::player_setup_passes(false) == 1);
 static_assert(NumberMatchingState::player_setup_passes(true) == 2);
+static_assert(TenderheartMode == ModeId::TenderheartColors);
+static_assert(TenderheartPrimaryDescriptorWord == 0xBD91);
+static_assert(TenderheartRelatedDescriptors[0] == 0xB5AB);
+static_assert(TenderheartRelatedDescriptors[1] == 0xB6BD);
+static_assert(TenderheartSharedStateFirstWord == 0x0008);
+static_assert(TenderheartSharedStateLastWord == 0x0011);
+static_assert(TenderheartRuntimeContract::for_difficulty(Difficulty::Easy)
+    .missing_color_target == 4);
+static_assert(TenderheartRuntimeContract::for_difficulty(Difficulty::Difficult)
+    .missing_color_target == 6);
+
+static_assert(BedtimeMode == ModeId::BedtimeNumbers);
+static_assert(BedtimeControllerDescriptorWord == 0xB7B9);
+static_assert(BedtimeRequestedNumberGeneratorWord == 0x1E5C4);
+static_assert(BedtimeRequestedNumberGlobal == 0x0057);
+static_assert(BedtimeRawPopulationStateFirstWord == 0x0064);
+static_assert(BedtimeRawPopulationStateLastWord == 0x0067);
+static_assert(bedtime_requested_number(Difficulty::Easy, 0) == 8);
+static_assert(bedtime_requested_number(Difficulty::Difficult, 19) == 20);
+
+static_assert(FunshineModes[0] == ModeId::FunshineA);
+static_assert(FunshineModes[1] == ModeId::FunshineB);
+static_assert(FunshineControllerDescriptorWord == 0xBAEA);
+static_assert(FunshineTargetLettersGlobal == 0x0020);
+static_assert(FunshinePerObjectStateFirstWord == 0x001B);
+static_assert(FunshinePerObjectStateLastWord == 0x001C);
+static_assert(funshine_target_letters(Difficulty::Easy) == 12);
+static_assert(funshine_target_letters(Difficulty::Difficult) == 16);
+
+static_assert(AlphabetAdventureMode == ModeId::AlphabetAdventure);
+static_assert(AlphabetAdventureControllerDescriptorWord == 0xBD1F);
+static_assert(AlphabetAdventureInitializerWord == 0x2AD74);
+static_assert(AlphabetPlayer1ProgressWord == 0x008A);
+static_assert(AlphabetPlayer2ProgressWord == 0x008B);
+static_assert(AlphabetAdventureRuntimeContract::for_settings(
+    Difficulty::Easy, false
+).target_star_buddies == 10);
+static_assert(AlphabetAdventureRuntimeContract::for_settings(
+    Difficulty::Difficult, true
+).target_star_buddies == 15);
+static_assert(AlphabetAdventureRuntimeContract::for_settings(
+    Difficulty::Difficult, true
+).active_player_progress_slots == 2);
+
+static_assert(NumberMatchingModes[0] == ModeId::NumberMatchingA);
+static_assert(NumberMatchingModes[1] == ModeId::NumberMatchingB);
+static_assert(NumberMatchingControllerDescriptors[0] == 0xBA2C);
+static_assert(NumberMatchingControllerDescriptors[1] == 0xBBC2);
+static_assert(NumberMatchingInitializerWord == 0x25316);
+static_assert(NumberMatchingPlayerSetupWord == 0x2536E);
+static_assert(number_matching_runtime_mode(false) == ModeId::NumberMatchingA);
+static_assert(number_matching_runtime_mode(true) == ModeId::NumberMatchingB);
+static_assert(NumberMatchingRuntimeContract::for_settings(
+    Difficulty::Easy, false
+).target_pairs == 6);
+static_assert(NumberMatchingRuntimeContract::for_settings(
+    Difficulty::Difficult, true
+).target_pairs == 9);
+static_assert(NumberMatchingRuntimeContract::for_settings(
+    Difficulty::Difficult, true
+).player_setup_passes == 2);
+
 static_assert(ShareBearSetupWord == 0x1129B);
 static_assert(ShareBearGeneratorWord0 == 0x11609);
 static_assert(ShareBearGeneratorWord1 == 0x117DF);
