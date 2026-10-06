@@ -1215,7 +1215,7 @@ int main() {
 
     constexpr std::array<std::uint8_t, 10> synthetic_instrument_table{
         0x01, 0x00,             // metadata word 0x0001
-        0x00, 0x20, 0x10, 0x00, // far pointer 0x200010
+        0x20, 0x00, 0x10, 0x00, // far pointer 0x200010
         0xFF, 0xFF,             // metadata word 0xFFFF
         0x02, 0x00,             // metadata word 0x0002
     };
