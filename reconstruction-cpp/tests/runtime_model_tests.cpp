@@ -44,6 +44,7 @@
 #include <care/runtime/TargetedResourceCommand.hpp>
 #include <care/runtime/RetailGlobals.hpp>
 #include <care/runtime/RuntimeTransitionPlan.hpp>
+#include <care/runtime/RuntimeObjectSet.hpp>
 #include <care/runtime/MenuConfig.hpp>
 #include <care/runtime/MenuController.hpp>
 #include <care/runtime/ModeTransition.hpp>
@@ -1229,6 +1230,46 @@ int main() {
     assert(active_mode_descriptors.size() == 5);
     assert(active_mode_descriptors[0] == B4D4MenuDescriptorWord);
     assert(active_mode_descriptors[4] == LearningAdventureSelectorDescriptorWord);
+
+    auto runtime_objects = materialize_mode_object_set(*mode_manifest);
+    assert(runtime_objects.objects.size() == 5);
+    assert(runtime_objects.objects[0].slot.ordinal == 0);
+    assert(runtime_objects.objects[4].slot.ordinal == 4);
+    assert(runtime_objects.objects[0].storage.words.size() == 10);
+    assert(runtime_objects.objects[4].storage.words.size() == 10);
+    assert(!runtime_objects.objects[0].retail_handle.has_value());
+
+    const auto& runtime_spawn_source =
+        std::get<SpawnObjectSourceData>(runtime_objects.objects[0].source);
+    assert(runtime_spawn_source.constructor_arg0 == 0);
+    assert(runtime_spawn_source.constructor_arg1 == 500);
+
+    const auto& runtime_compact_source =
+        std::get<CompactResourceSourceData>(runtime_objects.objects[1].source);
+    assert(runtime_compact_source.raw_field0 == 0x1111);
+    assert(runtime_compact_source.raw_field1 == 0x0022);
+
+    const auto& runtime_resource_source =
+        std::get<ResourceObjectSourceData>(runtime_objects.objects[2].source);
+    assert(runtime_resource_source.resource_type_id == 0x0100);
+    assert(runtime_resource_source.x == 12);
+    assert(runtime_resource_source.y == 34);
+    assert(runtime_resource_source.field4 == 0x9999);
+
+    assert(assign_retail_handle(runtime_objects, 0, ObjectHandle{0}));
+    assert(runtime_objects.objects[0].retail_handle == ObjectHandle{0});
+    assert(assign_retail_handle(runtime_objects, 4, ObjectHandle{0x1234}));
+    assert(runtime_objects.objects[4].retail_handle == ObjectHandle{0x1234});
+    assert(!assign_retail_handle(runtime_objects, 5, ObjectHandle{1}));
+
+    const auto runtime_enter = runtime_object_event_plan(
+        catalog,
+        runtime_objects.objects[4],
+        to_underlying(EventId::ModeEnter)
+    );
+    assert(runtime_enter.has_value());
+    assert(runtime_enter->object.ordinal == 4);
+    assert(runtime_enter->dispatch.handler_target_word == 1520);
 
     const auto object_slots = mode_object_slots(*mode_manifest);
     assert(object_slots.size() == 5);
