@@ -765,6 +765,23 @@ static_assert(mode_background_music_plan(PersistentState{}).playback_service_wor
 static_assert(hidden_audio_test_entry(ModeId::MainMenu, 2) == ModeId::HiddenAudioTest);
 static_assert(!hidden_audio_test_entry(ModeId::MainMenu, 1).has_value());
 static_assert(!hidden_audio_test_entry(ModeId::MusicOptions, 2).has_value());
+static_assert(SharedPlayerCountConfirmHandlerWord == 0x18ADF);
+constexpr bool shared_player_count_mutation_flow() {
+    PersistentState state{};
+    apply_adventure_player_count_choice(state, true);
+    if (!state.two_player()) {
+        return false;
+    }
+    apply_adventure_player_count_choice(state, false);
+    if (state.two_player()) {
+        return false;
+    }
+    return choose_learning_zone_player_count(state, true)
+        == ModeId::LearningZoneSelector
+        && state.two_player();
+}
+static_assert(shared_player_count_mutation_flow());
+
 static_assert(LearningZonePlayerCountGateWord == 0x2B8A3);
 static_assert(GpioPortCRegister == 0x3D0B);
 static_assert(GpioPortCIoc5Mask == 0x0020);
