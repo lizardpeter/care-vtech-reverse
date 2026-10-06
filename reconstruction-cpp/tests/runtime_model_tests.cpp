@@ -141,7 +141,7 @@ static_assert(ForcedAudioSlotReleaseWord == 0x0F525);
 static_assert(AudioSlotMetadataTable0 == 0x065E);
 static_assert(AudioSlotMetadataTable1 == 0x065F);
 static_assert(AudioSlotMetadataTable2 == 0x0660);
-static_assert(AudioSlotFreeSentinel == 0xFFFF);
+static_assert(AudioSlotClearedSentinel == 0xFFFF);
 static_assert(known_audio_playback_backend(0x8000) == AudioPlaybackBackend::Sequence);
 static_assert(known_audio_playback_backend(0x801A) == AudioPlaybackBackend::Sequence);
 static_assert(known_audio_playback_backend(0x2000) == AudioPlaybackBackend::Effect);
@@ -155,19 +155,17 @@ static_assert(AudioSlotReleaseEvent == EventId::AudioSlotReleased);
 
 constexpr bool audio_slot_runtime_flow() {
     AudioSlotRuntime runtime{};
-    if (runtime.first_free_slot() != 0) {
-        return false;
-    }
     runtime.slots[0].field_065e = 1;
     runtime.slots[0].field_065f = 2;
     runtime.slots[0].field_0660 = 3;
-    if (runtime.first_free_slot() != 1) {
+    if (runtime.slots[0].cleared()) {
         return false;
     }
-    if (!runtime.force_release(0) || !runtime.slots[0].free()) {
+    if (!runtime.clear_metadata_after_forced_release(0)
+        || !runtime.slots[0].cleared()) {
         return false;
     }
-    return !runtime.force_release(RuntimeAudioSlotCount);
+    return !runtime.clear_metadata_after_forced_release(RuntimeAudioSlotCount);
 }
 static_assert(audio_slot_runtime_flow());
 
