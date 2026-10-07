@@ -1,0 +1,34 @@
+{
+  "source_build": {
+    "low_crc32": "f0f2bd0f",
+    "low_sha1": "a27f105fe32c3bfeb0ac4d745faafe1a12859045"
+  },
+  "full_palette_loader_word": "0x1A10F",
+  "bank_palette_loader_word": "0x1A127",
+  "block_transfer_word": "0x00BF93",
+  "palette_table_globals": {
+    "offset": "0x0015",
+    "segment": "0x0016"
+  },
+  "descriptor_words": [
+    {
+      "index": 0,
+      "meaning": "source word offset"
+    },
+    {
+      "index": 1,
+      "meaning": "source segment"
+    }
+  ],
+  "full_upload": {
+    "destination": "0x2B00",
+    "count_words": 256
+  },
+  "bank_upload": {
+    "source_offset_adjustment": "16 * bank",
+    "source_segment_adjustment": 0,
+    "destination_adjustment": "16 * bank",
+    "count_words": 16
+  },
+  "confidence": "direct register/stack flow into block transfer"
+}
