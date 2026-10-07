@@ -59,14 +59,15 @@ constexpr void set_player_count(PersistentState& state, bool two_player) noexcep
 }
 
 // Adventure-side mode 0x11 and Learning-Zone mode 0x1C both reach the same
-// B4D4 confirmation handler at 0x18ADF. The persistent-state mutation is
-// therefore exact even though the post-confirm destination of 0x11 is not yet
-// independently preserved in the checked-in evidence.
-constexpr void apply_adventure_player_count_choice(
+// B4D4 confirmation handler at 0x18ADF. Their data-driven action lists then
+// diverge: 0x11 has the deterministic target [0x05], while 0x1C has [0x1B].
+[[nodiscard]] constexpr ModeId
+choose_adventure_player_count(
     PersistentState& state,
     bool two_player
 ) noexcept {
     set_player_count(state, two_player);
+    return ModeId::LearningAdventureSelector;
 }
 
 // Adventure Easy/Difficult mode 0x0F writes bit 0 and proceeds through the
