@@ -5,11 +5,13 @@
 
 namespace care::runtime {
 
-// Event 0x2034 is intentionally left numerically named. The receiver/sender
-// evidence proves a targeted command contract, but not yet a sufficiently
-// narrow player-facing semantic name.
+// Event 0x2034 is intentionally left numerically named. Fresh sender/receiver
+// evidence proves a globally broadcast but receiver-key-targeted command bus.
+// The remaining payload words/actions are still intentionally unnamed.
 inline constexpr std::uint16_t TargetedResourceCommandEvent2034 = 0x2034;
 inline constexpr std::uint32_t Generic2034ReceiverWord = 0x26C78;
+inline constexpr std::uint32_t Generic2034ReceiverConstructorWord = 0x26AD5;
+inline constexpr std::uint16_t Unmatched2034TargetKey = 0xFFFF;
 
 // Matching receivers observed in this command family route through these
 // shared resource/audio/visual services. Their presence is evidence about the
@@ -22,27 +24,42 @@ inline constexpr std::array<std::uint32_t, 5> TargetedCommandRelatedServices{
     0x0F525,
 };
 
-// B4D4 menu traffic has directly observed subcommand/state values 4, 5, and 6.
-// Their narrower meanings remain deliberately unresolved.
-inline constexpr std::array<std::uint16_t, 3> ObservedMenu2034Subcommands{
+// BB92 constructor 0x26AD5 maps its resource/object type to a compact target
+// key stored in instance field +3. Handler 0x26C78 compares the incoming key
+// against that field and returns immediately on mismatch.
+[[nodiscard]] constexpr std::uint16_t
+bb92_target_key_for_resource_type(std::uint16_t resource_type) noexcept {
+    switch (resource_type) {
+    case 0x045D: return 0;
+    case 0x045E: return 1;
+    case 0x0460: return 2;
+    case 0x0461: return 3;
+    case 0x8000: return 4;
+    case 0x8001: return 5;
+    case 0x045F: return 6;
+    default: return Unmatched2034TargetKey;
+    }
+}
+
+// B4D4 menu traffic directly supplies keys 4 and 5 and also dynamic keys;
+// key 6 is independently present in the BB92 resource-type mapping. These
+// values are target keys, not proven command/subcommand values.
+inline constexpr std::array<std::uint16_t, 3> ObservedMenu2034TargetKeys{
     4, 5, 6,
 };
 
-// Source-facing semantic representation of the contract proven by BB92
-// handler 0x26C78. This does NOT claim a final binary payload word layout:
-// the dispatcher ABI/argument placement remains under reverse engineering.
 struct TargetedResourceCommand2034 final {
     std::uint16_t target_key{};
-    std::uint16_t subcommand{};
 
-    [[nodiscard]] constexpr bool targets(std::uint16_t receiver_key) const noexcept {
+    [[nodiscard]] constexpr bool
+    targets(std::uint16_t receiver_key) const noexcept {
         return target_key == receiver_key;
     }
 };
 
 [[nodiscard]] constexpr bool
-is_observed_menu_2034_subcommand(std::uint16_t value) noexcept {
-    for (const auto observed : ObservedMenu2034Subcommands) {
+is_observed_menu_2034_target_key(std::uint16_t value) noexcept {
+    for (const auto observed : ObservedMenu2034TargetKeys) {
         if (value == observed) {
             return true;
         }
