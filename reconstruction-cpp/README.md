@@ -54,6 +54,7 @@ The project targets **C++26**. Use the newest practical conforming toolchain rat
 - Number Matching: dedicated runtime contract for `BA2C/BBC2`, initializer `0x25316`, player setup `0x2536E`, `6 / 9` pairs, and resolved `0x18` one-player / `0x19` two-player routing;
 - Color Champion: dedicated runtime contract with difficulty init `0x17E39`, exact `0x0034 == 0x0033` comparison at `0x181A2`, continuation event `0x200F`, completion path `0x18469`, paired player state, and `0x0045 = 4 / 1` initialization;
 - exact mode families for all nine retail learning activities;
+- exact Learning Zone rating formulas and common `0x295B9` code-to-rating-mode mapper for Alphabet, Number Matching, Shape Sorter, and Color Champion;
 - exact per-mode resource pointer-table decoding and both serialized object loader formats (`0x4443` compact-head and `0x4643` seven-word), preserving resource type, X/Y placement, config/state, unresolved field 4, and class descriptor.
 
 Shape Sorter now has a source-level runtime-family model: modes `0x14..0x17`, common initializer `0x2B4B5`, one `BE45` companion plus four `BAB8` falling objects, and still-raw events `0x2004/0x2010`. Their narrower event semantics remain intentionally unresolved.
@@ -86,20 +87,20 @@ Shape Sorter now has a source-level runtime-family model: modes `0x14..0x17`, co
 - executable 320-pixel transparent scanline composition with 9-bit horizontal wrapping/clipping;
 - end-to-end Page 1/Page 2/sprite scanline rendering from tilemaps, packed per-tile attributes, logical graphics bytes, palette RAM, sprite RAM, and the proven four-priority hardware composition order;
 - the indexed tile-page renderer explicitly rejects bitmap, HiColor, horizontal-compression, and vertical-compression modes until their distinct hardware fetch semantics are reconstructed, preventing plausible-but-wrong fallback rendering;
-- source-level scene address manifests for the proven `DS=0x3F:[0xFFC2..0xFFC4]` palette-table/graphics roots, including exact palette descriptor slot addresses and tile ROM spans while descriptor word polarity remains raw;
+- source-level scene address manifests for the proven `DS=0x3F:[0xFFC2..0xFFC4]` palette-table/graphics roots, including exact palette descriptor slot addresses, proven offset/segment descriptor order, and tile ROM spans;
 - proven full 256-word palette upload and 16-word palette-bank upload plans;
 - exact 256-word scroll-RAM clear operation;
 - proven Page 1/Page 2 initial control values, enable/disable behavior, and video-shutdown zero state.
 
 ## Still intentionally unresolved
 
-- the narrower source-level name and complete payload contract for event `0x2034`;
+- the narrower source-level name and remaining payload/action contract for event `0x2034`; the BB92 resource-type → receiver-key mapping and menu target keys are now proven;
 - gameplay events such as `0x2004`, `0x2010`, `0x2016`, `0x2028`, and `0x200B`;
 - exact Share/Funshine variant-selection semantics beyond the already-proven mode families;
 - the full Shape Sorter state machine;
 - exact semantic names for hidden sound-test namespaces `0x2000..0x218C` and `0xC000..0xC01F`;
 - remaining SunMidi command-field semantics and the candidate program-to-instrument remap (a dedicated xref proof probe now targets the candidate table at LOW `0x1017D8`);
-- exact live Care Bears scene-to-ROM manifests: the SPG2xx address/render pipeline is reconstructed, but the active V.Smile bank values behind `DS=0x3F:[0xFFC2..0xFFC4]` and the two-word palette-descriptor polarity still need direct runtime/static proof;
+- exact live Care Bears scene-to-ROM manifests: the SPG2xx address/render pipeline and palette-descriptor offset/segment order are reconstructed, but the active V.Smile bank values behind `DS=0x3F:[0xFFC2..0xFFC4]` and the game-side data-driven page/tilemap/sprite bindings still need proof;
 - complete runtime object implementations and per-class event-handler bodies.
 
 ## Build
