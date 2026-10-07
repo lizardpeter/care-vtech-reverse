@@ -61,16 +61,22 @@ persistent_activity(LearningAdventureActivity activity) noexcept {
     return AdventureActivity::Friend;
 }
 
-// The selector condition for Share is exactly the saved difficulty bit.
-// Which polarity selects 0x0B vs 0x0C is intentionally left unresolved here.
+// B448::OK at 0x257A3 proves the complete Share polarity:
+// difficulty bit clear -> 0x0B; difficulty bit set -> 0x0C.
 [[nodiscard]] constexpr bool
 share_variant_selector_bit(const PersistentState& persistent) noexcept {
     return persistent.difficult();
 }
 
-// Funshine uses platform status derived from the sum of I/O words
-// 0x3D2C + 0x3D2D. The recovered branch is parity/status based, but the
-// 0x06/0x08 polarity is intentionally not guessed.
+[[nodiscard]] constexpr ModeId
+share_variant_mode(const PersistentState& persistent) noexcept {
+    return persistent.difficult()
+        ? ModeId::ShareB
+        : ModeId::ShareA;
+}
+
+// B448::OK also proves the Funshine polarity from the platform-status sum:
+// even parity -> mode 0x08; odd parity -> mode 0x06.
 [[nodiscard]] constexpr bool
 funshine_variant_selector_parity(
     std::uint16_t io_3d2c,
@@ -78,6 +84,16 @@ funshine_variant_selector_parity(
 ) noexcept {
     return ((static_cast<std::uint32_t>(io_3d2c)
         + static_cast<std::uint32_t>(io_3d2d)) & 1U) != 0;
+}
+
+[[nodiscard]] constexpr ModeId
+funshine_variant_mode(
+    std::uint16_t io_3d2c,
+    std::uint16_t io_3d2d
+) noexcept {
+    return funshine_variant_selector_parity(io_3d2c, io_3d2d)
+        ? ModeId::FunshineA
+        : ModeId::FunshineB;
 }
 
 struct LearningAdventureSelectorState final {
