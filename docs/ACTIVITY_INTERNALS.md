@@ -137,6 +137,42 @@ roughly doubled `BEA2/BEAE` gameplay populations compared with mode `0x18`.
 The convergence is now strong enough to resolve the variant mapping:
 **`0x18` = one player; `0x19` = two players**.
 
+## Learning Zone rating formulas
+
+Fresh decode of the authoritative 92180-US LOW image closes the four Learning
+Zone result formulas. All four compute a small rating code and call common
+mapper `0x295B9`, which requests a normal `0x0804` mode transition:
+
+| code | rating mode |
+|---:|---:|
+| `3` | `0x26` |
+| `2` | `0x21` |
+| `1` | `0x23` |
+| other / `0` | `0x22` |
+
+The metric fields stay numerically named where their player-facing meaning is
+not yet proven.
+
+**Number Matching** (`0x13F50`, P1 `0x0016`, P2 `0x0017`):
+one-player `<=1→2`, `2..4→1`, `>4→0`; two-player
+`P1<P2→2`, equal `→1`, `P1>P2→0`.
+
+**Shape Sorter** (`0x22884`, P1 `0x0031`, P2 `0x003F`):
+one-player `<=4→2`, `5..10→1`, `>10→0`; two-player
+`P1<P2→2`, equal `→1`, `P1>P2→0`.
+
+**Alphabet Adventure** (`0x1942B`, P1 `0x008A`, P2 `0x008B`):
+one-player Easy `<=4→0`, `5..7→1`, `>7→2`; Difficult
+`<=6→0`, `7..11→1`, `>11→2`. In two-player mode, if both
+players are at or below the joint threshold (4 Easy / 6 Difficult), code
+`3` is produced; otherwise `P1>P2→2`, equal `→1`, `P1<P2→0`.
+
+**Color Champion** (`0x184E0`, P1 `0x0043`, P2 `0x0044`):
+one-player Easy `<=2→0`, `3..4→1`, `>4→2`; Difficult
+`<=4→0`, `5..7→1`, `>7→2`. In two-player mode, if both are at
+or below the joint threshold (2 Easy / 3 Difficult), code `3` is produced;
+otherwise `P1<P2→0`, equal `→1`, `P1>P2→2`.
+
 ## Global settings bits
 
 The generic menu controller has now separated two superficially similar
