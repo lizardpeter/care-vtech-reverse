@@ -956,12 +956,14 @@ static_assert(color_champion_rating_code(Difficulty::Easy, true, 4, 3)
 static_assert(SharedPlayerCountConfirmHandlerWord == 0x18ADF);
 constexpr bool shared_player_count_mutation_flow() {
     PersistentState state{};
-    apply_adventure_player_count_choice(state, true);
-    if (!state.two_player()) {
+    if (choose_adventure_player_count(state, true)
+            != ModeId::LearningAdventureSelector
+        || !state.two_player()) {
         return false;
     }
-    apply_adventure_player_count_choice(state, false);
-    if (state.two_player()) {
+    if (choose_adventure_player_count(state, false)
+            != ModeId::LearningAdventureSelector
+        || state.two_player()) {
         return false;
     }
     return choose_learning_zone_player_count(state, true)
