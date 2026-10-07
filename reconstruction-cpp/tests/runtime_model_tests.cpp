@@ -540,12 +540,22 @@ static_assert(TargetedResourceCommandEvent2034 == 0x2034);
 static_assert(Generic2034ReceiverWord == 0x26C78);
 static_assert(TargetedCommandRelatedServices.size() == 5);
 static_assert(TargetedCommandRelatedServices[1] == 0x0EF45);
-static_assert(is_observed_menu_2034_subcommand(4));
-static_assert(is_observed_menu_2034_subcommand(5));
-static_assert(is_observed_menu_2034_subcommand(6));
-static_assert(!is_observed_menu_2034_subcommand(3));
-static_assert(TargetedResourceCommand2034{0x0431, 5}.targets(0x0431));
-static_assert(!TargetedResourceCommand2034{0x0431, 5}.targets(0x0432));
+static_assert(Generic2034ReceiverConstructorWord == 0x26AD5);
+static_assert(Unmatched2034TargetKey == 0xFFFF);
+static_assert(bb92_target_key_for_resource_type(0x045D) == 0);
+static_assert(bb92_target_key_for_resource_type(0x045E) == 1);
+static_assert(bb92_target_key_for_resource_type(0x0460) == 2);
+static_assert(bb92_target_key_for_resource_type(0x0461) == 3);
+static_assert(bb92_target_key_for_resource_type(0x8000) == 4);
+static_assert(bb92_target_key_for_resource_type(0x8001) == 5);
+static_assert(bb92_target_key_for_resource_type(0x045F) == 6);
+static_assert(bb92_target_key_for_resource_type(0x1234) == 0xFFFF);
+static_assert(is_observed_menu_2034_target_key(4));
+static_assert(is_observed_menu_2034_target_key(5));
+static_assert(is_observed_menu_2034_target_key(6));
+static_assert(!is_observed_menu_2034_target_key(3));
+static_assert(TargetedResourceCommand2034{0x0431}.targets(0x0431));
+static_assert(!TargetedResourceCommand2034{0x0431}.targets(0x0432));
 
 constexpr bool activation_state_flow() {
     ActivationState state{};
