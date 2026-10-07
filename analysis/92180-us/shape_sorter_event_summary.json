@@ -1,0 +1,96 @@
+{
+  "source_build": {
+    "low_crc32": "f0f2bd0f",
+    "low_sha1": "a27f105fe32c3bfeb0ac4d745faafe1a12859045"
+  },
+  "modes": [
+    "0x14",
+    "0x15",
+    "0x16",
+    "0x17"
+  ],
+  "common_mode_record": {
+    "primary_spawn_list_word": "0x2CB67",
+    "secondary_callback_word": "0x2B4B5",
+    "flags": "0x800F"
+  },
+  "top_level_spawns": [
+    {
+      "descriptor": "0xBE45",
+      "arg0": "0x0101",
+      "arg1": "0x0000"
+    },
+    {
+      "descriptor": "0xBAB8",
+      "arg0": 0,
+      "arg1": 0
+    },
+    {
+      "descriptor": "0xBAB8",
+      "arg0": 1,
+      "arg1": 0
+    },
+    {
+      "descriptor": "0xBAB8",
+      "arg0": 2,
+      "arg1": 0
+    },
+    {
+      "descriptor": "0xBAB8",
+      "arg0": 3,
+      "arg1": 0
+    }
+  ],
+  "bab8": {
+    "instance_words": 8,
+    "constructor_word": "0x27DE7",
+    "destructor_word": "0x27E29",
+    "handlers": {
+      "0x0103": "0x27E98",
+      "0x2014": "0x27E63",
+      "0x2015": "0x27E6C",
+      "0x201E": "0x27F77"
+    },
+    "receives_0x2004": false,
+    "receives_0x2010": false,
+    "audio_release_sends": [
+      {
+        "event": "0x2010",
+        "load_word": "0x27EEE",
+        "dispatch_word": "0x27EF1"
+      },
+      {
+        "event": "0x2004",
+        "load_word": "0x27F4C",
+        "dispatch_word": "0x27F4F"
+      }
+    ],
+    "shared_global_reads": [
+      "0x0010",
+      "0x0011"
+    ]
+  },
+  "event_0x2010": {
+    "direct_sender_count": 1,
+    "sender": "BAB8 event 0x0103",
+    "receiver_count": 1,
+    "receiver_descriptor": "0xB8E1",
+    "receiver_handler_word": "0x232BD",
+    "receiver_occurrence": "one serialized B8E1 object in each Shape Sorter mode",
+    "semantics": "single-purpose Shape Sorter state write; narrower name still open"
+  },
+  "event_0x2004": {
+    "direct_sender_count": 8,
+    "receiver_count": 16,
+    "sender_families": [
+      "Share Bear",
+      "Funshine Bear",
+      "Bedtime Bear",
+      "Tenderheart Bear",
+      "Alphabet Adventure",
+      "Friend Bear Matching",
+      "Shape Sorter"
+    ],
+    "semantics": "shared gameplay progression/resolution signal frequently emitted after audio-slot release; narrower name still open"
+  }
+}
