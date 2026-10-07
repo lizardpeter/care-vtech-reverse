@@ -2111,6 +2111,28 @@ int main() {
         B4D4MenuDescriptorWord,
     };
     assert(SharedEventDispatcherWord == 0x1C278);
+    static_assert(RetailEventFrameWordCount == 7);
+    static_assert(RetailEventPayloadWordCount == 4);
+    constexpr auto transition_frame = retail_event_frame(
+        to_underlying(EventId::RequestModeTransition),
+        {0x2209, 0x220A},
+        {
+            static_cast<std::uint16_t>(ModeId::FriendMatching),
+            0x0804,
+            0,
+            0,
+        }
+    );
+    constexpr auto transition_frame_words = transition_frame.words();
+    static_assert(transition_frame_words[0] == 0x2003);
+    static_assert(transition_frame_words[1] == 0x2209);
+    static_assert(transition_frame_words[2] == 0x220A);
+    static_assert(transition_frame_words[3]
+        == static_cast<std::uint16_t>(ModeId::FriendMatching));
+    static_assert(transition_frame_words[4] == 0x0804);
+    static_assert(transition_frame_words[5] == 0);
+    static_assert(transition_frame_words[6] == 0);
+
     const auto lifecycle_broadcast = event_broadcast(EventId::ModeEnter);
     assert(lifecycle_broadcast.event_id == 0x201A);
     assert(lifecycle_broadcast.payload_words.empty());
