@@ -48,12 +48,70 @@ inline constexpr std::array<std::uint16_t, 3> ObservedMenu2034TargetKeys{
     4, 5, 6,
 };
 
+inline constexpr std::uint16_t Generic2034ResourceHandleOffset = 0x0002;
+inline constexpr std::uint16_t Generic2034ReceiverKeyOffset = 0x0003;
+inline constexpr std::uint16_t Generic2034ConfiguredCueOffset = 0x0004;
+inline constexpr std::uint16_t Generic2034CueActiveOffset = 0x0005;
+
+inline constexpr std::uint32_t Generic2034VisualUpdateServiceWord = 0x0EEBE;
+inline constexpr std::uint32_t Generic2034ObjectStateServiceWord = 0x0EF45;
+inline constexpr std::uint32_t Generic2034ResourceCommitServiceWord = 0x0DFF9;
+inline constexpr std::uint32_t Generic2034CueStartServiceWord = 0x0F23F;
+inline constexpr std::uint32_t Generic2034CueStopServiceWord = 0x0F525;
+
+enum class TargetedResourceCommandPath : std::uint8_t {
+    CueStopOrStart,       // keys 0..3
+    ResourceVisualUpdate, // keys 4..5
+    ResourceReset,        // key 6
+    Unmatched,
+};
+
+[[nodiscard]] constexpr TargetedResourceCommandPath
+targeted_resource_command_path(std::uint16_t target_key) noexcept {
+    if (target_key <= 3) {
+        return TargetedResourceCommandPath::CueStopOrStart;
+    }
+    if (target_key <= 5) {
+        return TargetedResourceCommandPath::ResourceVisualUpdate;
+    }
+    if (target_key == 6) {
+        return TargetedResourceCommandPath::ResourceReset;
+    }
+    return TargetedResourceCommandPath::Unmatched;
+}
+
 struct TargetedResourceCommand2034 final {
-    std::uint16_t target_key{};
+    // Retail handler arguments are event-frame words 3..6.
+    std::uint16_t target_key{};   // payload word 0
+    std::uint16_t raw_payload1{}; // unused by generic BB92 handler 0x26C78
+    std::uint16_t action_word0{}; // payload word 2
+    std::uint16_t action_word1{}; // payload word 3
 
     [[nodiscard]] constexpr bool
     targets(std::uint16_t receiver_key) const noexcept {
         return target_key == receiver_key;
+    }
+
+    [[nodiscard]] constexpr TargetedResourceCommandPath
+    path() const noexcept {
+        return targeted_resource_command_path(target_key);
+    }
+
+    [[nodiscard]] constexpr bool action_pair_nonzero() const noexcept {
+        return action_word0 != 0 || action_word1 != 0;
+    }
+
+    // For target keys 0..3 the generic receiver first stops any currently
+    // active cue through 0xF525. A nonzero action pair then starts/restarts
+    // the receiver's configured cue through 0xF23F and sets instance +5 = 1.
+    [[nodiscard]] constexpr bool starts_cue_after_stop() const noexcept {
+        return path() == TargetedResourceCommandPath::CueStopOrStart
+            && action_pair_nonzero();
+    }
+
+    [[nodiscard]] constexpr bool stops_without_restart() const noexcept {
+        return path() == TargetedResourceCommandPath::CueStopOrStart
+            && !action_pair_nonzero();
     }
 };
 
