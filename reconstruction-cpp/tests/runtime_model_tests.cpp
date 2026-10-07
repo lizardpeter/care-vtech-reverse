@@ -1626,12 +1626,16 @@ int main() {
     put_graphics_word(0x2123E, 0xCAFE);
     put_graphics_word(0x2123F, 0xBEEF);
     const care::rom::WordView graphics_manifest_rom{graphics_manifest_rom_bytes};
-    const auto raw_palette_descriptor = care::graphics::read_raw_palette_descriptor(
+    const auto palette_source = care::graphics::read_palette_source_descriptor(
         graphics_manifest_rom,
         care::graphics::palette_descriptor_slot(graphics_roots, 5)
     );
-    assert(raw_palette_descriptor.word0 == 0xCAFE);
-    assert(raw_palette_descriptor.word1 == 0xBEEF);
+    assert(palette_source.source_offset == 0xCAFE);
+    assert(palette_source.source_segment == 0xBEEF);
+    assert(palette_source.source_word_address() == 0xBEEFCAFE);
+    const auto palette_bank3 = palette_source.bank(3);
+    assert(palette_bank3.source_offset == 0xCB2E);
+    assert(palette_bank3.source_segment == 0xBEEF);
 
     // Proven-only startup VM decoding: commands with unresolved operand
     // contracts stop the decoder rather than guessing their serialized width.
