@@ -25,6 +25,45 @@ inline constexpr std::uint8_t ShapeSorterFallingObjectCount = 4;
 inline constexpr std::uint16_t ShapeSorterEvent2004 = 0x2004;
 inline constexpr std::uint16_t ShapeSorterEvent2010 = 0x2010;
 
+// Fresh ROM-backed handler decode narrows 0x2010 substantially without yet
+// assigning a player-facing name:
+// - BAB8 0x0103 handler 0x27E98 sends 0x2010;
+// - payload word 0 is BAB8 instance field +4;
+// - BAB8 0x201E handler 0x27F77 copies its child/resource handle from +1 to +4;
+// - the sole 0x2010 receiver is B8E1 handler 0x232BD;
+// - B8E1 performs: this[0x1A + payload0] = 1.
+inline constexpr std::uint32_t ShapeSorterBab8AudioReleasedHandlerWord = 0x27E98;
+inline constexpr std::uint32_t ShapeSorterBab8ConfigureHandlerWord = 0x27F77;
+inline constexpr std::uint16_t ShapeSorterBab8ChildHandleOffset = 0x0001;
+inline constexpr std::uint16_t ShapeSorterBab8FeedbackHandleOffset = 0x0004;
+
+inline constexpr std::uint16_t ShapeSorterCoordinatorDescriptorWord = 0xB8E1;
+inline constexpr std::uint32_t ShapeSorterEvent2010ReceiverHandlerWord = 0x232BD;
+inline constexpr std::uint16_t ShapeSorterCoordinatorReadyBaseOffset = 0x001A;
+
+[[nodiscard]] constexpr std::uint16_t
+shape_sorter_event2010_write_offset(std::uint16_t payload0) noexcept {
+    return static_cast<std::uint16_t>(
+        ShapeSorterCoordinatorReadyBaseOffset + payload0
+    );
+}
+
+struct ShapeSorterEvent2010Effect final {
+    std::uint16_t child_handle{};
+    std::uint16_t coordinator_word_offset{};
+    std::uint16_t value{};
+};
+
+[[nodiscard]] constexpr ShapeSorterEvent2010Effect
+shape_sorter_event2010_effect(std::uint16_t child_handle) noexcept {
+    return {
+        .child_handle = child_handle,
+        .coordinator_word_offset =
+            shape_sorter_event2010_write_offset(child_handle),
+        .value = 1,
+    };
+}
+
 // Shared state read by the falling-object family. The exact field names remain
 // unresolved, so addresses stay explicit.
 inline constexpr std::uint16_t ShapeSorterSharedStateWord0 = 0x0010;
@@ -69,6 +108,34 @@ shape_sorter_runtime_layout(care::runtime::ModeId mode) noexcept {
 inline constexpr std::uint32_t ShapeSorterSpawnListWord = 0x2CB67;
 inline constexpr std::uint16_t ShapeSorterCompanionArg0 = 0x0101;
 inline constexpr std::uint16_t ShapeSorterCompanionArg1 = 0x0000;
+
+// B8E1's tail state is now structurally proven from constructor/mode-enter/
+// update code. These names stay intentionally mechanical where the
+// player-facing meaning is still open.
+inline constexpr std::uint16_t ShapeSorterCoordinatorReady0Offset = 0x001A;
+inline constexpr std::uint16_t ShapeSorterCoordinatorReady1Offset = 0x001B;
+inline constexpr std::uint16_t ShapeSorterCoordinatorGenerated0Offset = 0x001C;
+inline constexpr std::uint16_t ShapeSorterCoordinatorGenerated1Offset = 0x001D;
+inline constexpr std::uint16_t ShapeSorterCoordinatorReference0Offset = 0x001E;
+inline constexpr std::uint16_t ShapeSorterCoordinatorReference1Offset = 0x001F;
+inline constexpr std::uint16_t ShapeSorterCoordinatorDirection0Offset = 0x0020;
+inline constexpr std::uint16_t ShapeSorterCoordinatorDirection1Offset = 0x0021;
+inline constexpr std::uint16_t ShapeSorterCoordinatorState22Offset = 0x0022;
+inline constexpr std::uint32_t ShapeSorterCoordinatorPairUpdateWord = 0x2324A;
+
+[[nodiscard]] constexpr std::int16_t
+shape_sorter_direction_compare(
+    std::int16_t generated,
+    std::int16_t reference
+) noexcept {
+    if (generated > reference) {
+        return 1;
+    }
+    if (generated < reference) {
+        return -1;
+    }
+    return 0;
+}
 
 struct ShapeSorterSpawnView final {
     care::runtime::ModeId mode{};
