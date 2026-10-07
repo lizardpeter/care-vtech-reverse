@@ -556,6 +556,34 @@ static_assert(is_observed_menu_2034_target_key(6));
 static_assert(!is_observed_menu_2034_target_key(3));
 static_assert(TargetedResourceCommand2034{0x0431}.targets(0x0431));
 static_assert(!TargetedResourceCommand2034{0x0431}.targets(0x0432));
+static_assert(Generic2034ResourceHandleOffset == 0x0002);
+static_assert(Generic2034ReceiverKeyOffset == 0x0003);
+static_assert(Generic2034ConfiguredCueOffset == 0x0004);
+static_assert(Generic2034CueActiveOffset == 0x0005);
+static_assert(Generic2034VisualUpdateServiceWord == 0x0EEBE);
+static_assert(Generic2034ObjectStateServiceWord == 0x0EF45);
+static_assert(Generic2034ResourceCommitServiceWord == 0x0DFF9);
+static_assert(Generic2034CueStartServiceWord == 0x0F23F);
+static_assert(Generic2034CueStopServiceWord == 0x0F525);
+static_assert(targeted_resource_command_path(0)
+    == TargetedResourceCommandPath::CueStopOrStart);
+static_assert(targeted_resource_command_path(3)
+    == TargetedResourceCommandPath::CueStopOrStart);
+static_assert(targeted_resource_command_path(4)
+    == TargetedResourceCommandPath::ResourceVisualUpdate);
+static_assert(targeted_resource_command_path(5)
+    == TargetedResourceCommandPath::ResourceVisualUpdate);
+static_assert(targeted_resource_command_path(6)
+    == TargetedResourceCommandPath::ResourceReset);
+static_assert(targeted_resource_command_path(7)
+    == TargetedResourceCommandPath::Unmatched);
+static_assert(TargetedResourceCommand2034{0, 0, 0, 0}
+    .stops_without_restart());
+static_assert(TargetedResourceCommand2034{2, 0, 1, 0}
+    .starts_cue_after_stop());
+static_assert(!TargetedResourceCommand2034{4, 0, 1, 2}
+    .starts_cue_after_stop());
+static_assert(TargetedResourceCommand2034{4, 0, 1, 2}.action_pair_nonzero());
 
 constexpr bool activation_state_flow() {
     ActivationState state{};
