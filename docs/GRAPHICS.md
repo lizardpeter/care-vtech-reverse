@@ -186,16 +186,27 @@ The static 4-bpp result at `0x200014` tells us a real format boundary. The PPU x
 
 ## Next graphics work
 
-The hardware-side renderer is now reconstructed through page/sprite scanline
-composition. The remaining work is primarily **live scene binding**:
+The hardware-side renderer is reconstructed through page/sprite scanline and
+320×256 logical-frame composition. Fresh decode also proves each two-word
+palette descriptor selected by `0x1A10F/0x1A127` is:
 
-1. resolve the active V.Smile-bank values at `DS=0x3F:[0xFFC2..0xFFC4]`;
-2. prove the two-word offset/segment polarity of each selected palette
-   descriptor used by `0x1A10F/0x1A127`;
-3. bind mode/resource setup paths to the active Page 1/Page 2 tilemaps,
-   extended-attribute maps, sprite RAM, palette ID, and row-scroll state;
-4. use those bindings to emit exact Care Bears scene manifests against the
-   already-reconstructed logical ROM addressing and scanline renderer.
+1. **source word offset**
+2. **source segment**
 
-Focused proof tooling now includes `tools/palette_descriptor_probe.py` for
-item 2.
+The 16-color bank loader adds `16 × bank` to the source offset while keeping
+the segment unchanged.
+
+The remaining problem is now **live Care Bears scene binding**:
+
+1. resolve the active V.Smile-bank values behind `DS=0x3F:[0xFFC2..0xFFC4]`;
+2. bind game mode/resource setup to Page 1/Page 2 tilemaps, extended-attribute
+   maps, sprite RAM, palette ID, and row-scroll state;
+3. emit exact Care Bears scene manifests against the already reconstructed
+   logical ROM addressing and renderer.
+
+A ROM-wide direct-call census found the known direct Page/Palette setup calls
+belong to the startup/system compatibility path (`0x156BC`, `0x15913`,
+VM `0x159B3`, and newer path `0x15BCB`), not to recovered Care Bears class
+methods or mode callbacks. Game-side scene binding therefore appears to be
+indirect/data-driven rather than another direct call to those startup helpers.
+
