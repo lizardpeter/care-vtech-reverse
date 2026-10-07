@@ -166,20 +166,25 @@ name. High-frequency examples still under active analysis include:
 ### `0x2034` — targeted object/resource command (narrowed, name still open)
 
 `0x2034` has **21 class receivers** and more than forty direct send sites.
-The generic `BB92` handler at `0x26C78` reveals the common contract:
+Fresh decode of generic receiver `BB92` constructor `0x26AD5` and handler
+`0x26C78` now proves the targeting contract more precisely:
 
-- the event is broadcast globally, but the receiver first compares a payload
-  target/key with its own serialized object state and ignores non-matches;
-- the payload carries a subcommand/state value; observed menu traffic includes
-  values 4, 5, and 6;
+- `BB92` derives a compact receiver key from its resource/object type and
+  stores it in instance field **+3**;
+- the proven mapping is
+  `0x045D→0`, `0x045E→1`, `0x0460→2`, `0x0461→3`,
+  `0x8000→4`, `0x8001→5`, and `0x045F→6`;
+- `0x26C78` compares the incoming `0x2034` target key against that field
+  and returns immediately when it does not match;
+- B4D4 menu traffic directly supplies target keys **4** and **5** plus
+  dynamic keys. The previously noted values 4/5/6 are therefore **target
+  keys, not proven subcommands**;
 - matching receivers route through shared resource/audio/visual services such
-  as `0xEEBE`, `0xEF45`, `0xDFF9`, `0xF23F`, and `0xF525`;
-- the B4D4 directional/menu handler emits several `0x2034` messages while
-  changing selection/highlight state.
+  as `0xEEBE`, `0xEF45`, `0xDFF9`, `0xF23F`, and `0xF525`.
 
-This is enough to classify `0x2034` as a **targeted object/resource command
-bus**, but not yet enough to choose a narrower source-level name. It therefore
-remains numeric in the C++ reconstruction.
+The remaining event payload words/action semantics are still open, so
+`0x2034` remains a **targeted object/resource command bus** rather than
+receiving a narrower source-level name.
 
 ### `0x0103` — audio slot released / cue completed
 
