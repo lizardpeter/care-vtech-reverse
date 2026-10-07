@@ -42,6 +42,7 @@
 #include <care/runtime/Input.hpp>
 #include <care/runtime/LearningAdventureSelector.hpp>
 #include <care/runtime/LearningZoneSelector.hpp>
+#include <care/runtime/LearningZoneRating.hpp>
 #include <care/runtime/ModeAudioPolicy.hpp>
 #include <care/runtime/ModeId.hpp>
 #include <care/runtime/ModeLifecycle.hpp>
@@ -821,6 +822,91 @@ static_assert(mode_background_music_plan(PersistentState{}).playback_service_wor
 static_assert(hidden_audio_test_entry(ModeId::MainMenu, 2) == ModeId::HiddenAudioTest);
 static_assert(!hidden_audio_test_entry(ModeId::MainMenu, 1).has_value());
 static_assert(!hidden_audio_test_entry(ModeId::MusicOptions, 2).has_value());
+static_assert(LearningZoneRatingMapperWord == 0x295B9);
+static_assert(learning_zone_rating_mode(3) == ModeId::RatingCategory3);
+static_assert(learning_zone_rating_mode(2) == ModeId::RatingCategory0);
+static_assert(learning_zone_rating_mode(1) == ModeId::RatingCategory2);
+static_assert(learning_zone_rating_mode(0) == ModeId::RatingCategory1);
+static_assert(learning_zone_rating_mode(99) == ModeId::RatingCategory1);
+
+static_assert(NumberMatchingRatingMetricP1Word == 0x0016);
+static_assert(NumberMatchingRatingMetricP2Word == 0x0017);
+static_assert(NumberMatchingRatingCallWord == 0x13F50);
+static_assert(number_matching_rating_code(false, 1) == LearningZoneRatingCode::Code2);
+static_assert(number_matching_rating_code(false, 2) == LearningZoneRatingCode::Code1);
+static_assert(number_matching_rating_code(false, 4) == LearningZoneRatingCode::Code1);
+static_assert(number_matching_rating_code(false, 5) == LearningZoneRatingCode::Code0);
+static_assert(number_matching_rating_code(true, 2, 3) == LearningZoneRatingCode::Code2);
+static_assert(number_matching_rating_code(true, 3, 3) == LearningZoneRatingCode::Code1);
+static_assert(number_matching_rating_code(true, 4, 3) == LearningZoneRatingCode::Code0);
+
+static_assert(ShapeSorterRatingMetricP1Word == 0x0031);
+static_assert(ShapeSorterRatingMetricP2Word == 0x003F);
+static_assert(ShapeSorterRatingCallWord == 0x22884);
+static_assert(shape_sorter_rating_code(false, 4) == LearningZoneRatingCode::Code2);
+static_assert(shape_sorter_rating_code(false, 5) == LearningZoneRatingCode::Code1);
+static_assert(shape_sorter_rating_code(false, 10) == LearningZoneRatingCode::Code1);
+static_assert(shape_sorter_rating_code(false, 11) == LearningZoneRatingCode::Code0);
+static_assert(shape_sorter_rating_code(true, 1, 2) == LearningZoneRatingCode::Code2);
+static_assert(shape_sorter_rating_code(true, 2, 2) == LearningZoneRatingCode::Code1);
+static_assert(shape_sorter_rating_code(true, 3, 2) == LearningZoneRatingCode::Code0);
+
+static_assert(AlphabetRatingMetricP1Word == 0x008A);
+static_assert(AlphabetRatingMetricP2Word == 0x008B);
+static_assert(AlphabetRatingCallWord == 0x1942B);
+static_assert(alphabet_rating_code(Difficulty::Easy, false, 4)
+    == LearningZoneRatingCode::Code0);
+static_assert(alphabet_rating_code(Difficulty::Easy, false, 5)
+    == LearningZoneRatingCode::Code1);
+static_assert(alphabet_rating_code(Difficulty::Easy, false, 7)
+    == LearningZoneRatingCode::Code1);
+static_assert(alphabet_rating_code(Difficulty::Easy, false, 8)
+    == LearningZoneRatingCode::Code2);
+static_assert(alphabet_rating_code(Difficulty::Difficult, false, 6)
+    == LearningZoneRatingCode::Code0);
+static_assert(alphabet_rating_code(Difficulty::Difficult, false, 7)
+    == LearningZoneRatingCode::Code1);
+static_assert(alphabet_rating_code(Difficulty::Difficult, false, 11)
+    == LearningZoneRatingCode::Code1);
+static_assert(alphabet_rating_code(Difficulty::Difficult, false, 12)
+    == LearningZoneRatingCode::Code2);
+static_assert(alphabet_rating_code(Difficulty::Easy, true, 4, 4)
+    == LearningZoneRatingCode::Code3);
+static_assert(alphabet_rating_code(Difficulty::Easy, true, 8, 7)
+    == LearningZoneRatingCode::Code2);
+static_assert(alphabet_rating_code(Difficulty::Easy, true, 8, 8)
+    == LearningZoneRatingCode::Code1);
+static_assert(alphabet_rating_code(Difficulty::Easy, true, 7, 8)
+    == LearningZoneRatingCode::Code0);
+
+static_assert(ColorChampionRatingMetricP1Word == 0x0043);
+static_assert(ColorChampionRatingMetricP2Word == 0x0044);
+static_assert(ColorChampionRatingCallWord == 0x184E0);
+static_assert(color_champion_rating_code(Difficulty::Easy, false, 2)
+    == LearningZoneRatingCode::Code0);
+static_assert(color_champion_rating_code(Difficulty::Easy, false, 3)
+    == LearningZoneRatingCode::Code1);
+static_assert(color_champion_rating_code(Difficulty::Easy, false, 4)
+    == LearningZoneRatingCode::Code1);
+static_assert(color_champion_rating_code(Difficulty::Easy, false, 5)
+    == LearningZoneRatingCode::Code2);
+static_assert(color_champion_rating_code(Difficulty::Difficult, false, 4)
+    == LearningZoneRatingCode::Code0);
+static_assert(color_champion_rating_code(Difficulty::Difficult, false, 5)
+    == LearningZoneRatingCode::Code1);
+static_assert(color_champion_rating_code(Difficulty::Difficult, false, 7)
+    == LearningZoneRatingCode::Code1);
+static_assert(color_champion_rating_code(Difficulty::Difficult, false, 8)
+    == LearningZoneRatingCode::Code2);
+static_assert(color_champion_rating_code(Difficulty::Easy, true, 2, 2)
+    == LearningZoneRatingCode::Code3);
+static_assert(color_champion_rating_code(Difficulty::Easy, true, 2, 3)
+    == LearningZoneRatingCode::Code0);
+static_assert(color_champion_rating_code(Difficulty::Easy, true, 3, 3)
+    == LearningZoneRatingCode::Code1);
+static_assert(color_champion_rating_code(Difficulty::Easy, true, 4, 3)
+    == LearningZoneRatingCode::Code2);
+
 static_assert(SharedPlayerCountConfirmHandlerWord == 0x18ADF);
 constexpr bool shared_player_count_mutation_flow() {
     PersistentState state{};
