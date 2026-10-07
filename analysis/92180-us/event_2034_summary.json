@@ -1,0 +1,35 @@
+{
+  "source_build": {
+    "low_crc32": "f0f2bd0f",
+    "low_sha1": "a27f105fe32c3bfeb0ac4d745faafe1a12859045"
+  },
+  "event_id": "0x2034",
+  "receiver_count": 21,
+  "generic_receiver": {
+    "descriptor": "0xBB92",
+    "constructor_word": "0x26AD5",
+    "handler_word": "0x26C78",
+    "key_instance_field_offset_words": 3,
+    "resource_type_to_key": {
+      "0x045D": 0,
+      "0x045E": 1,
+      "0x0460": 2,
+      "0x0461": 3,
+      "0x8000": 4,
+      "0x8001": 5,
+      "0x045F": 6,
+      "unmatched": "0xFFFF"
+    },
+    "handler_behavior": "compare incoming target key with instance field +3; return immediately on mismatch"
+  },
+  "menu_evidence": {
+    "proven_target_keys": [
+      4,
+      5
+    ],
+    "dynamic_target_keys": true,
+    "key_6_supported_by_receiver_mapping": true,
+    "correction": "previously described 4/5/6 as subcommand/state values; fresh decode proves they are target keys"
+  },
+  "remaining_open": "remaining payload/action word meanings and narrower source-level event name"
+}
