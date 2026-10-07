@@ -766,6 +766,14 @@ static_assert(!funshine_variant_selector_parity(0, 0));
 static_assert(funshine_variant_selector_parity(1, 0));
 static_assert(funshine_variant_selector_parity(0, 1));
 static_assert(!funshine_variant_selector_parity(1, 1));
+static_assert(share_variant_mode(PersistentState{}) == ModeId::ShareA);
+static_assert(share_variant_mode(
+    PersistentState{PersistentState::DifficultyMask}
+) == ModeId::ShareB);
+static_assert(funshine_variant_mode(0, 0) == ModeId::FunshineB);
+static_assert(funshine_variant_mode(1, 0) == ModeId::FunshineA);
+static_assert(funshine_variant_mode(0, 1) == ModeId::FunshineA);
+static_assert(funshine_variant_mode(1, 1) == ModeId::FunshineB);
 
 static_assert(learning_adventure_mode_family(LearningAdventureActivity::Friend).count == 1);
 static_assert(learning_adventure_mode_family(LearningAdventureActivity::Friend)[0] == ModeId::FriendMatching);
