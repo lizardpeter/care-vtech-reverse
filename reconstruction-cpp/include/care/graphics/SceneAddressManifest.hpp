@@ -36,9 +36,10 @@ struct SystemGraphicsRoots final {
 };
 
 // 0x1A10F indexes the palette descriptor table by two words per palette ID.
-// The two words inside the selected descriptor are intentionally kept raw
-// because their serialized offset/segment order has not yet been independently
-// pinned from the instruction stream.
+// Fresh decode of 0x1A10F together with block transfer 0x00BF93 proves:
+//   descriptor word 0 -> source word offset
+//   descriptor word 1 -> source segment
+// 0x1A127 preserves the segment and adds 16 * bank to the source offset.
 struct PaletteDescriptorSlot final {
     std::uint16_t palette_id{};
     std::uint32_t descriptor_word{};
@@ -57,19 +58,38 @@ palette_descriptor_slot(
     };
 }
 
-struct RawPaletteDescriptor final {
-    std::uint16_t word0{};
-    std::uint16_t word1{};
+struct PaletteSourceDescriptor final {
+    std::uint16_t source_offset{};
+    std::uint16_t source_segment{};
+
+    [[nodiscard]] constexpr std::uint32_t
+    source_word_address() const noexcept {
+        return care::rom::far_word_address(
+            source_segment,
+            source_offset
+        );
+    }
+
+    [[nodiscard]] constexpr PaletteSourceDescriptor
+    bank(std::uint8_t bank_index) const noexcept {
+        return {
+            .source_offset = static_cast<std::uint16_t>(
+                source_offset
+                + static_cast<std::uint16_t>(bank_index) * 16U
+            ),
+            .source_segment = source_segment,
+        };
+    }
 };
 
-[[nodiscard]] constexpr RawPaletteDescriptor
-read_raw_palette_descriptor(
+[[nodiscard]] constexpr PaletteSourceDescriptor
+read_palette_source_descriptor(
     const care::rom::WordView& rom,
     PaletteDescriptorSlot slot
 ) noexcept {
     return {
-        .word0 = rom.word(slot.descriptor_word).value_or(0),
-        .word1 = rom.word(slot.descriptor_word + 1U).value_or(0),
+        .source_offset = rom.word(slot.descriptor_word).value_or(0),
+        .source_segment = rom.word(slot.descriptor_word + 1U).value_or(0),
     };
 }
 
