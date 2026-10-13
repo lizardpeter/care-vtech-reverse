@@ -5,7 +5,10 @@ set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_library(care_runtime STATIC src/graphics/RetailGraphicsServices.cpp)
+add_library(care_runtime STATIC
+  src/graphics/RetailGraphicsServices.cpp
+  src/activities/ShapeSorterRuntime.cpp
+)
 target_include_directories(care_runtime PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(care_runtime PUBLIC cxx_std_26)
 
@@ -18,4 +21,8 @@ if(BUILD_TESTING)
   add_executable(retail_graphics_services_tests tests/retail_graphics_services_tests.cpp)
   target_link_libraries(retail_graphics_services_tests PRIVATE care_runtime)
   add_test(NAME retail_graphics_services_tests COMMAND retail_graphics_services_tests)
+
+  add_executable(shape_sorter_handler_tests tests/shape_sorter_handler_tests.cpp)
+  target_link_libraries(shape_sorter_handler_tests PRIVATE care_runtime)
+  add_test(NAME shape_sorter_handler_tests COMMAND shape_sorter_handler_tests)
 endif()
