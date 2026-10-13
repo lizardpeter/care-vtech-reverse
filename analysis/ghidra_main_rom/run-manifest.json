@@ -1,0 +1,23 @@
+{
+  "schema": "care-ghidra-verified-corpus-v1",
+  "version": "Ghidra 11.4.2",
+  "language": "unsp:LE:16:default",
+  "original_low_sha1": "a27f105fe32c3bfeb0ac4d745faafe1a12859045",
+  "original_high_sha1": "f84a8af1859e8f749856c3293f5d2fb01a7c1449",
+  "seed_entries": 1145,
+  "seed_recognized": 1145,
+  "ghidra_function_count": 1264,
+  "actual_decompiled": 1264,
+  "reported_failures": 0,
+  "decompiled_c_bytes": 955753,
+  "decompiled_lines": 41557,
+  "code_warnings_count": 85,
+  "processor_warnings": [
+    "0x0084F6",
+    "0x008536"
+  ],
+  "archive_sha256": "13b8266ef5196cef52b84ae7bb866ed7c1c7dd683107e936e7a9f9f946661cb8",
+  "archive_bytes": 289468,
+  "retail_equivalence_verified": false,
+  "source_compilable_verified": false
+}
