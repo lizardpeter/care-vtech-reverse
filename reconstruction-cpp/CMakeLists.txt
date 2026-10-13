@@ -11,6 +11,7 @@ add_library(care_runtime STATIC
   src/graphics/RetailGraphicsServices.cpp
   src/activities/ShapeSorterRuntime.cpp
   src/runtime/RetailMassBatch.cpp
+  src/runtime/RetailLinkedPrimitives.cpp
   src/runtime/RetailObjectHeap.cpp
   src/runtime/RetailObjectServices.cpp
   src/runtime/RetailObjectRegistry.cpp
@@ -51,6 +52,10 @@ target_include_directories(care_runtime PUBLIC "${CARE_GHIDRA_GENERATED}/include
 
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(retail_linked_primitives_tests tests/retail_linked_primitives_tests.cpp)
+  target_link_libraries(retail_linked_primitives_tests PRIVATE care_runtime)
+  add_test(NAME retail_linked_primitives_tests COMMAND retail_linked_primitives_tests)
+
   add_executable(runtime_model_tests tests/runtime_model_tests.cpp)
   target_link_libraries(runtime_model_tests PRIVATE care_runtime)
   add_test(NAME runtime_model_tests COMMAND runtime_model_tests)
