@@ -38,7 +38,10 @@ full_palette_upload(std::uint32_t source_word) noexcept {
 palette_bank_upload(std::uint32_t source_word, std::uint8_t bank) noexcept {
     const auto bank_offset = static_cast<std::uint32_t>(bank) * PaletteBankWords;
     return {
-        // The retail descriptor carries a 16-bit offset plus a separate\n        // segment. Bank stepping wraps the offset without carrying into DS.\n        .source_word = (source_word & 0xFFFF0000U)\n            | ((source_word + bank_offset) & 0xFFFFU),
+        // The retail descriptor carries a 16-bit offset plus a separate
+        // segment. Bank stepping wraps the offset without carrying into DS.
+        .source_word = (source_word & 0xFFFF0000U)
+            | ((source_word + bank_offset) & 0xFFFFU),
         .destination_word = static_cast<std::uint16_t>(PaletteRamStart + bank_offset),
         .count_words = PaletteBankWords,
     };
