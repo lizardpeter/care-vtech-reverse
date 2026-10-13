@@ -26,6 +26,9 @@ int main(){
     ram[0x2306]=0;CHECK(fn_01670C(s,{}).value==1);
     ram[0x2306]=38;CHECK(fn_01670C(s,{}).value==2);
     ram[0x2306]=39;CHECK(fn_01670C(s,{}).value==2);
+    ram[0x2306]=37;CHECK(fn_01670C(s,{}).value==1);
+    ram[0x2306]=60;CHECK(fn_01670C(s,{}).value==2);
+    ram[0x2306]=61;CHECK(fn_01670C(s,{}).value==3);
     ram[0x3d06]=0x80;CHECK(fn_017566(s,{5,0,0,0}).value==5);
     CHECK((ram[0x3d02]&0x8000) && (ram[0x3d03]&0x8000));
     object[0]=3;object[1]=2;object[2]=1;
