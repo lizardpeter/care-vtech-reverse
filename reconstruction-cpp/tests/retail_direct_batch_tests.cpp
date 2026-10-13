@@ -56,4 +56,5 @@ for(const auto& f:registry) REQUIRE(f.implementation!=nullptr);
 {ram[0x2813]=0xffff;ram[0x2819]=0xffff;REQUIRE(fn_00DA01(s,{}).ok);REQUIRE(ram[0x201b]==0xffff&&ram[0x2813]==0xffef&&ram[0x2819]==0xffef);}
 {ram[0x140a]=42;REQUIRE(fn_014A4E(s,{1,0,0,0}).ok);REQUIRE(ram[0x140a]==1);REQUIRE(fn_014A5E(s,{1,0,0,0}).ok);REQUIRE(ram[0x140a]==0);}
 {auto r=fn_00DCF2(s,{2,0,0,0});REQUIRE(r.ok&&r.value==1&&ram[0x2019]==2);auto v=ram[0x2019];REQUIRE(fn_00DCF2(s,{3,0,0,0}).ok);REQUIRE(ram[0x2019]==v);}
+{std::fill(object.begin(),object.end(),0);auto a=invoke_original(0x023238,s,{});REQUIRE(a.has_value()&&a->ok&&object[0x22]==1);auto b=invoke_original(0x023241,s,{});REQUIRE(b.has_value()&&b->ok&&object[0x22]==0);REQUIRE(!invoke_original(0xDEAD00,s,{}).has_value());}
 return 0;}

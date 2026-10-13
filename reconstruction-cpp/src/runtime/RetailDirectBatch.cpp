@@ -254,4 +254,11 @@ namespace {const Entry entries[] = {
 {0x02B8A3,"global-getmask",&fn_02B8A3},
 };}
 std::span<const Entry> functions() noexcept{return entries;}
+std::optional<Result> invoke_original(std::uint32_t word,State& s,Args args) noexcept {
+  // The registry is ordered by its original ROM function word address.
+  std::size_t lo=0,hi=std::size(entries);
+  while(lo<hi){auto mid=lo+(hi-lo)/2;if(entries[mid].original_word_address<word)lo=mid+1;else hi=mid;}
+  if(lo>=std::size(entries)||entries[lo].original_word_address!=word)return std::nullopt;
+  return entries[lo].implementation(s,args);
+}
 }

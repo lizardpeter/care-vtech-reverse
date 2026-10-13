@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <optional>
 namespace care::runtime::direct {
 using Word=std::uint16_t;
 using Args=std::array<Word,4>;
@@ -92,5 +93,8 @@ struct Entry {std::uint32_t original_word_address;const char* category;Fn implem
 [[nodiscard]] Result fn_02B897(State&,Args) noexcept;
 [[nodiscard]] Result fn_02B8A3(State&,Args) noexcept;
 [[nodiscard]] std::span<const Entry> functions() noexcept;
+// Dispatch an original 16-bit word-address function through the native C++ registry.
+// Feed the resolved handler_target_word from a retail class descriptor here.
+[[nodiscard]] std::optional<Result> invoke_original(std::uint32_t original_word_address,State&,Args) noexcept;
 inline constexpr std::size_t FunctionCount=80;
 }
