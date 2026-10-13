@@ -80,6 +80,29 @@ int main(){
     CHECK(s.release_all().ok() && s.size()==0);
     CHECK(s.heap().valid_chain());
     CHECK(s.release_all().ok());
+    // End-to-end seven-word event frames through registry/descriptor/heap.
+    const auto one=s.create(klass,args);
+    const auto two=s.create(klass,args);
+    CHECK(one.ok() && two.ok());
+    const auto key1=s.find(one.handle)->creation_key;
+    const auto key2=s.find(two.handle)->creation_key;
+    const auto broadcast=retail_event_frame(0x2010,{}, {0x31});
+    auto batch=s.dispatch_frame(broadcast);
+    CHECK(batch.ok() && batch.handlers_called==2);
+    batch=s.dispatch_frame(retail_event_frame(0x2010,{
+        static_cast<std::uint16_t>(key2 & 0xffff),
+        static_cast<std::uint16_t>(key2 >> 16)},{0x41}));
+    CHECK(batch.ok() && batch.handlers_called==1);
+    batch=s.dispatch_frame(retail_event_frame(0x2011));
+    CHECK(batch.ok() && batch.handlers_called==0);
+    spy.accept=false;
+    batch=s.dispatch_frame(broadcast);
+    CHECK(!batch.ok() && batch.handlers_called==0 && batch.failed_handle==one.handle);
+    spy.accept=true;
+    CHECK(s.release_by_creation_key(key1).ok());
+    CHECK(s.release_by_creation_key(key2).ok());
+    CHECK(s.registry_valid());
+
     // The original registry is 100 records of five 16-bit words.
     klass.instance_words=5;
     std::vector<std::uint32_t> keys;
