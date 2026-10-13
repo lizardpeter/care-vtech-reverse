@@ -28,7 +28,8 @@ Result fn_01A396(State& s,Args a) noexcept {
 }
 Result fn_01A3C6(State& s,Args a) noexcept {
     auto at=a[1]==1?0x2812u:a[1]==2?0x2818u:0u;
-    if(!at)return {true,0};if(!range(s,at))return {};
+    if(!at)return {true,0};
+    if(!range(s,at))return {};
     s.ram[at]=static_cast<Word>((s.ram[at]&0xcfff)|((a[0]&3u)<<12));
     return {true,s.ram[at]};
 }
