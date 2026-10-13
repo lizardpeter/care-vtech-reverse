@@ -70,6 +70,22 @@ int main() {
     assert(bounds.erase(full->handle)==RetailObjectHeap::ReleaseResult::Released);
     assert(bounds.largest_free_block()==0x5fe);
 
+    // A locked record pins its absolute payload address across compaction.
+    RetailObjectHeap pinned;
+    const auto pinned_a=pinned.allocate(16);
+    const auto pinned_b=pinned.allocate(16);
+    const auto pinned_c=pinned.allocate(16);
+    assert(pinned_a && pinned_b && pinned_c);
+    assert(pinned.lock(pinned_b->handle)==pinned_b->payload);
+    assert(pinned.erase(pinned_a->handle)==RetailObjectHeap::ReleaseResult::Released);
+    assert(pinned.locked_payload(pinned_b->handle)==pinned_b->payload);
+    assert(pinned.erase(pinned_c->handle)==RetailObjectHeap::ReleaseResult::Released);
+    assert(pinned.locked_payload(pinned_b->handle)==pinned_b->payload);
+    assert(pinned.valid_chain());
+    assert(pinned.unlock(pinned_b->handle)==RetailObjectHeap::ReleaseResult::Released);
+    assert(pinned.erase(pinned_b->handle)==RetailObjectHeap::ReleaseResult::Released);
+    assert(pinned.valid_chain() && pinned.largest_free_block()==0x5fe);
+
     // Repeatable 3000-step property regression against moving compactor.
     RetailObjectHeap randomized;
     std::vector<std::pair<std::uint16_t,std::uint16_t>> live;
