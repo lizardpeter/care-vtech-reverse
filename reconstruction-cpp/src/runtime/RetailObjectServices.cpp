@@ -18,9 +18,9 @@ const RetailObjectServices::Object* RetailObjectServices::find(Word handle) cons
 }
 const RetailObjectServices::Object* RetailObjectServices::find_by_creation_key(
     std::uint32_t key) const noexcept {
-    const auto it = std::find_if(objects_.begin(), objects_.end(),
-        [key](const Object& object) noexcept { return object.creation_key == key; });
-    return it == objects_.end() ? nullptr : &*it;
+    // 0x2103D: sorted 32-bit key search, then host-side object lookup.
+    if (const auto* record = registry_.lookup(key)) return find(record->handle);
+    return nullptr;
 }
 RetailObjectServices::Result RetailObjectServices::invoke_locked(
     Word handle, std::uint32_t target_word, std::span<const Word> args) {
@@ -41,6 +41,8 @@ RetailObjectServices::Result RetailObjectServices::create(
         descriptor.handlers.size() != descriptor.handler_count)
         return fail(Code::InvalidDescriptor);
     if (callback_.invoke == nullptr) return fail(Code::MissingCallback);
+    if (registry_.size() == RetailObjectRegistry::MaxRecords)
+        return fail(Code::RegistryFull);
     const auto block = heap_.allocate(descriptor.instance_words);
     if (!block) return fail(Code::HeapExhausted);
     const Word handle = block->handle;
@@ -50,8 +52,17 @@ RetailObjectServices::Result RetailObjectServices::create(
         (void)heap_.erase(handle); // roll back rejected construction
         return fail(constructed.code);
     }
+    // 0x2BA83 key-generation ABI still unresolved; host-generated unique
+    // key retains the retail record width and original registry sorting.
     auto key = next_creation_key_++;
-    if (key == 0) key = next_creation_key_++;
+    while (key == 0 || registry_.lookup(key)) key = next_creation_key_++;
+    RetailObjectRegistry::Record record{
+        static_cast<Word>(descriptor.descriptor_word), 0,
+        static_cast<Word>(key & 0xFFFF), static_cast<Word>(key >> 16), handle};
+    if (!registry_.insert(record)) {
+        (void)heap_.erase(handle);
+        return fail(Code::RegistryFull);
+    }
     objects_.push_back(Object{handle, key, descriptor.descriptor_word,
                                descriptor.destructor_target_word, descriptor.handlers});
     return {Code::Ok, handle};
@@ -75,8 +86,24 @@ RetailObjectServices::Result RetailObjectServices::release(Word handle) {
     if (!destructed.ok()) return destructed;
     if (heap_.erase(handle) != RetailObjectHeap::ReleaseResult::Released)
         return fail(Code::HeapCorrupt, handle);
+    if (!registry_.remove_handle(handle))
+        return fail(Code::HeapCorrupt, handle);
     objects_.erase(it);
     return {Code::Ok, handle};
+}
+RetailObjectServices::Result RetailObjectServices::release_by_creation_key(
+    std::uint32_t key) {
+    const auto* record = registry_.lookup(key);
+    return record ? release(record->handle) : fail(Code::UnknownObject);
+}
+bool RetailObjectServices::registry_valid() const noexcept {
+    if (!registry_.valid() || registry_.size() != objects_.size()) return false;
+    for (const auto& object : objects_) {
+        const auto* found = registry_.lookup(object.creation_key);
+        if (!found || found->handle != object.handle ||
+            found->descriptor_word != object.descriptor_word) return false;
+    }
+    return true;
 }
 RetailObjectServices::Result RetailObjectServices::release_all() {
     while (!objects_.empty()) {
