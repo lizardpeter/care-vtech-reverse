@@ -143,6 +143,28 @@ functions, implemented function bodies, linked native functions, and
 retail-behavior-verified functions. No full-cartridge completion percentage is
 inferred from those categories.
 
+### Bulk original-function evidence extraction
+
+The new `tools/build_function_packets.py` uses the verified LOW chip, known
+class-descriptor methods, and reachable direct-call targets to produce a
+deterministic function work queue. It writes bounded `shard-*.json` files
+plus an indexed `manifest.json`, keeping all µ'nSP word addresses and raw
+instruction bytes available for later decompiler/C++ cross-reference.
+
+```bash
+python tools/build_function_packets.py \
+  "Care Bears - A Lesson in Caring 92180(US) [TWO CHIP] LOW.bin" \
+  --out build/care-functions --shard-size 48
+```
+
+A direct ROM-side independent check found **95 class descriptors**, **645
+distinct constructor/destructor/handler entrypoints**, and **565 distinct
+raw far-call targets** in the classified window. Their combined set with
+three bootstrap roots contains 1,202 candidate entries *before reachable-CFG
+filtering*. Raw matches may include data and are not automatically accepted as
+functions. Packet generation, Ghidra pseudocode conversion, source-body
+reconstruction, linking, and behavioral validation remain distinct stages.
+
 ## Build
 
 ~~~bash
