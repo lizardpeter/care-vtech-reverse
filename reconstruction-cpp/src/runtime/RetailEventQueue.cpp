@@ -53,6 +53,7 @@ std::size_t RetailEventQueue::drop_context(Word low, Word high) noexcept {
             continue;
         to_words(rebuilt, kept++, frame);
     }
+    if (kept == original) return 0; // Preserve unchanged physical ring state.
     rebuilt[0] = static_cast<Word>(kept);
     rebuilt[1] = 0;
     rebuilt[2] = static_cast<Word>(kept % Capacity);
@@ -123,4 +124,9 @@ RetailObjectServices::Result RetailQueuedObjectRuntime::release_by_key(
     }
     return outcome;
 }
+RetailObjectServices::Result retail_021338_release(
+    RetailQueuedObjectRuntime& runtime, std::uint32_t key) {
+    return runtime.release_by_key(key);
+}
+
 } // namespace care::runtime
