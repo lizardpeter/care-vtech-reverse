@@ -35,7 +35,7 @@ exceptions = 0
 for index, fn in enumerate(functions):
     if monitor.isCancelled():
         break
-    entry = fn.getEntryPoint().getOffset()
+    entry = fn.getEntryPoint().getAddressableWordOffset()
     name = fn.getName()
     path = "functions/%06X.c" % entry
     ok = False
@@ -55,7 +55,7 @@ for index, fn in enumerate(functions):
                 pseudocode = decomp.getC()
                 if pseudocode is not None and pseudocode.strip():
                     # Store exactly what Ghidra returned; no fake bodies.
-                    payload = pseudocode.encode("utf-8")
+                    payload = str(pseudocode).encode("utf-8")
                     with open(os.path.join(output, path), "wb") as f:
                         f.write(payload)
                     pseudocode_sha256 = hashlib.sha256(payload).hexdigest()
