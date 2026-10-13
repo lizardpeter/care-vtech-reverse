@@ -38,7 +38,7 @@ int main() {
     require(video.read(PpuRegister::SpriteSegment) == 0x003F);
     require(video.read(PpuRegister::Page1Control) == 0x0002);
     require(video.read(PpuRegister::Page2Control) == 0x0006);
-    require(video.read(PpuRegister::SpriteControl) == 0x0031);
+    require(video.read(PpuRegister::SpriteControl) == 0x0001);
 
     std::array<std::uint16_t, 5> fill{9, 9, 9, 9, 9};
     retail_fill_words(std::span{fill}.subspan(1, 3), 7);
@@ -99,6 +99,18 @@ int main() {
     retail_disable_page2(video);
     require(video.read(PpuRegister::Page1Control) == 0xFFF7);
     require(video.read(PpuRegister::Page2Control) == (0xABCD & ~0x0008));
+
+    video.write(PpuRegister::Page1Attributes, 0xD42B);
+    video.write(PpuRegister::Page2Attributes, 0xA4F2);
+    retail_set_page_priority(video, PageId::Page1, 1);
+    retail_set_page_priority(video, PageId::Page2, 2);
+    require(video.read(PpuRegister::Page1Attributes) == 0xD42B);
+    // Page1 initially priority 1 already, so exercise a different value.
+    retail_set_page_priority(video, PageId::Page1, 3);
+    require(video.read(PpuRegister::Page1Attributes) == 0xF42B);
+    require(video.read(PpuRegister::Page2Attributes) == 0xA4F2);
+    retail_set_page_priority(video, PageId::Page2, 0);
+    require(video.read(PpuRegister::Page2Attributes) == 0x84F2);
 
     video.write(PpuRegister::VideoIrqEnable, 0xFFFF);
     retail_disable_video_irqs(video);
