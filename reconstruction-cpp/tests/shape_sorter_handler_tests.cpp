@@ -47,7 +47,13 @@ int main() {
     require(retail_b8e1_dispatch_2010(b8e1, wrong_event)
         == ShapeSorter2010DispatchResult::IgnoredEvent);
     require(retail_b8e1_dispatch_2010(
-        b8e1, retail_event_frame(ShapeSorterEvent2010, {}, {0xFFFF, 0, 0, 0})
+        b8e1, retail_event_frame(ShapeSorterEvent2010, {}, {0x20, 0, 0, 0})
     ) == ShapeSorter2010DispatchResult::InstanceOutOfBounds);
     require(b8e1[0x1D] == 1);
+
+    // The CPU adds the index in 16-bit words: 0x1A + 0xFFFF wraps to 0x19.
+    require(retail_b8e1_dispatch_2010(
+        b8e1, retail_event_frame(ShapeSorterEvent2010, {}, {0xFFFF, 0, 0, 0})
+    ) == ShapeSorter2010DispatchResult::Applied);
+    require(b8e1[0x19] == 1);
 }
