@@ -38,6 +38,8 @@ int main(){
     const auto* info=s.find(made.handle);
     CHECK(info && info->descriptor_word==0xBAAA);
     CHECK(s.find_by_creation_key(info->creation_key)==info);
+    CHECK(s.registry_valid() && s.registry().size()==1);
+    CHECK(s.registry().lookup(info->creation_key)->handle==made.handle);
     CHECK(!s.heap().locked_payload(made.handle));
     CHECK(s.heap().lock(made.handle));
     auto ptr=s.heap().locked_payload(made.handle);
@@ -78,4 +80,25 @@ int main(){
     CHECK(s.release_all().ok() && s.size()==0);
     CHECK(s.heap().valid_chain());
     CHECK(s.release_all().ok());
+    // The original registry is 100 records of five 16-bit words.
+    klass.instance_words=5;
+    std::vector<std::uint32_t> keys;
+    for (unsigned i=0;i<RetailObjectRegistry::MaxRecords;++i) {
+        auto item=s.create(klass,args);
+        CHECK(item.ok());
+        const auto* obj=s.find(item.handle);
+        CHECK(obj);
+        keys.push_back(obj->creation_key);
+        CHECK(s.registry_valid());
+    }
+    CHECK(s.create(klass,args).code==C::RegistryFull);
+    for(std::size_t i=0;i<keys.size();i+=3) {
+        CHECK(s.release_by_creation_key(keys[i]).ok());
+        CHECK(!s.find_by_creation_key(keys[i]));
+        CHECK(s.registry_valid());
+    }
+    CHECK(s.create(klass,args).ok());
+    CHECK(s.registry_valid());
+    CHECK(s.release_by_creation_key(0xffffffff).code==C::UnknownObject);
+    CHECK(s.release_all().ok() && s.registry_valid() && s.size()==0);
 }
