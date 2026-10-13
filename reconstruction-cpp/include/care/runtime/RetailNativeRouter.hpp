@@ -1,0 +1,28 @@
+#pragma once
+
+#include <care/runtime/RetailDelegateBatch.hpp>
+#include <care/runtime/RetailDirectBatch.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+
+namespace care::runtime::native {
+
+// Connect exact Ghidra-derived forwarding routines to linked native bodies.
+// Missing implementations fail explicitly, rather than pretending to succeed.
+struct Router final {
+    direct::State& memory;
+    void* external_context{};
+    delegate::InvokeCallback external_handler{};
+    std::size_t native_invocations{};
+    std::size_t external_invocations{};
+
+    [[nodiscard]] bool invoke(delegate::Invocation request) noexcept;
+    [[nodiscard]] delegate::State callback_state() noexcept;
+    [[nodiscard]] delegate::Result run_delegate(
+        std::uint32_t original_word, delegate::Args args
+    ) noexcept;
+};
+
+} // namespace care::runtime::native
