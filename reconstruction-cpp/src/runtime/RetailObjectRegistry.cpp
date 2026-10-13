@@ -87,4 +87,19 @@ bool RetailObjectRegistry::valid() const noexcept {
     }
     return true;
 }
+bool retail_020F58_insert(RetailObjectRegistry& r,RetailObjectRegistry::Record record) noexcept {
+    return r.insert(record);
+}
+RetailObjectRegistry::Word retail_02103D_find(const RetailObjectRegistry& r,std::uint32_t key) noexcept {
+    return r.find_index(key);
+}
+bool retail_02109D_remove(RetailObjectRegistry& r,std::uint32_t key) noexcept {
+    return r.remove_key(key);
+}
+std::optional<std::uint16_t> retail_0212AC_selected_handle(const RetailObjectRegistry& r) noexcept {
+    return r.selected_handle();
+}
+std::optional<std::uint32_t> retail_0212BB_selected_key(const RetailObjectRegistry& r) noexcept {
+    return r.selected_key();
+}
 } // namespace care::runtime
