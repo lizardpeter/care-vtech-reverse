@@ -88,6 +88,11 @@ int main() {
     while(!oracle.empty()){
         CHECK(equal(*queue.pop(),oracle.front()));oracle.pop_front();
     }
+    // No matching context must leave physical indices and slot data intact.
+    (void)queue.push(frame);
+    const auto before = queue.raw_words();
+    CHECK(retail_01BD5E_remove_context(queue, 0xEEEE, 0xDDDD) == 0);
+    CHECK(queue.raw_words() == before);
     retail_01BD3D_clear(queue);
     CHECK(queue.valid() && queue.empty());
 
@@ -116,7 +121,7 @@ int main() {
     CHECK(engine.post(routed(key_b))==RetailEventQueue::PushResult::Enqueued);
     CHECK(engine.post_input(routed(key_a))==RetailEventQueue::PushResult::Enqueued);
     CHECK(engine.post(routed(key_a))==RetailEventQueue::PushResult::Enqueued);
-    CHECK(engine.release_by_key(key_a).ok());
+    CHECK(retail_021338_release(engine,key_a).ok());
     CHECK(engine.main_queue().size()==1 && engine.input_queue().empty());
     CHECK(engine.main_queue().front()->routing_context[0]==key_b);
     auto report=engine.drain();
