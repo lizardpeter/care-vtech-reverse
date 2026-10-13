@@ -10,6 +10,7 @@ add_library(care_runtime STATIC
   src/activities/ShapeSorterRuntime.cpp
   src/runtime/RetailObjectHeap.cpp
   src/platform/RetailWordOperations.cpp
+  src/runtime/RetailDirectBatch.cpp
 )
 target_include_directories(care_runtime PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(care_runtime PUBLIC cxx_std_26)
@@ -31,6 +32,10 @@ if(BUILD_TESTING)
   add_executable(retail_object_heap_tests tests/retail_object_heap_tests.cpp)
   target_link_libraries(retail_object_heap_tests PRIVATE care_runtime)
   add_test(NAME retail_object_heap_tests COMMAND retail_object_heap_tests)
+
+  add_executable(retail_direct_batch_tests tests/retail_direct_batch_tests.cpp)
+  target_link_libraries(retail_direct_batch_tests PRIVATE care_runtime)
+  add_test(NAME retail_direct_batch_tests COMMAND retail_direct_batch_tests)
 
   add_executable(shape_sorter_handler_tests tests/shape_sorter_handler_tests.cpp)
   target_link_libraries(shape_sorter_handler_tests PRIVATE care_runtime)
