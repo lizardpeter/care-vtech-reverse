@@ -3,6 +3,7 @@
 #include <care/runtime/ClassDescriptor.hpp>
 #include <care/runtime/RetailObjectHeap.hpp>
 #include <care/runtime/RetailObjectRegistry.hpp>
+#include <care/runtime/EventDispatcher.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -51,6 +52,15 @@ public:
     [[nodiscard]] Result release_by_creation_key(std::uint32_t key);
     [[nodiscard]] Result dispatch(Word handle, Word event_id,
                                   std::span<const Word> event_payload = {});
+    // Descriptor-driven broadcast/targeted event iteration, 0x2111E/0x211FF.
+    struct DispatchBatchResult final {
+        ResultCode code{ResultCode::Ok};
+        std::size_t handlers_called{};
+        Word failed_handle{};
+        [[nodiscard]] bool ok() const noexcept { return code == ResultCode::Ok; }
+    };
+    [[nodiscard]] DispatchBatchResult dispatch_frame(const RetailEventFrame& frame);
+
     [[nodiscard]] Result release_all();
 
     [[nodiscard]] const Object* find(Word handle) const noexcept;
