@@ -51,7 +51,7 @@ Result fn_00D9E4(State& s,Args a) noexcept {
 Result fn_01670C(State& s,Args) noexcept {
     if(!range(s,0x2306))return {};
     const Word x=s.ram[0x2306];
-    return done(x<=14?1:static_cast<Word>(1+(static_cast<std::uint32_t>(x)-14u)/23u));
+    return done(x<=14?1:static_cast<Word>(1+(static_cast<std::uint32_t>(x)-15u)/23u));
 }
 Result fn_017566(State& s,Args a) noexcept {
     if(!range(s,0x3d02,5))return {};
