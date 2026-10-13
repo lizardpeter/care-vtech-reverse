@@ -4,6 +4,10 @@
 #include <cstdint>
 
 namespace care::runtime::primitives {
+Word zero_0113a0() noexcept { return 0; }
+Word zero_027204() noexcept { return 0; }
+Word one_02b858() noexcept { return 1; }
+
 std::optional<Word> read_first_02b24a(std::span<const Word> object) noexcept {
     if(object.empty())return std::nullopt;
     return object[0];
