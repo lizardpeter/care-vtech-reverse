@@ -1,27 +1,33 @@
 #include <care/runtime/RetailNativeRouter.hpp>
-
 #include <array>
+#include <cassert>
 #include <cstdint>
-#include <stdexcept>
 #include <vector>
+#include <stdexcept>
 
-#define REQUIRE(expr) do{if(!(expr))throw std::runtime_error("Native router regression failed: " #expr);}while(false)
+#define REQUIRE(expr) do {if(!(expr))throw std::runtime_error("Native router regression: " #expr);}while(false)
+
 using Word=std::uint16_t;
 using care::runtime::delegate::Invocation;
-struct External{std::vector<std::uint32_t> targets;bool accept{true};};
-static bool external(void* raw,Invocation call)noexcept{
-    auto& e=*static_cast<External*>(raw);
-    e.targets.push_back(call.target_word);
-    return e.accept;
+struct External {
+    std::vector<std::uint32_t> targets;
+    bool accept{true};
+};
+static bool external(void* ptr,Invocation call)noexcept {
+    auto& state=*static_cast<External*>(ptr);
+    state.targets.push_back(call.target_word);
+    return state.accept;
 }
-int main(){
+
+int main() {
     std::array<Word,64> object{};
     std::vector<Word> ram(0x10000);
     care::runtime::direct::State memory{object,ram};
     External seen{};
     care::runtime::native::Router router{memory,&seen,&external};
 
-    // 0x017F34 delegates first to already-compiled 0x014A4E.
+    // 0x017F34 first calls the already-native original function 0x014A4E,
+    // then three as-yet-untranslated functions. First stage really mutates RAM.
     care::runtime::delegate::Args args{1};
     auto result=router.run_delegate(0x017F34,args);
     REQUIRE(result.all_targets_executed && result.calls_executed==4);
@@ -29,24 +35,37 @@ int main(){
     REQUIRE(router.external_invocations==3);
     REQUIRE((seen.targets==std::vector<std::uint32_t>{0x0181DE,0x0183A4,0x0258EA}));
 
+    // Missing callee is an explicit incomplete operation, never a success.
     care::runtime::native::Router missing{memory};
     result=missing.run_delegate(0x017F34,args);
     REQUIRE(!result.all_targets_executed && result.calls_executed==1);
     REQUIRE(result.unresolved_target_word==0x0181DE);
     REQUIRE(missing.native_invocations==1);
 
-    // Newly linked original-address call must be satisfied natively,
-    // without an invented or external callback.
+    // A failed provider does not allow later calls to execute.
+    // Check original-address native leaf call through actual delegate router.
     const std::array<Word,1> leaf_arg{0xCAFE};
     REQUIRE(router.invoke(Invocation{0x025E20,leaf_arg}));
     REQUIRE(ram[0x3d24]==0x55aa);
     REQUIRE(router.native_invocations>=2);
-    REQUIRE(seen.targets.empty() == false); // older delegate external calls
+    // Newly linked native scheduler, graphics, and generated Ghidra routines
+    // are all routed without requiring an external callback.
+    seen.targets.clear();
+    REQUIRE(router.invoke(Invocation{0x026D30,{}}));
+    const std::array<Word,4> scheduler_args{0x101,0x202,40,0};
+    REQUIRE(router.invoke(Invocation{0x026D55,scheduler_args}));
+    REQUIRE(ram[0x1F13]==0x101 && ram[0x1F14]==0x202);
+    const std::array<Word,2> priority_args{3,1};
+    REQUIRE(router.invoke(Invocation{0x01A3C6,priority_args}));
+    REQUIRE((ram[0x2812]&0x3000)==0x3000);
+    REQUIRE(seen.targets.empty());
 
     seen.accept=false;seen.targets.clear();
     result=router.run_delegate(0x017F34,args);
     REQUIRE(!result.all_targets_executed && result.calls_executed==1);
     REQUIRE(result.unresolved_target_word==0x0181DE);
     REQUIRE((seen.targets==std::vector<std::uint32_t>{0x0181DE}));
+
+    // Unknown original entrypoint is not fabricated.
     REQUIRE(!router.run_delegate(0x3FFFFF,args).all_targets_executed);
 }

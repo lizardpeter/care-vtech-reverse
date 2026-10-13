@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.30)
 project(care_bears_reconstruction LANGUAGES CXX)
 
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -8,6 +10,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(care_runtime STATIC
   src/graphics/RetailGraphicsServices.cpp
   src/activities/ShapeSorterRuntime.cpp
+  src/runtime/RetailMassBatch.cpp
   src/runtime/RetailObjectHeap.cpp
   src/runtime/RetailObjectServices.cpp
   src/runtime/RetailObjectRegistry.cpp
@@ -23,6 +26,28 @@ add_library(care_runtime STATIC
 )
 target_include_directories(care_runtime PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(care_runtime PUBLIC cxx_std_26)
+
+
+# Source-proven Ghidra functions only; no stubs or packet models.
+set(CARE_GHIDRA_CORPUS "${CMAKE_CURRENT_SOURCE_DIR}/../analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz")
+set(CARE_GHIDRA_GENERATED "${CMAKE_CURRENT_BINARY_DIR}/care-ghidra-generated")
+set(CARE_GHIDRA_GENERATOR "${CMAKE_CURRENT_SOURCE_DIR}/../tools/generate_ghidra_simple_cpp.py")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  "${CARE_GHIDRA_CORPUS}" "${CARE_GHIDRA_GENERATOR}"
+)
+execute_process(
+  COMMAND "${Python3_EXECUTABLE}" "${CARE_GHIDRA_GENERATOR}"
+    "${CARE_GHIDRA_CORPUS}" "${CMAKE_CURRENT_SOURCE_DIR}" "${CARE_GHIDRA_GENERATED}"
+  RESULT_VARIABLE CARE_GHIDRA_GENERATE_RESULT
+  OUTPUT_VARIABLE CARE_GHIDRA_GENERATE_LOG
+  ERROR_VARIABLE CARE_GHIDRA_GENERATE_ERROR
+)
+if(NOT CARE_GHIDRA_GENERATE_RESULT EQUAL 0)
+  message(FATAL_ERROR "Care Bears Ghidra source generation failed: ${CARE_GHIDRA_GENERATE_ERROR}")
+endif()
+message(STATUS "${CARE_GHIDRA_GENERATE_LOG}")
+target_sources(care_runtime PRIVATE "${CARE_GHIDRA_GENERATED}/RetailBulkReconstruction.cpp")
+target_include_directories(care_runtime PUBLIC "${CARE_GHIDRA_GENERATED}/include")
 
 include(CTest)
 if(BUILD_TESTING)
@@ -85,4 +110,12 @@ if(BUILD_TESTING)
   add_executable(shape_sorter_handler_tests tests/shape_sorter_handler_tests.cpp)
   target_link_libraries(shape_sorter_handler_tests PRIVATE care_runtime)
   add_test(NAME shape_sorter_handler_tests COMMAND shape_sorter_handler_tests)
+
+  add_executable(retail_mass_batch_tests tests/retail_mass_batch_tests.cpp)
+  target_link_libraries(retail_mass_batch_tests PRIVATE care_runtime)
+  add_test(NAME retail_mass_batch_tests COMMAND retail_mass_batch_tests)
+
+  add_executable(retail_bulk_generated_tests tests/retail_bulk_generated_tests.cpp)
+  target_link_libraries(retail_bulk_generated_tests PRIVATE care_runtime)
+  add_test(NAME retail_bulk_generated_tests COMMAND retail_bulk_generated_tests)
 endif()

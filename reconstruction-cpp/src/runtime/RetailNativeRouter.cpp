@@ -1,5 +1,7 @@
 #include <care/runtime/RetailNativeRouter.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
+#include <care/runtime/RetailMassBatch.hpp>
+#include <care/runtime/RetailBulkReconstruction.hpp>
 
 #include <algorithm>
 #include <array>
@@ -15,33 +17,56 @@ bool Router::invoke(delegate::Invocation request) noexcept {
     auto native = direct::functions();
     const auto target = request.target_word;
     auto found = std::lower_bound(native.begin(),native.end(),target,
-        [](const direct::Entry& entry, std::uint32_t word) noexcept {
-            return entry.original_word_address < word;
+        [](const direct::Entry& entry, std::uint32_t target_word) noexcept {
+            return entry.original_word_address < target_word;
         });
-    if(found!=native.end() && found->original_word_address==target) {
-        if(request.args.size()>direct::Args{}.size())return false;
+    if (found != native.end() && found->original_word_address == target) {
+        if (request.args.size() > direct::Args{}.size()) return false;
         direct::Args copied{};
         std::copy(request.args.begin(),request.args.end(),copied.begin());
-        const auto result=found->implementation(memory,copied);
-        if(result.ok)++native_invocations;
+        const auto result = found->implementation(memory,copied);
+        if (result.ok) ++native_invocations;
         return result.ok;
     }
-    // Second native function registry: directly translated retail leaf bodies.
-    const auto leaves=leaf::functions();
-    const auto leaf_it=std::lower_bound(leaves.begin(),leaves.end(),target,
-        [](const leaf::Entry& entry,std::uint32_t addr)noexcept{
-            return entry.original_word<addr;
+    auto leaves=leaf::functions();
+    auto entry=std::lower_bound(leaves.begin(),leaves.end(),target,
+        [](const leaf::Entry& e,std::uint32_t addr)noexcept{
+            return e.original_word<addr;
         });
-    if(leaf_it!=leaves.end() && leaf_it->original_word==target){
+    if(entry!=leaves.end()&&entry->original_word==target){
         if(request.args.size()>leaf::Args{}.size())return false;
         leaf::Args copied{};
         std::copy(request.args.begin(),request.args.end(),copied.begin());
-        const auto result=leaf_it->implementation(memory,copied);
+        auto result=entry->implementation(memory,copied);
         if(result.ok)++native_invocations;
         return result.ok;
     }
-    if(!external_handler)return false;
-    if(!external_handler(external_context,request))return false;
+    auto mass_entries=mass::functions();
+    auto mass_entry=std::lower_bound(mass_entries.begin(),mass_entries.end(),target,
+        [](const mass::Entry& e,std::uint32_t addr) noexcept {return e.original_word<addr;});
+    if(mass_entry!=mass_entries.end()&&mass_entry->original_word==target){
+        if(request.args.size()>mass::Args{}.size())return false;
+        mass::Args arguments{};
+        std::copy(request.args.begin(),request.args.end(),arguments.begin());
+        mass::State state{memory.ram};
+        const auto result=mass_entry->implementation(state,arguments);
+        if(result.ok)++native_invocations;
+        return result.ok;
+    }
+    auto simple_entries=bulk::functions();
+    auto simple_entry=std::lower_bound(simple_entries.begin(),simple_entries.end(),target,
+        [](const bulk::Entry& e,std::uint32_t addr) noexcept {return e.original_word<addr;});
+    if(simple_entry!=simple_entries.end()&&simple_entry->original_word==target){
+        if(request.args.size()>bulk::Args{}.size())return false;
+        bulk::Args arguments{};
+        std::copy(request.args.begin(),request.args.end(),arguments.begin());
+        bulk::State state{memory.object,memory.ram};
+        const auto result=simple_entry->implementation(state,arguments);
+        if(result.ok)++native_invocations;
+        return result.ok;
+    }
+    if (!external_handler) return false;
+    if (!external_handler(external_context,request)) return false;
     ++external_invocations;
     return true;
 }
@@ -50,15 +75,13 @@ delegate::State Router::callback_state() noexcept {
     return delegate::State{this,&route_callback};
 }
 
-delegate::Result Router::run_delegate(
-    std::uint32_t original_word,delegate::Args args
-) noexcept {
+delegate::Result Router::run_delegate(std::uint32_t original_word,delegate::Args args) noexcept {
     const auto entries=delegate::functions();
-    auto found=std::lower_bound(entries.begin(),entries.end(),original_word,
+    const auto found=std::lower_bound(entries.begin(),entries.end(),original_word,
         [](const delegate::Entry& entry,std::uint32_t target) noexcept {
             return entry.original_word_address<target;
         });
-    if(found==entries.end()||found->original_word_address!=original_word)
+    if(found==entries.end() || found->original_word_address!=original_word)
         return {false,0,original_word};
     auto state=callback_state();
     return found->implementation(state,args);

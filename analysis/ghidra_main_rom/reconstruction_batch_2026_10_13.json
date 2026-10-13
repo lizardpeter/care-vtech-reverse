@@ -1,0 +1,12 @@
+{
+  "schema": "care-native-mass-batch-v1",
+  "ghidra_corpus_functions": 1264,
+  "new_handwritten_native": 26,
+  "new_strictly_generated_native": 4,
+  "existing_plus_new_native": 145,
+  "forward_only": 91,
+  "ghidra_only": 1028,
+  "release_tests": "9/9 passed",
+  "limitations": "Retail instruction-level equivalence and complete executable not yet verified.",
+  "retail_behavior_verified": false
+}
