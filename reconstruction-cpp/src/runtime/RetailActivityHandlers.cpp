@@ -72,22 +72,22 @@ Result fn_021E06(State& s,Arguments a)noexcept{
  if(a[2]==s.object[1] && a[1]==s.object[0] && !c.call(0x00CEA0))return c.r;
  (void)c.call(0x021338);return c.r;
 }
-Result fn_021EBC(State& s,Arguments)noexcept{
+Result fn_021EBC(State& s,Arguments a)noexcept{
  if(!size(s,12))return invalid();Calls c{s};
  if(s.object[3]!=0 && s.object[11]>1){
    Word check=0;
    if(!c.call(0x00F330,std::array<Word,1>{s.object[2]},&check))return c.r;
-   if(check==0 && !c.call(0x021E27))return c.r;
+   if(check==0 && !c.call(0x021E27,std::array<Word,1>{a[0]}))return c.r;
  }
  s.object[11]=0;return c.r;
 }
-Result fn_021EE8(State& s,Arguments)noexcept{
+Result fn_021EE8(State& s,Arguments a)noexcept{
  if(!size(s,12))return invalid();Calls c{s};
  if(s.object[3]){
    if(s.object[11]==0){
      Word check=0;
      if(!c.call(0x00F330,std::array<Word,1>{s.object[2]},&check))return c.r;
-     if(check==0)(void)c.call(0x021E27);
+     if(check==0)(void)c.call(0x021E27,std::array<Word,1>{a[0]});
    }else{s.object[11]=static_cast<Word>(s.object[11]+1);}
  }
  return c.r;
