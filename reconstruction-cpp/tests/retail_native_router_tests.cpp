@@ -35,6 +35,14 @@ int main(){
     REQUIRE(result.unresolved_target_word==0x0181DE);
     REQUIRE(missing.native_invocations==1);
 
+    // Newly linked original-address call must be satisfied natively,
+    // without an invented or external callback.
+    const std::array<Word,1> leaf_arg{0xCAFE};
+    REQUIRE(router.invoke(Invocation{0x025E20,leaf_arg}));
+    REQUIRE(ram[0x3d24]==0x55aa);
+    REQUIRE(router.native_invocations>=2);
+    REQUIRE(seen.targets.empty() == false); // older delegate external calls
+
     seen.accept=false;seen.targets.clear();
     result=router.run_delegate(0x017F34,args);
     REQUIRE(!result.all_targets_executed && result.calls_executed==1);
