@@ -1,0 +1,1229 @@
+{
+  "schema": "care-retail-delegation-v1",
+  "function_count": 91,
+  "call_edges": 105,
+  "notes": "These wrappers only reconstruct Ghidra-proven ordered direct calls; callees require separate implementation; unresolved dependencies fail explicitly.",
+  "functions": [
+    {
+      "word": "0x00845B",
+      "sha256_prefix": "eb78932f5c91",
+      "calls": [
+        {
+          "target": "0x008460",
+          "arguments": []
+        },
+        {
+          "target": "0x0084CB",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x00A014",
+      "sha256_prefix": "0fa8e25eb630",
+      "calls": [
+        {
+          "target": "0x00A01C",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x00A03E",
+      "sha256_prefix": "2badbef6fcd8",
+      "calls": [
+        {
+          "target": "0x00A046",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x00A118",
+      "sha256_prefix": "a86fb93a00bc",
+      "calls": [
+        {
+          "target": "0x00A17B",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x00A165",
+      "sha256_prefix": "3cbda70d276c",
+      "calls": [
+        {
+          "target": "0x02B224",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x00AF6B",
+      "sha256_prefix": "f6609475517a",
+      "calls": [
+        {
+          "target": "0x00AF75",
+          "arguments": []
+        },
+        {
+          "target": "0x00AF75",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x00D7AB",
+      "sha256_prefix": "f44ad27c8de5",
+      "calls": [
+        {
+          "target": "0x00D9C8",
+          "arguments": [
+            {
+              "t": "arg",
+              "n": 0
+            }
+          ]
+        },
+        {
+          "target": "0x0174FE",
+          "arguments": []
+        },
+        {
+          "target": "0x00D75F",
+          "arguments": [
+            {
+              "t": "arg",
+              "n": 0
+            }
+          ]
+        },
+        {
+          "target": "0x00D9DC",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x00DFF9",
+      "sha256_prefix": "bfcb2b612dc2",
+      "calls": [
+        {
+          "target": "0x00DE9C",
+          "arguments": [
+            {
+              "t": "arg",
+              "n": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x00F914",
+      "sha256_prefix": "92230489b564",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x010118",
+      "sha256_prefix": "e9573b17bf29",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x010126",
+      "sha256_prefix": "970f66caf121",
+      "calls": [
+        {
+          "target": "0x014C30",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 50
+            },
+            {
+              "t": "imm",
+              "n": 110
+            },
+            {
+              "t": "imm",
+              "n": 270
+            },
+            {
+              "t": "imm",
+              "n": 150
+            },
+            {
+              "t": "arg",
+              "n": 0
+            }
+          ]
+        },
+        {
+          "target": "0x010670",
+          "arguments": [
+            {
+              "t": "arg",
+              "n": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x011288",
+      "sha256_prefix": "1ae5483f821d",
+      "calls": [
+        {
+          "target": "0x0258EA",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 8541
+            },
+            {
+              "t": "imm",
+              "n": 127
+            },
+            {
+              "t": "imm",
+              "n": 63
+            },
+            {
+              "t": "imm",
+              "n": 32769
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x012062",
+      "sha256_prefix": "a35a1378e4a4",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x012B58",
+      "sha256_prefix": "a59b1b7daaed",
+      "calls": [
+        {
+          "target": "0x0258EA",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 8542
+            },
+            {
+              "t": "imm",
+              "n": 127
+            },
+            {
+              "t": "imm",
+              "n": 63
+            },
+            {
+              "t": "imm",
+              "n": 32769
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x012CD8",
+      "sha256_prefix": "522974d3085e",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x0137EB",
+      "sha256_prefix": "f97ae64ab0e2",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x014DF4",
+      "sha256_prefix": "bd5e4af91412",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x0155FE",
+      "sha256_prefix": "fb03ed501683",
+      "calls": [
+        {
+          "target": "0x0258EA",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 8548
+            },
+            {
+              "t": "imm",
+              "n": 127
+            },
+            {
+              "t": "imm",
+              "n": 79
+            },
+            {
+              "t": "imm",
+              "n": 32769
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x015E7E",
+      "sha256_prefix": "d709ae2b1d4e",
+      "calls": [
+        {
+          "target": "0x015797",
+          "arguments": []
+        },
+        {
+          "target": "0x0157AC",
+          "arguments": []
+        },
+        {
+          "target": "0x019FEE",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x016BD3",
+      "sha256_prefix": "60894ce10459",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x017497",
+      "sha256_prefix": "32bc1cd79a5c",
+      "calls": [
+        {
+          "target": "0x0258EA",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 8540
+            },
+            {
+              "t": "imm",
+              "n": 127
+            },
+            {
+              "t": "imm",
+              "n": 79
+            },
+            {
+              "t": "imm",
+              "n": 32769
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x017F26",
+      "sha256_prefix": "24727fe72c7f",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x017F34",
+      "sha256_prefix": "529d1e0c2222",
+      "calls": [
+        {
+          "target": "0x014A4E",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 2
+            },
+            {
+              "t": "arg",
+              "n": 0
+            }
+          ]
+        },
+        {
+          "target": "0x0181DE",
+          "arguments": [
+            {
+              "t": "arg",
+              "n": 0
+            }
+          ]
+        },
+        {
+          "target": "0x0183A4",
+          "arguments": [
+            {
+              "t": "arg",
+              "n": 0
+            },
+            {
+              "t": "imm",
+              "n": 1
+            }
+          ]
+        },
+        {
+          "target": "0x0258EA",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 8504
+            },
+            {
+              "t": "imm",
+              "n": 127
+            },
+            {
+              "t": "imm",
+              "n": 79
+            },
+            {
+              "t": "imm",
+              "n": 32769
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x01A6B0",
+      "sha256_prefix": "333ccef1fa4c",
+      "calls": [
+        {
+          "target": "0x01A107",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x01A900",
+      "sha256_prefix": "0bc82f6c9b27",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x01AF4E",
+      "sha256_prefix": "6538c84dd8b9",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x01B6B1",
+      "sha256_prefix": "666cb0ba4d47",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x01BD54",
+      "sha256_prefix": "2aeabc47ca6f",
+      "calls": [
+        {
+          "target": "0x01BD3D",
+          "arguments": [
+            {
+              "t": "arg",
+              "n": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x01D21B",
+      "sha256_prefix": "f0b2f0e2cf69",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x01E467",
+      "sha256_prefix": "5c21704a14d6",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x01F204",
+      "sha256_prefix": "1e959647f983",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x01F5C0",
+      "sha256_prefix": "a5c51234528e",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x01FAFB",
+      "sha256_prefix": "286a98cbdc73",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x01FE8D",
+      "sha256_prefix": "1bd7e982c79b",
+      "calls": [
+        {
+          "target": "0x0258EA",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 8545
+            },
+            {
+              "t": "imm",
+              "n": 127
+            },
+            {
+              "t": "imm",
+              "n": 79
+            },
+            {
+              "t": "imm",
+              "n": 32769
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x01FEF2",
+      "sha256_prefix": "ffdddf74c50d",
+      "calls": [
+        {
+          "target": "0x01FEF0",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x0208E1",
+      "sha256_prefix": "462aa4cd3d42",
+      "calls": [
+        {
+          "target": "0x0208A1",
+          "arguments": [
+            {
+              "t": "arg",
+              "n": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x021816",
+      "sha256_prefix": "70f8b7d3751a",
+      "calls": [
+        {
+          "target": "0x02BAF9",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x0218B4",
+      "sha256_prefix": "6a81bc353235",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x021B92",
+      "sha256_prefix": "9e58291f4db5",
+      "calls": [
+        {
+          "target": "0x021A90",
+          "arguments": [
+            {
+              "t": "arg",
+              "n": 0
+            },
+            {
+              "t": "imm",
+              "n": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x02215B",
+      "sha256_prefix": "d76c935c664a",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x023207",
+      "sha256_prefix": "fbddf5fe4cfe",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x0236BB",
+      "sha256_prefix": "c5ab9fd61edc",
+      "calls": [
+        {
+          "target": "0x01C954",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 15
+            }
+          ]
+        },
+        {
+          "target": "0x025B3F",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 15
+            }
+          ]
+        },
+        {
+          "target": "0x01C278",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 8195
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x023C9F",
+      "sha256_prefix": "276cde7465a1",
+      "calls": [
+        {
+          "target": "0x029614",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 4
+            },
+            {
+              "t": "imm",
+              "n": 4
+            },
+            {
+              "t": "imm",
+              "n": 5000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x024364",
+      "sha256_prefix": "6a4adbd1aa73",
+      "calls": [
+        {
+          "target": "0x026E62",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x024431",
+      "sha256_prefix": "df35140ed330",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x0247FC",
+      "sha256_prefix": "c92e9b0ce652",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x025081",
+      "sha256_prefix": "1523679b514b",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x025633",
+      "sha256_prefix": "9d8c8beaa911",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x025800",
+      "sha256_prefix": "03ed5c501491",
+      "calls": [
+        {
+          "target": "0x01C278",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 8195
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x025EE4",
+      "sha256_prefix": "4e7af20cd48d",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02620C",
+      "sha256_prefix": "2a0e5792febb",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x026410",
+      "sha256_prefix": "e2c3f50a4c8a",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02672E",
+      "sha256_prefix": "04d4b7b19c23",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x026CEF",
+      "sha256_prefix": "b1c990f7b6b1",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x027435",
+      "sha256_prefix": "8f686e530854",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x027678",
+      "sha256_prefix": "e8d5588eaa51",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02790E",
+      "sha256_prefix": "7d9924b5202a",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x027B72",
+      "sha256_prefix": "bd6c354048ea",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x0280E4",
+      "sha256_prefix": "2ecb8d1bb3bb",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x028349",
+      "sha256_prefix": "398644feecf3",
+      "calls": [
+        {
+          "target": "0x0258EA",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 49156
+            },
+            {
+              "t": "imm",
+              "n": 70
+            },
+            {
+              "t": "imm",
+              "n": 63
+            },
+            {
+              "t": "imm",
+              "n": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x02866B",
+      "sha256_prefix": "e1437dfece32",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x0287DE",
+      "sha256_prefix": "254ab848ef6f",
+      "calls": [
+        {
+          "target": "0x0287E3",
+          "arguments": []
+        },
+        {
+          "target": "0x0287F0",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x028F62",
+      "sha256_prefix": "5d0f8d1771e5",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x0293B6",
+      "sha256_prefix": "7b26a3d9864e",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x0295B9",
+      "sha256_prefix": "ca3dbc74891f",
+      "calls": [
+        {
+          "target": "0x01C278",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 8195
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x0295EC",
+      "sha256_prefix": "7bff8b84bd4f",
+      "calls": [
+        {
+          "target": "0x01C278",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 8195
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x029A7A",
+      "sha256_prefix": "297cf806b7b0",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x029AF3",
+      "sha256_prefix": "29c55a626e13",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x029CAD",
+      "sha256_prefix": "b754878c67f9",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x029DC1",
+      "sha256_prefix": "f1fc99dc4951",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x029DCF",
+      "sha256_prefix": "e994007a4409",
+      "calls": [
+        {
+          "target": "0x029DFB",
+          "arguments": [
+            {
+              "t": "arg",
+              "n": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x02A32A",
+      "sha256_prefix": "e5561f3c8bc1",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02A6C2",
+      "sha256_prefix": "6e90b83115be",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02A8A8",
+      "sha256_prefix": "917b292807dc",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02A9BF",
+      "sha256_prefix": "a3201a9f8567",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02AB54",
+      "sha256_prefix": "8c468ff6273d",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02AC57",
+      "sha256_prefix": "c8a7f56f71a0",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02AD56",
+      "sha256_prefix": "5a1496a6c65e",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02AF3E",
+      "sha256_prefix": "3be633047fa7",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02B105",
+      "sha256_prefix": "d17a40925a7f",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02B1A6",
+      "sha256_prefix": "46f357eb8848",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02B3C0",
+      "sha256_prefix": "a1f4d160c729",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02B5CF",
+      "sha256_prefix": "af60d6aa4f7a",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02B673",
+      "sha256_prefix": "3acdc2504e71",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02B6F1",
+      "sha256_prefix": "fedbc2f9156b",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02B782",
+      "sha256_prefix": "2105af854416",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02B810",
+      "sha256_prefix": "fd6d0b62fedd",
+      "calls": [
+        {
+          "target": "0x021338",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02B848",
+      "sha256_prefix": "dcd066228e7a",
+      "calls": [
+        {
+          "target": "0x025D3B",
+          "arguments": [
+            {
+              "t": "imm",
+              "n": 8686
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "word": "0x02B9DA",
+      "sha256_prefix": "68f71dd0ed38",
+      "calls": [
+        {
+          "target": "0x02B9E1",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02BA5D",
+      "sha256_prefix": "4f2a606e17df",
+      "calls": [
+        {
+          "target": "0x02BA67",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "word": "0x02BA83",
+      "sha256_prefix": "686802d3a9e8",
+      "calls": [
+        {
+          "target": "0x02BA8D",
+          "arguments": []
+        }
+      ]
+    }
+  ]
+}
