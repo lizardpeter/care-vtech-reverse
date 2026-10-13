@@ -1,6 +1,7 @@
 #include <care/runtime/RetailNativeRouter.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
 #include <care/runtime/RetailMassBatch.hpp>
+#include <care/runtime/RetailLinkedPrimitives.hpp>
 #include <care/runtime/RetailBulkReconstruction.hpp>
 
 #include <algorithm>
@@ -62,6 +63,20 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         std::copy(request.args.begin(),request.args.end(),arguments.begin());
         bulk::State state{memory.object,memory.ram};
         const auto result=simple_entry->implementation(state,arguments);
+        if(result.ok)++native_invocations;
+        return result.ok;
+    }
+    // Last-chance dedicated linked primitives; keep existing native batches
+    // ahead of this path to avoid changing shared original-address precedence.
+    const auto linked_entries=linked::functions();
+    const auto linked_it=std::lower_bound(linked_entries.begin(),linked_entries.end(),target,
+        [](const linked::Entry& e,std::uint32_t addr) noexcept {return e.word<addr;});
+    if(linked_it!=linked_entries.end()&&linked_it->word==target){
+        if(request.args.size()>linked::Args{}.size())return false;
+        linked::Args arguments{};
+        std::copy(request.args.begin(),request.args.end(),arguments.begin());
+        linked::State state{memory.ram};
+        const auto result=linked_it->function(state,arguments);
         if(result.ok)++native_invocations;
         return result.ok;
     }
