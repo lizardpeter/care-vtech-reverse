@@ -53,11 +53,19 @@ void retail_fill_words(std::span<std::uint16_t> destination, std::uint16_t value
     std::uint8_t bank
 ) noexcept;
 
-// ROM 0x1A388, 0x1A396, 0x1A3A4, 0x1A3B5 and 0x25C9F.
+// ROM 0x1A388, 0x1A396, 0x1A3A4, 0x1A3B5, 0x1A3D0/0x1A3DF, and 0x25C9F.
 void retail_mark_palette_transparent(RetailGraphicsMemory& state, std::uint8_t index) noexcept;
 void retail_write_palette(RetailGraphicsMemory& state, std::uint8_t index, std::uint16_t value) noexcept;
 void retail_disable_page1(RetailGraphicsMemory& state) noexcept;
 void retail_disable_page2(RetailGraphicsMemory& state) noexcept;
+
+// The ROM's adjacent 0x1A3D0/0x1A3DF helpers replace attribute priority bits
+// 12-13 on Page 2/Page 1 while retaining every other attribute bit.
+void retail_set_page_priority(
+    RetailGraphicsMemory& state,
+    PageId page,
+    std::uint8_t priority
+) noexcept;
 void retail_disable_video_irqs(RetailGraphicsMemory& state) noexcept;
 
 // Composition of confirmed 0x1A145 startup effects: clear scroll RAM, set
