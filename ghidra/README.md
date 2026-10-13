@@ -1,5 +1,24 @@
 # Ghidra workflow
 
+
+## Full headless decompilation corpus pipeline
+
+A reproducible full candidate-entrypoint pass is now implemented in
+[\`FULL_PASS.md\`](FULL_PASS.md), using
+[\`run_full_headless.sh\`](run_full_headless.sh),
+[\`SeedCareFunctions.py\`](SeedCareFunctions.py), and
+[\`ExportCareFull.py\`](ExportCareFull.py). It verifies the original LOW
+chip hash, seeds all recovered class method entrypoints plus reachable direct
+call targets, writes **actual Ghidra decompiler text** per successfully
+translated function, preserves failures, and reconciles seed coverage.
+
+**Execution state:** toolchain installation is not available in this analysis
+environment, so the full Ghidra decompiler export has not yet been produced.
+A local independent verified-ROM inventory recovered 95 descriptors, 645
+distinct class methods, 649 class/bootstrap entries, and 1,145 conservative
+entrypoint candidates. This is an input list, **not 1,145 decompiled C
+functions**. ROM bytes and Ghidra projects containing them remain untracked.
+
 ## Processor module
 
 Use the external [`ghidra-unSP`](https://github.com/SamuelWAnderson45/ghidra-unSP) processor module. Its language definition is:
