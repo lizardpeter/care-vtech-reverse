@@ -50,7 +50,8 @@ int main(){
         } else if(!expected.empty()) {
             auto it=expected.begin();
             std::advance(it,rng()%expected.size());
-            auto target=it->first, h=it->second;
+            const auto target=it->first;
+            const auto h=it->second;
             CHECK(r.remove_key(target));expected.erase(it);in_use[h]=false;
         }
         CHECK(r.valid()&&r.size()==expected.size());
