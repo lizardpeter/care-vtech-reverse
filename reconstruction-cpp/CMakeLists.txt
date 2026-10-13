@@ -10,6 +10,7 @@ add_library(care_runtime STATIC
   src/activities/ShapeSorterRuntime.cpp
   src/runtime/RetailObjectHeap.cpp
   src/runtime/RetailObjectServices.cpp
+  src/runtime/RetailHardwareLeafBatch.cpp
   src/platform/RetailWordOperations.cpp
   src/runtime/RetailDirectBatch.cpp
   src/runtime/RetailDelegateBatch.cpp
@@ -32,6 +33,10 @@ if(BUILD_TESTING)
   add_executable(retail_word_operations_tests tests/retail_word_operations_tests.cpp)
   target_link_libraries(retail_word_operations_tests PRIVATE care_runtime)
   add_test(NAME retail_word_operations_tests COMMAND retail_word_operations_tests)
+
+  add_executable(retail_hardware_leaf_batch_tests tests/retail_hardware_leaf_batch_tests.cpp)
+  target_link_libraries(retail_hardware_leaf_batch_tests PRIVATE care_runtime)
+  add_test(NAME retail_hardware_leaf_batch_tests COMMAND retail_hardware_leaf_batch_tests)
 
   add_executable(retail_object_services_tests tests/retail_object_services_tests.cpp)
   target_link_libraries(retail_object_services_tests PRIVATE care_runtime)
