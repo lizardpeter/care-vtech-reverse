@@ -21,7 +21,10 @@ RetailPaletteLoadStatus retail_load_full_palette(
     const auto plan = full_palette_upload(source_word);
     std::array<std::uint16_t, FullPaletteWords> pending{};
     for (std::size_t i = 0; i < pending.size(); ++i) {
-        const auto word = rom.word(plan.source_word + i);
+        // Keep the original far segment fixed while the 16-bit offset wraps.
+        const auto address = (plan.source_word & 0xFFFF0000U)
+            | ((plan.source_word + static_cast<std::uint32_t>(i)) & 0xFFFFU);
+        const auto word = rom.word(address);
         if (!word) {
             return RetailPaletteLoadStatus::RomOutOfBounds;
         }
