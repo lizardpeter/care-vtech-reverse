@@ -1,8 +1,13 @@
 # Full headless Ghidra pass for Care Bears V.Smile
 
-**Status:** the scripts exist, but a full headless decompilation has **not yet
-run**. The current analysis container has the verified LOW/HIGH ROM files but
-no Ghidra installation. Do not report these scripts as Ghidra output.
+**Status (2026-10-13): COMPLETED for all Ghidra-identified LOW-ROM functions.**
+Verified results: 1,145/1,145 ROM-derived entrypoint seeds accepted; Ghidra
+discovered 1,264 functions total and exported actual pseudocode for 1,264/1,264
+(0 reported decompiler failures). Full reproducible output, per-function SHA-256,
+CSV manifest, and exact export logs are stored as the committed
+`analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz` archive. See
+[`analysis/ghidra_main_rom/README.md`](../analysis/ghidra_main_rom/README.md)
+for the evidence, processor warnings, hashes, and remaining limitations.
 
 ## Inputs
 
@@ -23,7 +28,7 @@ data pointers. The standalone LOW code pass covers the currently classified
 
 ```bash
 bash ghidra/run_full_headless.sh \
-  /path/to/ghidra_12.1.4_PUBLIC \
+  /path/to/ghidra_11.4.2_PUBLIC \
   "/path/to/Care Bears - A Lesson in Caring 92180(US) [TWO CHIP] LOW.bin" \
   build/ghidra-92180 30
 ```
