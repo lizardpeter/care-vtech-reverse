@@ -53,7 +53,7 @@ int main() {
     require(video.palette_ram[0] == 0x2000);
     require(video.palette_ram[255] == 0x20FF);
     const auto unchanged_palette = video.palette_ram;
-    require(retail_load_full_palette(video, rom, 0x1FF80) == RetailPaletteLoadStatus::RomOutOfBounds);
+    require(retail_load_full_palette(video, rom, 0x2FF80) == RetailPaletteLoadStatus::RomOutOfBounds);
     require(video.palette_ram == unchanged_palette);
 
     for (std::size_t i = 0; i < 16; ++i) {
@@ -74,6 +74,20 @@ int main() {
     require(retail_load_palette_bank(video, rom, 0x1FFF0, 1) == RetailPaletteLoadStatus::Loaded);
     require(video.palette_ram[16] == 0xB000);
     require(video.palette_ram[31] == 0xB00F);
+
+    // Full copies also wrap the offset without carrying into the next bank.
+    // A source pointing outside the logical image must fail without mutation.
+    for (std::size_t i = 0; i < 240; ++i) {
+        put_word(rom_bytes, 0x10000 + i, static_cast<std::uint16_t>(0xC000 + i));
+    }
+    for (std::size_t i = 0; i < 16; ++i) {
+        put_word(rom_bytes, 0x1FFF0 + i, static_cast<std::uint16_t>(0xD000 + i));
+    }
+    require(retail_load_full_palette(video, rom, 0x1FFF0) == RetailPaletteLoadStatus::Loaded);
+    require(video.palette_ram[0] == 0xD000);
+    require(video.palette_ram[15] == 0xD00F);
+    require(video.palette_ram[16] == 0xC000);
+    require(video.palette_ram[255] == 0xC0EF);
 
     retail_write_palette(video, 4, 0x1234);
     retail_mark_palette_transparent(video, 4);
