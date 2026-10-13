@@ -1,5 +1,8 @@
 #include <care/platform/RetailWordOperations.hpp>
 #include <array>
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include <cassert>
 #include <vector>
 using namespace care::platform;
