@@ -1,4 +1,5 @@
 #include <care/runtime/RetailObjectServices.hpp>
+#include <care/runtime/RetailEventIteration.hpp>
 
 #include <algorithm>
 
@@ -78,6 +79,38 @@ RetailObjectServices::Result RetailObjectServices::dispatch(
     if (handler == object->handlers.end()) return fail(Code::MissingHandler, handle);
     return invoke_locked(handle, *handler->target_word, event_payload);
 }
+RetailObjectServices::DispatchBatchResult RetailObjectServices::dispatch_frame(
+    const RetailEventFrame& frame) {
+    std::vector<ClassDescriptor> descriptors;
+    descriptors.reserve(objects_.size());
+    for (const auto& object : objects_) {
+        const auto existing=std::find_if(descriptors.begin(),descriptors.end(),
+            [&](const ClassDescriptor& d) noexcept {
+                return d.descriptor_word==object.descriptor_word;
+            });
+        if(existing==descriptors.end()) {
+            ClassDescriptor d{};
+            d.descriptor_word=object.descriptor_word;
+            d.handlers=object.handlers;
+            d.handler_count=static_cast<Word>(object.handlers.size());
+            descriptors.push_back(std::move(d));
+        }
+    }
+    RetailEventIteration scanner(registry_,descriptors);
+    DispatchBatchResult result{};
+    for(auto match=scanner.first(frame);match;match=scanner.next()){
+        const auto outcome=invoke_locked(match->object_handle,
+            match->handler_target_word,frame.payload);
+        if(!outcome.ok()){
+            result.code=outcome.code;
+            result.failed_handle=match->object_handle;
+            return result;
+        }
+        ++result.handlers_called;
+    }
+    return result;
+}
+
 RetailObjectServices::Result RetailObjectServices::release(Word handle) {
     const auto it = std::find_if(objects_.begin(), objects_.end(),
         [handle](const Object& object) noexcept { return object.handle == handle; });
