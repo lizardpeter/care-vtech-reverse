@@ -54,4 +54,11 @@ private:
     std::optional<std::size_t> cursor_{};
     [[nodiscard]] bool erase_index(std::size_t) noexcept;
 };
+// Address-specific linked functions, backed by the checked registry.
+// This does not imply proof of the cartridge's register/ownership ABI.
+[[nodiscard]] bool retail_020F58_insert(RetailObjectRegistry&,RetailObjectRegistry::Record) noexcept;
+[[nodiscard]] RetailObjectRegistry::Word retail_02103D_find(const RetailObjectRegistry&,std::uint32_t) noexcept;
+[[nodiscard]] bool retail_02109D_remove(RetailObjectRegistry&,std::uint32_t) noexcept;
+[[nodiscard]] std::optional<std::uint16_t> retail_0212AC_selected_handle(const RetailObjectRegistry&) noexcept;
+[[nodiscard]] std::optional<std::uint32_t> retail_0212BB_selected_key(const RetailObjectRegistry&) noexcept;
 } // namespace care::runtime
