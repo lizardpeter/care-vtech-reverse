@@ -58,6 +58,17 @@ int main() {
     const std::array<Word,2> priority_args{3,1};
     REQUIRE(router.invoke(Invocation{0x01A3C6,priority_args}));
     REQUIRE((ram[0x2812]&0x3000)==0x3000);
+    // Original five-array object-record writes use the new linked batch.
+    const std::array<Word,4> record_args{0x12,0x44,2,1};
+    REQUIRE(router.invoke(Invocation{0x01C546,record_args}));
+    REQUIRE(ram[0x217B]==0x12 && ram[0x217F]==0x44);
+    REQUIRE(ram[0x2183]==2 && ram[0x2187]==0x122 && ram[0x218B]==1);
+    const std::array<Word,1> clear_args{2};
+    REQUIRE(router.invoke(Invocation{0x01C42B,clear_args}));
+    REQUIRE(ram[0x217B]==0xffff && ram[0x217F]==0);
+    const std::array<Word,2> palette_args{0x137,0x1234};
+    REQUIRE(router.invoke(Invocation{0x01A396,palette_args}));
+    REQUIRE(ram[0x2B37]==0x1234);
     REQUIRE(seen.targets.empty());
 
     seen.accept=false;seen.targets.clear();
