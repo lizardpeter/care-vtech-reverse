@@ -1,4 +1,5 @@
 #include <care/runtime/RetailNativeRouter.hpp>
+#include <care/runtime/RetailHardwareLeafBatch.hpp>
 
 #include <algorithm>
 #include <array>
@@ -22,6 +23,20 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         direct::Args copied{};
         std::copy(request.args.begin(),request.args.end(),copied.begin());
         const auto result=found->implementation(memory,copied);
+        if(result.ok)++native_invocations;
+        return result.ok;
+    }
+    // Second native function registry: directly translated retail leaf bodies.
+    const auto leaves=leaf::functions();
+    const auto leaf_it=std::lower_bound(leaves.begin(),leaves.end(),target,
+        [](const leaf::Entry& entry,std::uint32_t addr)noexcept{
+            return entry.original_word<addr;
+        });
+    if(leaf_it!=leaves.end() && leaf_it->original_word==target){
+        if(request.args.size()>leaf::Args{}.size())return false;
+        leaf::Args copied{};
+        std::copy(request.args.begin(),request.args.end(),copied.begin());
+        const auto result=leaf_it->implementation(memory,copied);
         if(result.ok)++native_invocations;
         return result.ok;
     }
