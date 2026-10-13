@@ -79,4 +79,7 @@ private:
     RetailEventQueue input_{};
 };
 
+[[nodiscard]] RetailObjectServices::Result retail_021338_release(
+    RetailQueuedObjectRuntime& runtime, std::uint32_t key);
+
 } // namespace care::runtime
