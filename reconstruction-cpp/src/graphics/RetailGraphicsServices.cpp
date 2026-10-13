@@ -93,6 +93,17 @@ void retail_disable_page2(RetailGraphicsMemory& state) noexcept {
     );
 }
 
+void retail_set_page_priority(
+    RetailGraphicsMemory& state,
+    PageId page,
+    std::uint8_t priority
+) noexcept {
+    const auto reg = page == PageId::Page1
+        ? PpuRegister::Page1Attributes
+        : PpuRegister::Page2Attributes;
+    state.write(reg, with_page_priority(state.read(reg), priority));
+}
+
 void retail_disable_video_irqs(RetailGraphicsMemory& state) noexcept {
     const auto result = disable_and_ack_video_irqs(
         state.read(PpuRegister::VideoIrqEnable)
@@ -112,12 +123,8 @@ void retail_apply_proven_video_startup(
     state.write(PpuRegister::SpriteSegment, segments.sprite_segment);
     state.write(PpuRegister::Page1Control, initial_page_control(PageId::Page1));
     state.write(PpuRegister::Page2Control, initial_page_control(PageId::Page2));
-    state.write(
-        PpuRegister::SpriteControl,
-        static_cast<std::uint16_t>(
-            state.read(PpuRegister::SpriteControl) | SpriteEnableMask
-        )
-    );
+    // 0x1A145 writes 0x0001, discarding any prior sprite-control bits.
+    state.write(PpuRegister::SpriteControl, SpriteEnableMask);
 }
 
 void retail_apply_post_dma_video_shutdown(RetailGraphicsMemory& state) noexcept {
