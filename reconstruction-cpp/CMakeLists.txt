@@ -13,6 +13,7 @@ add_library(care_runtime STATIC
   src/runtime/RetailDirectBatch.cpp
   src/runtime/RetailDelegateBatch.cpp
   src/runtime/RetailNativeRouter.cpp
+  src/runtime/RetailGameplayPrimitives.cpp
 )
 target_include_directories(care_runtime PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(care_runtime PUBLIC cxx_std_26)
@@ -46,6 +47,10 @@ if(BUILD_TESTING)
   add_executable(retail_native_router_tests tests/retail_native_router_tests.cpp)
   target_link_libraries(retail_native_router_tests PRIVATE care_runtime)
   add_test(NAME retail_native_router_tests COMMAND retail_native_router_tests)
+
+  add_executable(retail_gameplay_primitives_tests tests/retail_gameplay_primitives_tests.cpp)
+  target_link_libraries(retail_gameplay_primitives_tests PRIVATE care_runtime)
+  add_test(NAME retail_gameplay_primitives_tests COMMAND retail_gameplay_primitives_tests)
 
   add_executable(shape_sorter_handler_tests tests/shape_sorter_handler_tests.cpp)
   target_link_libraries(shape_sorter_handler_tests PRIVATE care_runtime)

@@ -490,7 +490,7 @@ Result fn_02AB54(State& state,Args args) noexcept {
     if(!run(state,0x021338,call_0))return {false,0,0x021338};
     return {true,1,0};
 }
-// ROM word 0x02AC57; source pseudocode SHA256 prefix c8a7f56f71a0
+// ROM word 0x02AC57; source pseudocode SHA256 prefix fa97e56f71a0
 Result fn_02AC57(State& state,Args args) noexcept {
     const std::array<Word,0> call_0{};
     if(!run(state,0x021338,call_0))return {false,0,0x021338};
