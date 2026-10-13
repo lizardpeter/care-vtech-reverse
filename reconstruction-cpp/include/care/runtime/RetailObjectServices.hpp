@@ -2,6 +2,7 @@
 
 #include <care/runtime/ClassDescriptor.hpp>
 #include <care/runtime/RetailObjectHeap.hpp>
+#include <care/runtime/RetailObjectRegistry.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -33,7 +34,7 @@ public:
     };
     enum class ResultCode : std::uint8_t {
         Ok, UnknownObject, MissingHandler, InvalidDescriptor,
-        HeapExhausted, MissingCallback, CallbackFailed, HeapCorrupt,
+        HeapExhausted, MissingCallback, CallbackFailed, HeapCorrupt, RegistryFull,
     };
     struct Result final {
         ResultCode code{ResultCode::Ok};
@@ -47,6 +48,7 @@ public:
     [[nodiscard]] Result create(const ClassDescriptor& descriptor,
                                 std::span<const Word> constructor_args = {});
     [[nodiscard]] Result release(Word handle);
+    [[nodiscard]] Result release_by_creation_key(std::uint32_t key);
     [[nodiscard]] Result dispatch(Word handle, Word event_id,
                                   std::span<const Word> event_payload = {});
     [[nodiscard]] Result release_all();
@@ -54,6 +56,8 @@ public:
     [[nodiscard]] const Object* find(Word handle) const noexcept;
     [[nodiscard]] const Object* find_by_creation_key(std::uint32_t key) const noexcept;
     [[nodiscard]] std::size_t size() const noexcept { return objects_.size(); }
+    [[nodiscard]] const RetailObjectRegistry& registry() const noexcept { return registry_; }
+    [[nodiscard]] bool registry_valid() const noexcept;
     [[nodiscard]] RetailObjectHeap& heap() noexcept { return heap_; }
     [[nodiscard]] const RetailObjectHeap& heap() const noexcept { return heap_; }
 
@@ -61,6 +65,7 @@ private:
     // Callbacks cannot recursively modify this service. The original
     // cartridge payload is locked for each callback, then released.
     RetailObjectHeap heap_{};
+    RetailObjectRegistry registry_{};
     Callback callback_{};
     std::vector<Object> objects_{};
     std::uint32_t next_creation_key_{1};
