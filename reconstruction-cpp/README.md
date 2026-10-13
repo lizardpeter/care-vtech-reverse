@@ -103,6 +103,46 @@ Shape Sorter now has a source-level runtime-family model: modes `0x14..0x17`, co
 - exact live Care Bears scene-to-ROM manifests: the SPG2xx address/render pipeline and palette-descriptor offset/segment order are reconstructed, but the active V.Smile bank values behind `DS=0x3F:[0xFFC2..0xFFC4]` and the game-side data-driven page/tilemap/sprite bindings still need proof;
 - complete runtime object implementations and per-class event-handler bodies.
 
+## Linked native implementations (October 12, 2026)
+
+The CMake `care_runtime` target is now a **STATIC** library rather than an
+`INTERFACE`-only collection of C++ headers. Real linked implementations live
+in `src/graphics/RetailGraphicsServices.cpp` and
+`src/activities/ShapeSorterRuntime.cpp`.
+
+The current bounded original-routine reconstructions include:
+
+- `0x1A107` word fill; `0x1A10F` 256-color palette transfer; `0x1A127`
+  16-color palette-bank transfer, with segmented 16-bit source offset wrapping;
+- `0x1A388` palette transparent-bit write; `0x1A396` palette word write;
+  `0x1A3A4` / `0x1A3B5` Page 1/2 disable;
+  `0x1A3D0` / `0x1A3DF` Page 2/1 priority-bit update;
+- the verified register-level portion of `0x25C9F` video IRQ disable/ack;
+  the confirmed subset of `0x1A145` video initialization;
+  and the **post-DMA register state** of `0x286D5` (not its DMA wait);
+- `BAB8` handler `0x27F77` child-handle field copy, `0x27E98`'s
+  proven `0x2010` payload emission, and `B8E1` handler `0x232BD`'s
+  indexed coordinator-word write.
+
+These are executable native C++ operations, **not** a complete replacement
+for the original µ'nSP functions wherever a routine has additional as-yet
+unresolved register effects. In particular, the `0x2010` event's two-word
+routing context remains unknown; the native handler only consumes its proven
+four-word payload.
+
+`retail_graphics_services_tests` and `shape_sorter_handler_tests` exercise
+the linked objects separately from the existing `runtime_model_tests`.
+ROM constants and function addresses were checked against the known-good
+LOW/HIGH hashes; a complete CMake/CTest run must still be reported separately
+from static code and ROM checks.
+
+**Progress accounting:** recording a routine or compiling one bounded handler
+does not imply every instruction and side effect of the original routine is
+recovered. Maintain separate counts for observed entrypoints, decompiled
+functions, implemented function bodies, linked native functions, and
+retail-behavior-verified functions. No full-cartridge completion percentage is
+inferred from those categories.
+
 ## Build
 
 ~~~bash
