@@ -9,6 +9,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(care_runtime STATIC
   src/graphics/RetailGraphicsServices.cpp
+  src/audio/RetailEffectScheduler.cpp
   src/activities/ShapeSorterRuntime.cpp
   src/runtime/RetailMassBatch.cpp
   src/runtime/RetailLinkedPrimitives.cpp
@@ -52,6 +53,10 @@ target_include_directories(care_runtime PUBLIC "${CARE_GHIDRA_GENERATED}/include
 
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(retail_effect_scheduler_tests tests/retail_effect_scheduler_tests.cpp)
+  target_link_libraries(retail_effect_scheduler_tests PRIVATE care_runtime)
+  add_test(NAME retail_effect_scheduler_tests COMMAND retail_effect_scheduler_tests)
+
   add_executable(retail_linked_primitives_tests tests/retail_linked_primitives_tests.cpp)
   target_link_libraries(retail_linked_primitives_tests PRIVATE care_runtime)
   add_test(NAME retail_linked_primitives_tests COMMAND retail_linked_primitives_tests)
