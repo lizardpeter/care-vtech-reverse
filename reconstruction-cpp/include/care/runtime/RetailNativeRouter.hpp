@@ -2,6 +2,7 @@
 
 #include <care/runtime/RetailDelegateBatch.hpp>
 #include <care/runtime/RetailDirectBatch.hpp>
+#include <care/audio/RetailEffectScheduler.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -17,6 +18,9 @@ struct Router final {
     delegate::InvokeCallback external_handler{};
     std::size_t native_invocations{};
     std::size_t external_invocations{};
+    // Optional original 0x0258EA audio backend. Appended to preserve aggregate
+    // initialization of the existing Router{memory,ctx,handler} callers.
+    care::audio::retail::State* audio_effects{};
 
     [[nodiscard]] bool invoke(delegate::Invocation request) noexcept;
     [[nodiscard]] delegate::State callback_state() noexcept;
