@@ -29,6 +29,17 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         if (result.ok) ++native_invocations;
         return result.ok;
     }
+    // Use the real original-address sound scheduler when a playback backend
+    // is connected. Unsupported playback operations fail, never silently pass.
+    if (audio_effects &&
+        (target == 0x0258EA || target == 0x025B1F ||
+         target == 0x025B3F || target == 0x01C709 ||
+         target == 0x0258C6)) {
+        const auto result = care::audio::retail::dispatch(
+            target, *audio_effects, request.args);
+        if (result.ok) ++native_invocations;
+        return result.ok;
+    }
     auto leaves=leaf::functions();
     auto entry=std::lower_bound(leaves.begin(),leaves.end(),target,
         [](const leaf::Entry& e,std::uint32_t addr)noexcept{
