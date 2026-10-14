@@ -71,6 +71,37 @@ int main() {
     REQUIRE(ram[0x2B37]==0x1234);
     REQUIRE(seen.targets.empty());
 
+    // The exact original sound scheduler addresses are routed to native
+    // code only when an actual backend is attached.
+    int sound_calls=0;
+    care::audio::retail::Backend sound_backend{
+        &sound_calls,
+        +[](void* user,Word,Word,std::int16_t,Word) noexcept -> Word {
+            ++*static_cast<int*>(user); return 3;
+        },
+        +[](void*,Word) noexcept -> bool {return true;},
+        +[](void*,Word) noexcept -> std::optional<bool> {return true;},
+        +[](void*,Word) noexcept -> std::optional<care::audio::retail::Resource> {
+            return care::audio::retail::Resource{0x1234,0x0100};
+        }
+    };
+    care::audio::retail::State effects{ram,sound_backend};
+    router.audio_effects=&effects;
+    REQUIRE(router.invoke(Invocation{0x0258C6,{}}));
+    const std::array<Word,4> play_args{0x0100,1,4,2};
+    REQUIRE(router.invoke(Invocation{0x0258EA,play_args}));
+    REQUIRE(sound_calls==1);
+    REQUIRE(router.invoke(Invocation{0x01C709,{}}));
+    const std::array<Word,1> voice_arg{0};
+    REQUIRE(router.invoke(Invocation{0x025B1F,voice_arg}));
+    ram[0x219B]=2;
+    const std::array<Word,4> high_resource{0x2100,1,8,1};
+    REQUIRE(router.invoke(Invocation{0x0258EA,high_resource}));
+    REQUIRE(sound_calls==2 && ram[0x219E]==3);
+    REQUIRE(router.invoke(Invocation{0x025B3F,voice_arg}));
+    REQUIRE(ram[0x219E]==0xffff);
+    REQUIRE(seen.targets.empty());
+
     seen.accept=false;seen.targets.clear();
     result=router.run_delegate(0x017F34,args);
     REQUIRE(!result.all_targets_executed && result.calls_executed==1);
