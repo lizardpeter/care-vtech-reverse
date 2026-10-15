@@ -10,6 +10,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(care_runtime STATIC
   src/graphics/RetailGraphicsServices.cpp
   src/audio/RetailEffectScheduler.cpp
+  src/audio/RetailPhysicalVoices.cpp
   src/activities/ShapeSorterRuntime.cpp
   src/runtime/RetailMassBatch.cpp
   src/runtime/RetailLinkedPrimitives.cpp
