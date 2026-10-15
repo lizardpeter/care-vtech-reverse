@@ -3,6 +3,7 @@
 #include <care/runtime/RetailMassBatch.hpp>
 #include <care/runtime/RetailLinkedPrimitives.hpp>
 #include <care/runtime/RetailEvidenceBatch.hpp>
+#include <care/runtime/RetailExtendedBatch.hpp>
 #include <care/runtime/RetailBulkReconstruction.hpp>
 
 #include <algorithm>
@@ -103,6 +104,23 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         std::copy(request.args.begin(),request.args.end(),a.begin());
         evidence::State state{memory.object,memory.ram};
         const auto result=evidence_it->implementation(state,a);
+        if(result.ok)++native_invocations;
+        return result.ok;
+    }
+    // Dedicated ABI for original functions taking up to eight words.
+    // Exact arity is enforced; no truncation to the older four-word router.
+    const auto extended_entries=extended::functions();
+    const auto extended_it=std::lower_bound(
+        extended_entries.begin(),extended_entries.end(),target,
+        [](const extended::Entry& e,std::uint32_t addr) noexcept {
+            return e.original_word<addr;
+        });
+    if(extended_it!=extended_entries.end()&&extended_it->original_word==target){
+        if(request.args.size()!=extended_it->arity)return false;
+        extended::Args args{};
+        std::copy(request.args.begin(),request.args.end(),args.begin());
+        extended::State state{memory.object,memory.ram};
+        const auto result=extended_it->implementation(state,args);
         if(result.ok)++native_invocations;
         return result.ok;
     }

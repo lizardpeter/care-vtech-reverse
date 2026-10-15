@@ -128,6 +128,30 @@ int main() {
     REQUIRE(ram[0x1423]==0x8035);
     REQUIRE(seen.targets.empty());
 
+    // Original, genuinely extended ABI: no argument truncation at four words.
+    const std::array<Word,8> intersect_args{0,0,12,12,2,2,5,5};
+    REQUIRE(router.invoke(Invocation{0x00CFD5,intersect_args}));
+    REQUIRE(!router.invoke(Invocation{0x00CFD5,std::span<const Word>(intersect_args).first(4)}));
+    ram[0x18]=0x500;ram[0x501]=0x600;
+    const std::array<Word,5> command_args{1,2,3,4,5};
+    REQUIRE(router.invoke(Invocation{0x01A642,command_args}));
+    REQUIRE(ram[0x600]==1 && ram[0x604]==5 &&
+            ram[0x605]==0xffff && ram[0x501]==0x605);
+    const std::array<Word,1> graphics_flags{0x800};
+    REQUIRE(router.invoke(Invocation{0x00A710,graphics_flags}));
+    REQUIRE(ram[0x2241]==4 && ram[0x3410]==0x8000);
+    const std::array<Word,4> sound_slot{0x100,0x200,8,0x30};
+    ram[0x1f12]=49;
+    REQUIRE(router.invoke(Invocation{0x026E69,sound_slot}));
+    REQUIRE(ram[0x1f13+49*5]==0x100 && ram[0x1f14+49*5]==0x200);
+    const std::array<Word,2> event_post{0x1900,0x100};
+    for (unsigned i=0;i<7;++i)ram[0x100+i]=static_cast<Word>(i+0x10);
+    ram[0x1900]=0;ram[0x1902]=0;
+    REQUIRE(router.invoke(Invocation{0x01C137,event_post}));
+    REQUIRE(ram[0x1900]==1 && ram[0x1902]==1 &&
+            ram[0x1903]==0x10 && ram[0x1909]==0x16);
+    REQUIRE(seen.targets.empty());
+
     seen.accept=false;seen.targets.clear();
     result=router.run_delegate(0x017F34,args);
     REQUIRE(!result.all_targets_executed && result.calls_executed==1);
