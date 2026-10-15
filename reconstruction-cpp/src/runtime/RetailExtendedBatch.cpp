@@ -1,0 +1,139 @@
+#include <care/runtime/RetailExtendedBatch.hpp>
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+namespace care::runtime::extended {
+namespace {
+[[nodiscard]] bool room(const std::span<const Word> ram,
+                        std::uint32_t start, std::uint32_t count = 1) noexcept {
+    return start <= ram.size() && count <= ram.size() - start;
+}
+[[nodiscard]] Result done(Word value=0) noexcept { return {true,value}; }
+
+// LOW-ROM 0x00A710: SPG2xx 17-descriptor hardware initialization.
+Result fn_00A710(State& s, Args a) noexcept {
+    auto& r = s.ram;
+    if (!room(r,0x3000,0x310) || !room(r,0x3418) ||
+        !room(r,0x2241) || !room(r,0x2232) || !room(r,0x220f)) return {};
+    for (std::uint32_t i=0;i<17;++i) {
+        const auto b = 0x3000+0x10*i;
+        for (std::uint32_t j=0;j<12;++j) r[b+j]=0;
+        for (auto j : {0x200u,0x201u,0x202u,0x203u,0x205u,0x206u,0x207u})
+            r[b+j]=0;
+    }
+    Word flags=a[0];
+    if ((flags&0x0800)!=0) {
+        r[0x220f]=0x000c;
+        r[0x2232]=static_cast<Word>(r[0x2232]|0x0800);
+        flags=4;
+    }
+    r[0x2241]=flags;
+    r[0x3400]=0; r[0x3401]=0x007f; r[0x3402]=0;
+    r[0x3403]=0; r[0x3404]=0; r[0x3405]=0;
+    r[0x3406]=0x3333; r[0x3407]=0x3333;
+    r[0x3408]=0x3333; r[0x3409]=0x3333;
+    r[0x340a]=0; r[0x340b]=0; r[0x340c]=0;
+    r[0x340d]=static_cast<Word>(flags|0x01c8);
+    r[0x340f]=0; r[0x3410]=0x8000;
+    r[0x3411]=0x8000; r[0x3412]=0x8000;
+    r[0x3413]=0; r[0x3414]=0; r[0x3415]=0;
+    r[0x3416]=0; r[0x3417]=0; r[0x3418]=0;
+    return done();
+}
+
+// LOW-ROM 0x026E69: insert and advance the original 50-slot scheduler.
+Result fn_026E69(State& s,Args a) noexcept {
+    auto& r=s.ram;
+    if(a[2]==0)return done(0xffff);
+    if(!room(r,0x1f12)||!room(r,0x1f13,50*5)||
+       !room(r,0x200e,2)||!room(r,0x3d21))return {};
+    const Word head=r[0x1f12];
+    if(head>=50)return {};
+    const auto p=0x1f13u+5u*head;
+    r[p+3]=a[2];
+    r[p+2]=0;
+    r[p+4]=a[3];
+    r[0x200f]=head;
+    for(std::uint32_t j=0;j<50;++j){
+        Word next=static_cast<Word>(r[0x1f12]+1);
+        if(next==50)next=0;
+        r[0x1f12]=next;
+        r[0x200e]=static_cast<Word>(j);
+        const auto q=0x1f13u+5u*next;
+        if(r[q]==0 && r[q+1]==0)break;
+    }
+    r[0x3d21]=static_cast<Word>(r[0x3d21]&~Word{2});
+    r[p]=a[0];r[p+1]=a[1];
+    r[0x3d21]=static_cast<Word>(r[0x3d21]|2);
+    return done(head);
+}
+
+// LOW-ROM 0x00CFD5: signed rectangle intersection with 8 inputs.
+Result fn_00CFD5(State&,Args a) noexcept {
+    auto signed_word=[&](std::size_t i) noexcept {
+        return static_cast<std::int16_t>(a[i]);
+    };
+    const auto left=std::max(signed_word(0),signed_word(4));
+    const auto top=std::max(signed_word(1),signed_word(5));
+    const auto right=std::min(signed_word(2),signed_word(6));
+    const auto bottom=std::min(signed_word(3),signed_word(7));
+    return done((right<left || bottom<top)?0:1);
+}
+
+// LOW-ROM 0x01A642: append five words and a sentinel, stride five.
+Result fn_01A642(State& s,Args a) noexcept {
+    auto& r=s.ram;
+    if(!room(r,0x18))return {};
+    const auto control=std::uint32_t(r[0x18]);
+    if(!room(r,control,2))return {};
+    const auto dest=std::uint32_t(r[control+1]);
+    if(!room(r,dest,6)||dest+5>0xffff)return {};
+    for(std::size_t i=0;i<5;++i)r[dest+i]=a[i];
+    r[dest+5]=0xffff;
+    r[control+1]=static_cast<Word>(dest+5);
+    return done();
+}
+
+// LOW-ROM 0x01C137: enqueue original 7-word frame into 50-slot ring.
+// The indirect FUN_02BB0B/FUN_02B93D remainder path is modeled as modulo 50.
+Result fn_01C137(State& s,Args a) noexcept {
+    auto& r=s.ram;
+    const auto q=std::uint32_t(a[0]), frame=std::uint32_t(a[1]);
+    if(!room(r,q,3)||!room(r,frame,7)||!room(r,0x3d21))return {};
+    const Word count=r[q];
+    if(count>=50)return done(0);
+    const Word tail=r[q+2];
+    if(tail>=50)return {};
+    const auto dest=q+3u+std::uint32_t(tail)*7u;
+    if(!room(r,dest,7))return {};
+    std::array<Word,7> words{};
+    for(std::size_t j=0;j<7;++j)words[j]=r[frame+j];
+    const Word old_interrupts=r[0x3d21];
+    r[0x3d21]=static_cast<Word>(old_interrupts&~Word{2});
+    for(std::size_t j=0;j<7;++j)r[dest+j]=words[j];
+    r[q+2]=static_cast<Word>((tail+1)%50);
+    r[q]=static_cast<Word>(count+1);
+    r[0x3d21]=static_cast<Word>(r[0x3d21]|2);
+    return done(1);
+}
+} // namespace
+std::span<const Entry> functions() noexcept {
+    static constexpr std::array<Entry,5> table{{
+        {0x00A710,1,&fn_00A710},
+        {0x00CFD5,8,&fn_00CFD5},
+        {0x01A642,5,&fn_01A642},
+        {0x01C137,2,&fn_01C137},
+        {0x026E69,4,&fn_026E69},
+    }};
+    return table;
+}
+Result dispatch(std::uint32_t addr,State& s,Args a) noexcept {
+    const auto es=functions();
+    const auto e=std::lower_bound(es.begin(),es.end(),addr,
+        [](const Entry& entry,std::uint32_t sought){return entry.original_word<sought;});
+    if(e==es.end()||e->original_word!=addr)return {};
+    return e->implementation(s,a);
+}
+} // namespace care::runtime::extended
