@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Reproducible full C++26 build/CTest gate with honest coverage accounting."""
+from __future__ import annotations
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+
+def execute(name: str, command: list[str], root: Path, reports: Path,
+            stages: list[dict], env: dict[str, str]) -> None:
+    log = reports / (name + '.log')
+    started = time.monotonic()
+    outcome = {'name': name, 'argv': command, 'log': str(log), 'exit_code': None}
+    stages.append(outcome)
+    try:
+        with log.open('w', encoding='utf-8', errors='replace') as output:
+            result = subprocess.run(command, cwd=root, env=env, stdout=output,
+                                    stderr=subprocess.STDOUT, check=False)
+            outcome['exit_code'] = result.returncode
+    except OSError as exc:
+        outcome['error'] = str(exc)
+        log.write_text(str(exc) + '\n', encoding='utf-8')
+    finally:
+        outcome['seconds'] = round(time.monotonic() - started, 3)
+    if outcome['exit_code'] != 0:
+        print(f'FAILED {name}: {log}', file=sys.stderr)
+        raise RuntimeError(f'{name} failed')
+    print(f'PASS {name} ({outcome["seconds"]}s)')
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--repo-root', type=Path,
+                        default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--build-dir', type=Path, default=Path('build/native-cpp26'))
+    parser.add_argument('--reports', type=Path, default=Path('build/native-pipeline-report'))
+    parser.add_argument('--configuration', choices=('Release', 'Debug'), default='Release')
+    parser.add_argument('--parallel', type=int, default=min(8, os.cpu_count() or 2))
+    parser.add_argument('--sanitizers', action='store_true')
+    args = parser.parse_args()
+    root = args.repo_root.resolve()
+    build = (root / args.build_dir).resolve()
+    reports = (root / args.reports).resolve()
+    reports.mkdir(parents=True, exist_ok=True)
+    if args.parallel < 1:
+        parser.error('--parallel must be >= 1')
+    corpus = root / 'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
+    cpp = root / 'reconstruction-cpp'
+    for file in (corpus, cpp / 'CMakeLists.txt',
+                 root / 'tools/audit_ghidra_native_coverage.py',
+                 root / 'tools/plan_native_batches.py'):
+        if not file.is_file():
+            parser.error(f'Missing required repository input: {file}')
+    env = os.environ.copy()
+    stages: list[dict] = []
+    report = {'schema': 'care-native-build-gate-v1', 'configuration': args.configuration,
+              'sanitizers': args.sanitizers, 'complete_build_passed': False,
+              'all_ctest_passed': False, 'retail_equivalence_verified': False,
+              'stages': stages}
+    try:
+        execute('audit', [sys.executable, str(root / 'tools/audit_ghidra_native_coverage.py'),
+                          str(corpus), str(cpp), '--out', str(reports / 'coverage')],
+                root, reports, stages, env)
+        execute('batch-plan', [sys.executable, str(root / 'tools/plan_native_batches.py'),
+                               str(corpus), str(reports / 'coverage/functions.csv'),
+                               '--out', str(reports / 'batches'), '--batch-size', '48'],
+                root, reports, stages, env)
+        command = ['cmake', '-S', str(cpp), '-B', str(build),
+                   '-DBUILD_TESTING=ON', '-DCMAKE_BUILD_TYPE=' + args.configuration]
+        if shutil.which('ninja'):
+            command.extend(['-G', 'Ninja'])
+        if args.sanitizers:
+            flags = '-fsanitize=address,undefined -fno-omit-frame-pointer'
+            command.extend(['-DCMAKE_CXX_FLAGS=' + flags,
+                            '-DCMAKE_EXE_LINKER_FLAGS=' + flags])
+        execute('configure', command, root, reports, stages, env)
+        execute('build', ['cmake', '--build', str(build), '--config', args.configuration,
+                          '--parallel', str(args.parallel)], root, reports, stages, env)
+        report['complete_build_passed'] = True
+        generated = build / 'care-ghidra-generated/manifest.json'
+        if generated.is_file():
+            gen = json.loads(generated.read_text(encoding='utf-8'))
+            report['generated_source_functions_compiled'] = gen.get('function_count')
+        execute('ctest', ['ctest', '--test-dir', str(build), '--output-on-failure',
+                          '-C', args.configuration, '--parallel', str(args.parallel),
+                          '--no-tests=error'], root, reports, stages, env)
+        report['all_ctest_passed'] = True
+        report['success'] = True
+    except (RuntimeError, ValueError, json.JSONDecodeError) as exc:
+        report['success'] = False
+        report['failure'] = str(exc)
+    finally:
+        (reports / 'build-gate.json').write_text(
+            json.dumps(report, indent=2) + '\n', encoding='utf-8')
+        print('Report:', reports / 'build-gate.json')
+    return 0 if report['success'] else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
