@@ -102,6 +102,17 @@ int main() {
     REQUIRE(ram[0x219E]==0xffff);
     REQUIRE(seen.targets.empty());
 
+    // The cartridge physical-voice routines now have native addresses
+    // and share the linked 0x01C42B cleanup with ordinary audio state.
+    ram[0x2189+2]=0;ram[0x2185+2]=0xAA;
+    ram[0x2179+2]=0x4000;ram[0x2181+2]=0x22;
+    const std::array<Word,1> physical_voice{0xAA};
+    REQUIRE(router.invoke(Invocation{0x01C774,physical_voice}));
+    REQUIRE(ram[0x2189+2]==0);
+    REQUIRE(router.invoke(Invocation{0x01C710,physical_voice}));
+    REQUIRE(ram[0x2189+2]==0xffff && ram[0x2185+2]==0xffff);
+    REQUIRE(seen.targets.empty());
+
     seen.accept=false;seen.targets.clear();
     result=router.run_delegate(0x017F34,args);
     REQUIRE(!result.all_targets_executed && result.calls_executed==1);
