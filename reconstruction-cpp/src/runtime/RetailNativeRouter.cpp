@@ -2,6 +2,7 @@
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
 #include <care/runtime/RetailMassBatch.hpp>
 #include <care/runtime/RetailLinkedPrimitives.hpp>
+#include <care/runtime/RetailEvidenceBatch.hpp>
 #include <care/runtime/RetailBulkReconstruction.hpp>
 
 #include <algorithm>
@@ -89,6 +90,19 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         std::copy(request.args.begin(),request.args.end(),arguments.begin());
         linked::State state{memory.ram};
         const auto result=linked_it->function(state,arguments);
+        if(result.ok)++native_invocations;
+        return result.ok;
+    }
+    // Source-backed functions not already covered by earlier native batches.
+    const auto evidence_entries=evidence::functions();
+    const auto evidence_it=std::lower_bound(evidence_entries.begin(),evidence_entries.end(),target,
+        [](const evidence::Entry& e,std::uint32_t addr) noexcept {return e.original_word<addr;});
+    if(evidence_it!=evidence_entries.end()&&evidence_it->original_word==target){
+        if(request.args.size()!=evidence_it->arity)return false;
+        evidence::Args a{};
+        std::copy(request.args.begin(),request.args.end(),a.begin());
+        evidence::State state{memory.object,memory.ram};
+        const auto result=evidence_it->implementation(state,a);
         if(result.ok)++native_invocations;
         return result.ok;
     }
