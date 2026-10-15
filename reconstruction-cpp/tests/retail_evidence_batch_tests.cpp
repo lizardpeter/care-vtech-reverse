@@ -56,3 +56,26 @@ int main() {
  CHECK(dispatch(0x023D42,s,{}).ok);
  CHECK(ram[0x1413]==0x8000&&ram[0x1423]==0&&ram[0x1424]==0);
  for(int i=0;i<15;++i)CHECK(ram[0x1414+i]==0);
+ ram[0x1423]=0x0013;ram[0x1424]=0x1500;
+ ram[0x1500]=0x0025;ram[0x1501]=0;
+ CHECK(dispatch(0x023E9B,s,{0x13}).value==0);
+ CHECK(dispatch(0x023E46,s,{0x13}).value==0x1425);
+ CHECK(ram[0x1423]==0x8013);
+ CHECK(dispatch(0x023E9B,s,{0x13}).value==0x1425);
+ CHECK(dispatch(0x023E46,s,{0x25}).value==0x1502);
+ CHECK(dispatch(0x023E46,s,{0x55}).value==0);
+ ram[0x1501]=0x1423;
+ CHECK(!dispatch(0x023E46,s,{0x55}).ok);
+ ram[0x20]=0xCAFE;ram[0x21]=0xBEEF;
+ CHECK(dispatch(0x026A70,s,{0x30,0x201,0x202}).ok);
+ CHECK(ram[0x202]==0xCAFE&&ram[0x201]==0xBEEF);
+ CHECK(!dispatch(0x026A70,s,{0,0x201,0x202}).ok);
+ object[0]=0xFEDC;
+ CHECK(dispatch(0x02B24A,s,{}).value==0xFEDC);
+ State empty{std::span<Word>{},ram};
+ CHECK(!dispatch(0x02B24A,empty,{}).ok);
+ State tiny{object,std::span<Word>(ram).first(4)};
+ CHECK(!dispatch(0x00C007,tiny,{}).ok);
+ CHECK(!dispatch(0x0174FE,tiny,{}).ok);
+ CHECK(!dispatch(0x023D42,tiny,{}).ok);
+}
