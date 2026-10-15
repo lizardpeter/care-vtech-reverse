@@ -12,8 +12,9 @@ inline constexpr Word InvalidVoice = 0xFFFF;
 inline constexpr std::size_t VoiceSlotCount = 4;
 
 // The original uses µ'nSP word-addressed RAM. Hooks represent operations
-// whose original bodies are not linked yet: 0x01C578, 0x01C710,
-// 0x01C774, and the high-resource pointer decoder.
+// for still-unresolved 0x01C578 allocator, 0x00A5A2 hardware stop,
+// 0x00A77F hardware status, and the high-resource pointer decoder.
+// Physical stop/activity bodies 0x01C710 and 0x01C774 are separately linked.
 struct Resource final {
     Word sample{};
     Word metadata_address{};
@@ -39,6 +40,8 @@ struct Result final {
 [[nodiscard]] Result active_025B1F(State&, Word voice) noexcept;
 [[nodiscard]] Result stop_025B3F(State&, Word voice) noexcept;
 [[nodiscard]] Result last_slot_01C709(State&) noexcept;
+[[nodiscard]] Result stop_physical_01C710(State&, Word voice) noexcept;
+[[nodiscard]] Result active_physical_01C774(State&, Word voice) noexcept;
 [[nodiscard]] Result play_0258EA(State&, Word resource, Word options,
                                 Word priority, Word flags) noexcept;
 [[nodiscard]] Result dispatch(std::uint32_t original_word, State&,

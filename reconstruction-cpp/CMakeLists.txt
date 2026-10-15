@@ -10,6 +10,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(care_runtime STATIC
   src/graphics/RetailGraphicsServices.cpp
   src/audio/RetailEffectScheduler.cpp
+  src/audio/RetailPhysicalVoices.cpp
   src/activities/ShapeSorterRuntime.cpp
   src/runtime/RetailMassBatch.cpp
   src/runtime/RetailLinkedPrimitives.cpp
@@ -56,6 +57,10 @@ if(BUILD_TESTING)
   add_executable(retail_effect_scheduler_tests tests/retail_effect_scheduler_tests.cpp)
   target_link_libraries(retail_effect_scheduler_tests PRIVATE care_runtime)
   add_test(NAME retail_effect_scheduler_tests COMMAND retail_effect_scheduler_tests)
+
+  add_executable(retail_physical_voice_tests tests/retail_physical_voice_tests.cpp)
+  target_link_libraries(retail_physical_voice_tests PRIVATE care_runtime)
+  add_test(NAME retail_physical_voice_tests COMMAND retail_physical_voice_tests)
 
   add_executable(retail_linked_primitives_tests tests/retail_linked_primitives_tests.cpp)
   target_link_libraries(retail_linked_primitives_tests PRIVATE care_runtime)
