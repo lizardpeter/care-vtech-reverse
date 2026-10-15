@@ -4,6 +4,7 @@
 #include <care/runtime/RetailLinkedPrimitives.hpp>
 #include <care/runtime/RetailEvidenceBatch.hpp>
 #include <care/runtime/RetailExtendedBatch.hpp>
+#include <care/runtime/RetailResourceDecode.hpp>
 #include <care/runtime/RetailBulkReconstruction.hpp>
 
 #include <algorithm>
