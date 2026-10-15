@@ -34,7 +34,8 @@ bool Router::invoke(delegate::Invocation request) noexcept {
     // Use the real original-address sound scheduler when a playback backend
     // is connected. Unsupported playback operations fail, never silently pass.
     if (audio_effects &&
-        (target == 0x01C710 || target == 0x01C774 ||
+        (target == 0x01C4FD || target == 0x00A77F ||
+         target == 0x01C710 || target == 0x01C774 ||
          target == 0x0258EA || target == 0x025B1F ||
          target == 0x025B3F || target == 0x01C709 ||
          target == 0x0258C6)) {

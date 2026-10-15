@@ -113,6 +113,21 @@ int main() {
     REQUIRE(ram[0x2189+2]==0xffff && ram[0x2185+2]==0xffff);
     REQUIRE(seen.targets.empty());
 
+    // Physical replacement now invokes the original stop/reclaim path.
+    ram[0x2189+1]=0;ram[0x2185+1]=0x71;
+    ram[0x2179+1]=0x4000;ram[0x217D+1]=5;ram[0x2181+1]=1;
+    const std::array<Word,4> replacement{0x4002,10,1,0};
+    REQUIRE(router.invoke(Invocation{0x01C4FD,replacement}));
+    REQUIRE(ram[0x219B]==0x71 && ram[0x2185+1]==0x21);
+    REQUIRE(ram[0x217D+1]==10 && ram[0x2189+1]==0);
+    REQUIRE(!router.invoke(Invocation{0x01C4FD,voice_arg}));
+    // The logical memory-map mask operand of original hardware idle.
+    ram[0x340F]=0x0008;ram[static_cast<Word>(2u-0x5DD7u)]=0x0008;
+    const std::array<Word,1> channel_two{2};
+    REQUIRE(router.invoke(Invocation{0x00A77F,channel_two}));
+    REQUIRE(ram[0x3D2F]==0);
+    REQUIRE(seen.targets.empty());
+
     // New original-address evidence batch is reachable without an external
     // handler, and rejects unsupported or malformed invocation arities.
     for (Word i=0;i<4;++i) ram[0x0255+i]=static_cast<Word>(i+0x900);
