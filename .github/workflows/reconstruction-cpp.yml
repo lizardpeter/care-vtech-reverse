@@ -44,7 +44,9 @@ jobs:
           cmake --version
           g++-14 --version
       - name: Planner regression tests
-        run: python tools/test_native_batch_planner.py
+        run: |
+          python tools/test_native_batch_planner.py
+          python tools/test_native_pipeline.py
       - name: Complete native C++26 build and full CTest suite
         run: |
           python tools/run_native_pipeline.py \
