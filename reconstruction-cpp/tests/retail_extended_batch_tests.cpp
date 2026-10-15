@@ -41,6 +41,14 @@ int main(){
     mem[0x1f13]=0x44;mem[0x1f14]=0x55;mem[0x1f12]=49;
     REQUIRE(dispatch(0x026E69,s,{1,2,7,3}).value==49);
     REQUIRE(mem[0x1f12]==1 && mem[0x200e]==1);
+    // All slots busy: preserve the original terminal scan count of 50.
+    for(unsigned i=0;i<50;i++){
+        mem[0x1f13+5*i]=static_cast<Word>(i+1);
+        mem[0x1f14+5*i]=0x44;
+    }
+    mem[0x1f12]=10;
+    REQUIRE(dispatch(0x026E69,s,{0xA,0xB,7,9}).value==10);
+    REQUIRE(mem[0x200e]==50 && mem[0x1f12]==10);
     REQUIRE(dispatch(0x00CFD5,s,{0,0,10,10,3,3,8,8}).value==1);
     REQUIRE(dispatch(0x00CFD5,s,{0,0,2,2,3,3,8,8}).value==0);
     REQUIRE(dispatch(0x00CFD5,s,{0,0,2,2,2,2,8,8}).value==1);
