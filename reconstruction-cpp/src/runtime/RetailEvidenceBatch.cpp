@@ -86,3 +86,34 @@ Result lookup_023E(State& s,Word key,bool mark) noexcept {
 }
 Result fn_023E46(State& s,Args a) noexcept {return lookup_023E(s,a[0],true);}
 Result fn_023E9B(State& s,Args a) noexcept {return lookup_023E(s,a[0],false);}
+Result fn_026A70(State& s,Args a) noexcept {
+ const std::int32_t base=2*std::int32_t(a[0])-0x40;
+ if(base<0||!range(s.ram,static_cast<std::uint32_t>(base),2)||
+    !range(s.ram,a[1])||!range(s.ram,a[2]))return {};
+ s.ram[a[2]]=s.ram[base];s.ram[a[1]]=s.ram[base+1];return done();
+}
+Result fn_02B24A(State& s,Args) noexcept {
+ if(s.object.empty())return {};
+ return done(s.object[0]);
+}
+} // namespace
+
+std::span<const Entry> functions() noexcept {
+ static constexpr std::array<Entry,13> entries{{
+  {0x00A3A7,&fn_00A3A7,0},{0x00C007,&fn_00C007,0},
+  {0x014543,&fn_014543,3},{0x0174C7,&fn_0174C7,4},
+  {0x0174FE,&fn_0174FE,0},{0x01C6D1,&fn_01C6D1,1},
+  {0x0212AC,&fn_0212AC,0},{0x0232BD,&fn_0232BD,2},
+  {0x023D42,&fn_023D42,0},{0x023E46,&fn_023E46,1},
+  {0x023E9B,&fn_023E9B,1},{0x026A70,&fn_026A70,3},
+  {0x02B24A,&fn_02B24A,2}
+ }};
+ return entries;
+}
+Result dispatch(std::uint32_t word,State& s,Args a) noexcept {
+ const auto table=functions();
+ const auto it=std::lower_bound(table.begin(),table.end(),word,
+  [](const Entry& e,std::uint32_t n) noexcept {return e.original_word<n;});
+ return it!=table.end()&&it->original_word==word?it->implementation(s,a):Result{};
+}
+} // namespace care::runtime::evidence
