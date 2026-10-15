@@ -58,6 +58,10 @@ if(BUILD_TESTING)
   target_link_libraries(retail_effect_scheduler_tests PRIVATE care_runtime)
   add_test(NAME retail_effect_scheduler_tests COMMAND retail_effect_scheduler_tests)
 
+  add_executable(retail_physical_voice_tests tests/retail_physical_voice_tests.cpp)
+  target_link_libraries(retail_physical_voice_tests PRIVATE care_runtime)
+  add_test(NAME retail_physical_voice_tests COMMAND retail_physical_voice_tests)
+
   add_executable(retail_linked_primitives_tests tests/retail_linked_primitives_tests.cpp)
   target_link_libraries(retail_linked_primitives_tests PRIVATE care_runtime)
   add_test(NAME retail_linked_primitives_tests COMMAND retail_linked_primitives_tests)
