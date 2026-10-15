@@ -126,6 +126,20 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         if(result.ok)++native_invocations;
         return result.ok;
     }
+    const auto banks=resources::functions();
+    const auto bank=std::lower_bound(banks.begin(),banks.end(),target,
+        [](const resources::Entry& e,std::uint32_t word) noexcept {
+            return e.original_word<word;
+        });
+    if(bank!=banks.end()&&bank->original_word==target){
+        if(request.args.size()!=bank->arity)return false;
+        resources::Args words{};
+        std::copy(request.args.begin(),request.args.end(),words.begin());
+        resources::State state{memory.object,memory.ram};
+        const auto result=bank->implementation(state,words);
+        if(result.ok)++native_invocations;
+        return result.ok;
+    }
     if (!external_handler) return false;
     if (!external_handler(external_context,request)) return false;
     ++external_invocations;
