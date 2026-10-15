@@ -9,7 +9,7 @@ int main() {
  std::array<Word,128> object{};
  State s{object,ram};
  const auto e=functions();
- CHECK(e.size()==13);
+ CHECK(e.size()==17);
  for(std::size_t i=1;i<e.size();++i)CHECK(e[i-1].original_word<e[i].original_word);
  CHECK(!dispatch(0xDEADBEEF,s,{}).ok);
  ram[0x2019]=9;ram[0x2085]=9;
@@ -74,6 +74,32 @@ int main() {
  CHECK(dispatch(0x02B24A,s,{}).value==0xFEDC);
  State empty{std::span<Word>{},ram};
  CHECK(!dispatch(0x02B24A,empty,{}).ok);
+ // Original 0x01C1A6 seven-word queue frame extraction.
+ ram[0x1700]=2;ram[0x1701]=1;
+ for(int i=0;i<7;++i)ram[0x1700+7+3+i]=static_cast<Word>(i+0x60);
+ CHECK(dispatch(0x01C1A6,s,{0x1700,0x1800}).value==1);
+ for(int i=0;i<7;++i)CHECK(ram[0x1800+i]==i+0x60);
+ CHECK(ram[0x1700]==2);
+ ram[0x1700]=0;CHECK(dispatch(0x01C1A6,s,{0x1700,0x1800}).value==0);
+ // Linked list flag tests, two free slots and cycle rejection.
+ ram[0x1600]=0;ram[0x1601]=0x1602;
+ ram[0x1602]=0x8001;ram[0x1603]=0;
+ CHECK(dispatch(0x023F69,s,{0x1600,0}).value==1);
+ CHECK(dispatch(0x023F69,s,{0x1600,0x1600}).value==0);
+ ram[0x1602]=0;
+ CHECK(dispatch(0x023F88,s,{0x1600,0x200,0x201}).value==1);
+ CHECK(ram[0x200]==0x1600&&ram[0x201]==0x1602);
+ ram[0x1603]=0x1600;
+ CHECK(!dispatch(0x023F69,s,{0x1600,0}).ok);
+ ram[0x1603]=0;
+ // Exact 0x0255F4 six-pair initializer and return pointer.
+ ram[0x3D2C]=4;ram[0x3D2D]=8;
+ CHECK(dispatch(0x0255F4,s,{0x123,0x456,0x1900}).value==0x190B);
+ CHECK(ram[0xD]==0x123&&ram[0xE]==0x456&&ram[0x2308]==12);
+ CHECK(ram[0x1900]==0xFFFF&&ram[0x190D]==0&&ram[0x190E]==0xFFFF);
+ CHECK(ram[0x1910]==0x123&&ram[0x1911]==0x456);
+ for(int i=1;i<=12;++i)CHECK(ram[0x1900+i]==0);
+ CHECK(!dispatch(0x0255F4,s,{0x123,0x456,0xFFFF}).ok);
  State tiny{object,std::span<Word>(ram).first(4)};
  CHECK(!dispatch(0x00C007,tiny,{}).ok);
  CHECK(!dispatch(0x0174FE,tiny,{}).ok);
