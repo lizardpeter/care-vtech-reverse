@@ -63,6 +63,7 @@ Result fn_026E69(State& s,Args a) noexcept {
         r[0x200e]=static_cast<Word>(j);
         const auto q=0x1f13u+5u*next;
         if(r[q]==0 && r[q+1]==0)break;
+        if(j==49)r[0x200e]=50;
     }
     r[0x3d21]=static_cast<Word>(r[0x3d21]&~Word{2});
     r[p]=a[0];r[p+1]=a[1];
