@@ -147,6 +147,8 @@ Result play_0258EA(State& s, Word resource, Word options,
 Result dispatch(std::uint32_t word, State& s,
                 std::span<const Word> args) noexcept {
     switch (word) {
+        case 0x01C710: return args.size()==1 ? stop_physical_01C710(s,args[0]) : Result{};
+        case 0x01C774: return args.size()==1 ? active_physical_01C774(s,args[0]) : Result{};
         case 0x0258C6: return args.empty() ? Result{reset_0258C6(s),0} : Result{};
         case 0x01C709: return args.empty() ? last_slot_01C709(s) : Result{};
         case 0x025B1F: return args.size()==1 ? active_025B1F(s,args[0]) : Result{};
