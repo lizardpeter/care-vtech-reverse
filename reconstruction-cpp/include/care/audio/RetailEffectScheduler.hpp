@@ -35,6 +35,20 @@ struct Result final {
     Word value{InvalidVoice};
 };
 
+// 0x01C578 is only partially reconstructed. This is the original
+// free/idle/lowest-priority channel-selection subpath, not a playback allocator.
+struct AllocationChoice final {
+    bool ok{};
+    Word slot{InvalidVoice};
+    bool replace{};
+};
+[[nodiscard]] AllocationChoice select_slot_01C578(State&,Word priority,
+                                                  Word policy) noexcept;
+// Separate fully address-routable native operations recovered from the ROM.
+[[nodiscard]] Result replace_physical_01C4FD(State&,Word descriptor,
+    Word priority,Word slot,Word mute) noexcept;
+[[nodiscard]] Result hardware_idle_00A77F(State&,Word channel) noexcept;
+
 // Address-specific Ghidra-derived implementations with explicit host bounds.
 [[nodiscard]] bool reset_0258C6(State&) noexcept;
 [[nodiscard]] Result active_025B1F(State&, Word voice) noexcept;
