@@ -167,6 +167,27 @@ int main() {
             ram[0x1903]==0x10 && ram[0x1909]==0x16);
     REQUIRE(seen.targets.empty());
 
+    // Source-backed two-stage ROM sample bank decoding and SPG2xx mute.
+    ram[0x3400]=0xFFFF;
+    const auto mask_at=static_cast<Word>(2u-0x5DD7u);
+    ram[mask_at]=0x00F0;
+    const std::array<Word,1> mute_channel{2};
+    REQUIRE(router.invoke(Invocation{0x00A5A2,mute_channel}));
+    REQUIRE(ram[0x3400]==0xFF0F);
+    ram[0x2257]=0x1400;
+    for(Word i=0;i<20;++i)ram[0x1400+i]=static_cast<Word>(0x80+i);
+    REQUIRE(router.invoke(Invocation{0x00A7CC,{}}));
+    REQUIRE(ram[0x2242]==0x80&&ram[0x2255]==0x93);
+    constexpr auto base_at=static_cast<Word>(8u-0x40u);
+    ram[base_at]=0x1000;
+    ram[0x1004]=0x1800;
+    ram[0x1800+2*5]=0xA123;ram[0x1800+2*5+1]=0xB456;
+    const std::array<Word,3> nested_sample{5,0x2100,0x2101};
+    REQUIRE(router.invoke(Invocation{0x0269DF,nested_sample}));
+    REQUIRE(ram[0x2101]==0xA123 && ram[0x2100]==0xB456);
+    REQUIRE(!router.invoke(Invocation{0x0269DF,mute_channel}));
+    REQUIRE(seen.targets.empty());
+
     seen.accept=false;seen.targets.clear();
     result=router.run_delegate(0x017F34,args);
     REQUIRE(!result.all_targets_executed && result.calls_executed==1);

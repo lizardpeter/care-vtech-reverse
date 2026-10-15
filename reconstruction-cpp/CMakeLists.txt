@@ -17,6 +17,7 @@ add_library(care_runtime STATIC
   src/runtime/RetailLinkedPrimitives.cpp
   src/runtime/RetailEvidenceBatch.cpp
   src/runtime/RetailExtendedBatch.cpp
+  src/runtime/RetailResourceDecode.cpp
   src/runtime/RetailObjectHeap.cpp
   src/runtime/RetailObjectServices.cpp
   src/runtime/RetailObjectRegistry.cpp
@@ -68,6 +69,10 @@ if(BUILD_TESTING)
   add_executable(retail_physical_voice_tests tests/retail_physical_voice_tests.cpp)
   target_link_libraries(retail_physical_voice_tests PRIVATE care_runtime)
   add_test(NAME retail_physical_voice_tests COMMAND retail_physical_voice_tests)
+
+  add_executable(retail_resource_decode_tests tests/retail_resource_decode_tests.cpp)
+  target_link_libraries(retail_resource_decode_tests PRIVATE care_runtime)
+  add_test(NAME retail_resource_decode_tests COMMAND retail_resource_decode_tests)
 
   add_executable(retail_extended_batch_tests tests/retail_extended_batch_tests.cpp)
   target_link_libraries(retail_extended_batch_tests PRIVATE care_runtime)

@@ -4,6 +4,7 @@
 #include <care/runtime/RetailLinkedPrimitives.hpp>
 #include <care/runtime/RetailEvidenceBatch.hpp>
 #include <care/runtime/RetailExtendedBatch.hpp>
+#include <care/runtime/RetailResourceDecode.hpp>
 #include <care/runtime/RetailBulkReconstruction.hpp>
 
 #include <algorithm>
@@ -122,6 +123,20 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         std::copy(request.args.begin(),request.args.end(),args.begin());
         extended::State state{memory.object,memory.ram};
         const auto result=extended_it->implementation(state,args);
+        if(result.ok)++native_invocations;
+        return result.ok;
+    }
+    const auto banks=resources::functions();
+    const auto bank=std::lower_bound(banks.begin(),banks.end(),target,
+        [](const resources::Entry& e,std::uint32_t word) noexcept {
+            return e.original_word<word;
+        });
+    if(bank!=banks.end()&&bank->original_word==target){
+        if(request.args.size()!=bank->arity)return false;
+        resources::Args words{};
+        std::copy(request.args.begin(),request.args.end(),words.begin());
+        resources::State state{memory.object,memory.ram};
+        const auto result=bank->implementation(state,words);
         if(result.ok)++native_invocations;
         return result.ok;
     }
