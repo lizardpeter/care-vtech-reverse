@@ -1,0 +1,83 @@
+# Accelerated native C++26 reconstruction pipeline
+
+This is the single entrypoint for auditing the Ghidra corpus, scheduling
+larger source-backed work batches, compiling the **entire** native library,
+and running **all** CTest regressions. No per-function manual test harness
+can substitute for this gate.
+
+## Run in a full local checkout
+
+```bash
+python tools/test_native_batch_planner.py
+python tools/test_native_pipeline.py
+python tools/run_native_pipeline.py --configuration Release --parallel 8
+```
+
+Required: Python 3.12 or newer, CMake >=3.31, a practical C++26 compiler
+(e.g. GCC 14), and preferably Ninja. The original 1,264-function
+`analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz` must be present.
+The command is cross-platform except `--sanitizers` requires a compiler
+that supports ASan/UBSan.
+
+For a separate sanitizer build (use a **different** binary directory):
+
+```bash
+python tools/run_native_pipeline.py --configuration Debug --sanitizers \
+  --build-dir build/care-sanitizers --reports build/care-sanitizer-report
+```
+
+Each command writes `build-gate.json` and a full log per phase: audit,
+batch-plan, configure, build, and ctest. Any failed phase terminates with a
+nonzero exit code. A successful run is full source/build/CTest evidence,
+**not** proof of original cartridge gameplay equivalence. The summary
+separately records `complete_build_passed`, `all_ctest_passed`,
+`retail_equivalence_verified` (always false without a hardware replay),
+and the number of compiler-admitted generated simple functions.
+
+## Batch scheduling
+
+A native coverage audit is generated first by
+`tools/audit_ghidra_native_coverage.py`. The new
+`tools/plan_native_batches.py` then parses each original Ghidra function,
+builds a direct-call graph, and writes deterministic `batch-001.json`,
+`batch-002.json`, etc. By default, the planner selects the first 240
+unresolved original-function candidates in **five groups of 48**.
+
+Each candidate includes its original ROM word address, pseudocode SHA-256,
+source size, decompiler warning status, callers, unresolved callees, and
+a priority estimate. Calls to already-native routines decrease remaining
+dependencies. Low-dependency routines are queued first, followed by
+high-impact shared dependencies.
+
+`ready_to_translate` only means all **observed direct calls** already
+have native-source records and there is no Ghidra warning. It does **not**
+mean that complex RAM dereferences, registers, loops, or the ABI are proven.
+Review the original function and register/segment layout before translating.
+
+The planner does **not** create speculative C++ implementations, count
+forwarding-only delegates as native bodies, or mark candidate work as linked.
+Compiling and validating the generated C++ remains a separate gate.
+
+## CI and infrastructure caveat
+
+`.github/workflows/reconstruction-cpp.yml` triggers this gate on pushes to
+`main`, relevant pull requests, and manually. It installs GCC 14 / Ninja /
+CMake 3.31+ and uploads all logs and reports.
+
+Previously, hosted Actions jobs in this private repository failed
+**before a runner was allocated**. If that remains the case, a queued or
+failed GitHub Actions job is **not** evidence that the source compiled.
+Run the command on any local checkout with GCC 14/CMake 3.31 to get a real
+result. Do not mark the complete build verified until an actual run finishes.
+
+## Next implementation frontiers
+
+Use each candidate packet as a **work queue**, not a completion metric.
+Parallel workstreams can claim disjoint packets for generic runtime helpers,
+SPG2xx graphics, original sound playback, and activity object handlers.
+Merge only after the same full native gate passes, or clearly identify any
+upstream infrastructure blocker and retain partial verification status.
+
+Near-term high-value integration targets remain full source-bank/segment
+translation for `0x01C578`, physical audio start via `0x00A572` and
+`0x00A5B6`, and end-to-end menu/activity execution.
