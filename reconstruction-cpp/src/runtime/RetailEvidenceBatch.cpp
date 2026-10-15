@@ -87,10 +87,11 @@ Result lookup_023E(State& s,Word key,bool mark) noexcept {
 Result fn_023E46(State& s,Args a) noexcept {return lookup_023E(s,a[0],true);}
 Result fn_023E9B(State& s,Args a) noexcept {return lookup_023E(s,a[0],false);}
 Result fn_026A70(State& s,Args a) noexcept {
- const std::int32_t base=2*std::int32_t(a[0])-0x40;
- if(base<0||!range(s.ram,static_cast<std::uint32_t>(base),2)||
+ const Word base=static_cast<Word>(2u*std::uint32_t(a[0])-0x40u);
+ if(!range(s.ram,base,2)||
     !range(s.ram,a[1])||!range(s.ram,a[2]))return {};
- s.ram[a[2]]=s.ram[base];s.ram[a[1]]=s.ram[base+1];return done();
+ const Word low=s.ram[base],high=s.ram[base+1];
+ s.ram[a[2]]=low;s.ram[a[1]]=high;return done();
 }
 Result fn_02B24A(State& s,Args) noexcept {
  if(s.object.empty())return {};
