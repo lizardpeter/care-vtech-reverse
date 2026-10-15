@@ -40,3 +40,49 @@ Result fn_0174FE(State& s,Args) noexcept {
  std::copy_n(s.ram.begin()+0x0255,0x400,s.ram.begin()+0x2C00);
  return done();
 }
+Result fn_01C6D1(State& s,Args a) noexcept {
+ if(a[0]==0xFFFF||a[0]==0x000F)return done(0xFFFF);
+ if(!range(s.ram,0x2189,4)||!range(s.ram,0x2185,4)||!range(s.ram,0x2181,4))return {};
+ Word found=0xFFFF;
+ for(std::uint32_t i=0;i<4;++i){
+  if(s.ram[0x2189+i]==0&&s.ram[0x2185+i]==a[0]){
+   const std::uint32_t index=0x3003u+std::uint32_t(s.ram[0x2181+i])*16u;
+   if(!range(s.ram,index))return {};
+   found=static_cast<Word>(s.ram[index]&0x7F);
+  }
+ }
+ return done(found);
+}
+Result fn_0212AC(State& s,Args) noexcept {
+ if(!range(s.ram,0x1D06))return {};
+ const std::uint32_t idx=0x1D15u+std::uint32_t(s.ram[0x1D06])*5u;
+ if(!range(s.ram,idx))return {};
+ return done(s.ram[idx]);
+}
+Result fn_0232BD(State& s,Args a) noexcept {
+ const std::uint32_t idx=0x1Au+a[1];
+ if(!range(s.object,idx))return {};
+ s.object[idx]=1;return done();
+}
+Result fn_023D42(State& s,Args) noexcept {
+ if(!range(s.ram,0x1413,0x12))return {};
+ s.ram[0x1423]=0;s.ram[0x1424]=0;s.ram[0x1413]=0x8000;
+ std::fill_n(s.ram.begin()+0x1414,15,Word{0});return done();
+}
+Result lookup_023E(State& s,Word key,bool mark) noexcept {
+ std::uint32_t p=0x1423;
+ for(std::size_t visited=0;visited<=s.ram.size();++visited){
+  if(!range(s.ram,p,3))return {};
+  const Word v=s.ram[p];
+  if((v&0x3FFF)==key){
+   if(mark){s.ram[p]=static_cast<Word>(v|0x8000);return done(static_cast<Word>(p+2));}
+   return done((v&0x8000)?static_cast<Word>(p+2):Word{0});
+  }
+  const Word next=s.ram[p+1];
+  if(next==0)return done(0);
+  p=next;
+ }
+ return {};
+}
+Result fn_023E46(State& s,Args a) noexcept {return lookup_023E(s,a[0],true);}
+Result fn_023E9B(State& s,Args a) noexcept {return lookup_023E(s,a[0],false);}
