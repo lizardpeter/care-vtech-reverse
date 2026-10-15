@@ -113,6 +113,21 @@ int main() {
     REQUIRE(ram[0x2189+2]==0xffff && ram[0x2185+2]==0xffff);
     REQUIRE(seen.targets.empty());
 
+    // New original-address evidence batch is reachable without an external
+    // handler, and rejects unsupported or malformed invocation arities.
+    for (Word i=0;i<4;++i) ram[0x0255+i]=static_cast<Word>(i+0x900);
+    REQUIRE(router.invoke(Invocation{0x0174FE,{}}));
+    REQUIRE(ram[0x2C00]==0x900 && ram[0x2C03]==0x903);
+    const std::array<Word,2> indexed_instance{0,2};
+    REQUIRE(router.invoke(Invocation{0x0232BD,indexed_instance}));
+    REQUIRE(object[0x1C]==1);
+    REQUIRE(!router.invoke(Invocation{0x0232BD,{}}));
+    ram[0x1423]=0x35;ram[0x1424]=0;
+    const std::array<Word,1> find_resource{0x35};
+    REQUIRE(router.invoke(Invocation{0x023E46,find_resource}));
+    REQUIRE(ram[0x1423]==0x8035);
+    REQUIRE(seen.targets.empty());
+
     seen.accept=false;seen.targets.clear();
     result=router.run_delegate(0x017F34,args);
     REQUIRE(!result.all_targets_executed && result.calls_executed==1);
