@@ -41,6 +41,7 @@ set(CARE_GHIDRA_GENERATED "${CMAKE_CURRENT_BINARY_DIR}/care-ghidra-generated")
 set(CARE_GHIDRA_GENERATOR "${CMAKE_CURRENT_SOURCE_DIR}/../tools/generate_ghidra_simple_cpp.py")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
   "${CARE_GHIDRA_CORPUS}" "${CARE_GHIDRA_GENERATOR}"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../tools/generate_ghidra_scalar_cpp.py"
 )
 execute_process(
   COMMAND "${Python3_EXECUTABLE}" "${CARE_GHIDRA_GENERATOR}"
