@@ -40,6 +40,30 @@ separately records `complete_build_passed`, `all_ctest_passed`,
 `retail_equivalence_verified` (always false without a hardware replay),
 and the number of compiler-admitted generated simple functions.
 
+## Second-pass C++26 Ghidra translation
+
+`tools/generate_ghidra_simple_cpp.py` now invokes
+`tools/generate_ghidra_scalar_cpp.py` after its original strict pass
+rejects a function. This adds source-proven support for braced nested
+conditionals, simple local scalar definitions and assignments, boolean
+and signed 16-bit function arguments, direct 16-bit logical-memory
+writes, and fully parenthesized original C operator precedence.
+Every emitted function retains the original Ghidra function SHA-256.
+
+The second pass rejects unresolved pointer arguments, implicit registers,
+loops, other original-function calls, decompiler warnings, unbounded shift
+amounts, uninitialized scalar locals, and signedness-ambiguous RAM
+comparisons. A rejected original address is **not** counted as rebuilt.
+
+`tools/test_ghidra_scalar_compiler.py` extracts the original
+`0x00DCF2`, `0x014C09`, and `0x025CB9` pseudocode from the committed
+corpus, regenerates them, and compiles/runs release and sanitizer C++26
+regressions. Those three addresses already have other native implementations
+and are examples validating **translator behavior**, not three new
+original-address coverage entries. New original addresses admitted by the
+generator appear in its manifest and only count as compiled after the
+full CMake gate and compilation attestation succeed.
+
 ## Batch scheduling
 
 A native coverage audit is generated first by
