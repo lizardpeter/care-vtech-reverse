@@ -69,7 +69,7 @@ def attest_compiled_generated(manifest: Path, source: Path, report_path: Path) -
         'generator_manifest_sha256': hashlib.sha256(manifest.read_bytes()).hexdigest(),
         'functions': [{'address': '0x' + addr} for addr in sorted(found)],
     }
-    report_path.write_text(json.dumps(proof, indent=2) + '\\n', encoding='utf-8')
+    report_path.write_text(json.dumps(proof, indent=2) + '\n', encoding='utf-8')
     return proof
 
 
