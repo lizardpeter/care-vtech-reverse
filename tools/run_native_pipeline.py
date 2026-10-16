@@ -59,7 +59,7 @@ def attest_compiled_generated(manifest: Path, source: Path, report_path: Path) -
         if normalized in found:
             raise ValueError('Duplicate generated original address: ' + addr)
         found.add(normalized)
-        if re.search(r'\\bfn_' + normalized + r'\\s*\\(', body) is None:
+        if re.search(r'\bfn_' + normalized + r'\s*\(', body) is None:
             raise ValueError('Generated function missing from compiled translation unit: ' + addr)
     proof = {
         'schema': 'care-ghidra-generated-compiled-v1',
