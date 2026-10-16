@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Compile and execute the scalar translator against actual Ghidra ROM source."""
+from __future__ import annotations
+import hashlib
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import tarfile
+import unittest
+from generate_ghidra_scalar_cpp import compile_scalar, parenthesize
+
+ROOT=Path(__file__).resolve().parents[1]
+CORPUS=ROOT/'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
+
+
+class ScalarCompilerTests(unittest.TestCase):
+    def read_original(self, archive, addr):
+        item=archive.extractfile(f'functions/{addr:06X}.c')
+        self.assertIsNotNone(item)
+        return item.read().decode('utf-8')
+
+    def test_real_originals_compile_and_execute(self):
+        compiler=shutil.which('g++-14') or shutil.which('g++')
+        self.assertIsNotNone(compiler, 'A C++26 compiler is required')
+        with tarfile.open(CORPUS,'r:gz') as archive:
+            originals={addr:self.read_original(archive,addr)
+                       for addr in (0x00DCF2,0x014C09,0x025CB9)}
+        generated=[]
+        for addr,source in originals.items():
+            translated,metadata=compile_scalar(addr,source)
+            self.assertEqual(metadata['sha256'],
+                             hashlib.sha256(source.encode()).hexdigest())
+            self.assertIn(f'fn_{addr:06X}',translated)
+            generated.append(translated)
+        program='''#include <array>
+#include <cstdint>
+#include <span>
+using Word=std::uint16_t;
+using Args=std::array<Word,4>;
+struct State {std::span<Word> object;std::span<Word> ram;};
+struct Result {bool ok{};Word value{};};
+'''
+        program+='\n'.join(generated)
+        program+='''
+int main() {
+ std::array<Word,1> objects{};
+ std::array<Word,0x10000> memory{};
+ State state{objects,memory};
+ if(!fn_00DCF2(state,{1}).value||memory[0x2019]!=1)return 1;
+ if(!fn_00DCF2(state,{2}).value||memory[0x2019]!=2)return 2;
+ if(fn_00DCF2(state,{0}).value||memory[0x2019]!=2)return 3;
+ if(!fn_014C09(state,{0xAB,1,0}).ok||memory[0x22DB]!=0xAB)return 4;
+ if(!fn_014C09(state,{0xCD,1,1}).ok||memory[0x22DC]!=0xCD)return 5;
+ if(!fn_014C09(state,{0xEF,2,0}).ok||memory[0x22DD]!=0xEF)return 6;
+ if(!fn_014C09(state,{0xAD,2,1}).ok||memory[0x22DE]!=0xAD)return 7;
+ memory[0x3D23]=0xFFFF;memory[0xBC19]=1;memory[0xBC08]=1;
+ memory[0x3D2E]=0xFFFF;
+ if(!fn_025CB9(state,{}).ok || memory[0x3D23]!=0xF02B ||
+    memory[0x3D2E]!=0xFFFF)return 8;
+ std::array<Word,8> tiny{};State invalid{objects,tiny};
+ if(fn_025CB9(invalid,{}).ok)return 9;
+ return 0;
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            directory=Path(temp)
+            src=directory/'scalar.cpp'
+            src.write_text(program,encoding='utf-8')
+            for settings in [[],['-O1','-g','-fsanitize=address,undefined',
+                                  '-fno-omit-frame-pointer']]:
+                binary=directory/('sanitized' if settings else 'release')
+                cmd=[compiler,'-std=c++26','-Wall','-Wextra','-Werror',
+                     '-pedantic',*(settings or ['-O2']),str(src),'-o',str(binary)]
+                built=subprocess.run(cmd,capture_output=True,text=True,check=False)
+                self.assertEqual(built.returncode,0,built.stderr)
+                ran=subprocess.run([str(binary)],capture_output=True,text=True,
+                                   check=False)
+                self.assertEqual(ran.returncode,0,ran.stderr)
+
+    def test_parser_and_rejection_rules(self):
+        self.assertEqual(parenthesize(['1','+','2','*','3']),'(1 + (2 * 3))')
+        self.assertEqual(parenthesize(['1','&','3','|','4']),'((1 & 3) | 4)')
+        unsupported=[
+            'void FUN_010001(undefined2 *param_1) { *param_1 = 2; return; }',
+            'void FUN_010001(void) { DAT_003d00 = in_r1; return; }',
+            'void FUN_010001(void) { FUN_010002(); return; }',
+            'void FUN_010001(void) { while (1) {} return; }',
+            'void FUN_010001(void) { DAT_000001 = *param_1; return; }',
+            'bool FUN_010001(void) { bool bVar1; return bVar1; }',
+        ]
+        for original in unsupported:
+            with self.subTest(source=original):
+                with self.assertRaises(ValueError):
+                    compile_scalar(0x010001,original)
+
+
+if __name__=='__main__':
+    unittest.main()
