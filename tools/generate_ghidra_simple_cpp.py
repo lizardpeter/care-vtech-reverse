@@ -6,6 +6,7 @@ Requires provenance from the committed unmodified Ghidra corpus, not the ROM bin
 from __future__ import annotations
 import argparse, csv, hashlib, io, json, re, tarfile
 from pathlib import Path
+from generate_ghidra_scalar_cpp import compile_scalar
 
 BASE = Path(__file__).resolve().parent
 PTR = re.compile(r'^\*\(undefined2 \*\)\(param_1(?: \+ (0x[0-9a-f]+|[0-9]+))?\)$')
@@ -116,8 +117,14 @@ def main():
     entries=[];errors={}
     for addr,text in original_functions(a.corpus):
         if addr in used:continue
-        try:code,meta=compile_fn(addr,text)
-        except ValueError as e:errors[f'0x{addr:06X}']=str(e);continue
+        try:
+            code,meta=compile_fn(addr,text)
+        except ValueError as simple_error:
+            try:
+                code,meta=compile_scalar(addr,text)
+            except ValueError as scalar_error:
+                errors[f'0x{addr:06X}']=f'simple: {simple_error}; scalar: {scalar_error}'
+                continue
         entries.append((addr,code,meta))
     entries.sort()
     out=a.output;out.mkdir(parents=True,exist_ok=True)
