@@ -1,7 +1,8 @@
 # Accelerated native C++26 reconstruction pipeline
 
-This is the single entrypoint for auditing the Ghidra corpus, scheduling
-larger source-backed work batches, compiling the **entire** native library,
+This is the single entrypoint for compiling the **entire** native library,
+attesting successfully compiled Ghidra-generated functions, auditing the
+remaining original addresses, scheduling larger source-backed work batches,
 and running **all** CTest regressions. No per-function manual test harness
 can substitute for this gate.
 
@@ -26,8 +27,13 @@ python tools/run_native_pipeline.py --configuration Debug --sanitizers \
   --build-dir build/care-sanitizers --reports build/care-sanitizer-report
 ```
 
-Each command writes `build-gate.json` and a full log per phase: audit,
-batch-plan, configure, build, and ctest. Any failed phase terminates with a
+Each command writes `build-gate.json` and a full log per phase:
+configure, build, audit, batch-plan, and ctest. After successful compilation
+and before the audit, it also writes `generated-compiled.json`, an attestation
+containing the exact source SHA-256, manifest SHA-256, and original addresses
+of generated functions present in the compiled translation unit. This is
+passed to the native coverage audit, so generated functions already compiled
+in the library are not scheduled again as unresolved work. Any failed phase terminates with a
 nonzero exit code. A successful run is full source/build/CTest evidence,
 **not** proof of original cartridge gameplay equivalence. The summary
 separately records `complete_build_passed`, `all_ctest_passed`,
@@ -57,6 +63,16 @@ Review the original function and register/segment layout before translating.
 The planner does **not** create speculative C++ implementations, count
 forwarding-only delegates as native bodies, or mark candidate work as linked.
 Compiling and validating the generated C++ remains a separate gate.
+
+
+### Migration of original functions out of generated code
+
+The `retail_bulk_generated_tests` regression now inspects its actual
+generated-address table. Tests for original addresses moved into dedicated
+native C++ modules belong with those modules; e.g. `0x01A3C6` is tested
+through `RetailLinkedPrimitives`, not a generator header that excludes it.
+This removes a compile-time test dependency on a source file that no longer
+declares the symbol.
 
 ## CI and infrastructure caveat
 
