@@ -2,8 +2,10 @@
 """Reproducible full C++26 build/CTest gate with honest coverage accounting."""
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -31,6 +33,44 @@ def execute(name: str, command: list[str], root: Path, reports: Path,
         print(f'FAILED {name}: {log}', file=sys.stderr)
         raise RuntimeError(f'{name} failed')
     print(f'PASS {name} ({outcome["seconds"]}s)')
+
+
+
+def attest_compiled_generated(manifest: Path, source: Path, report_path: Path) -> dict:
+    """Only call after the *entire* CMake build succeeded.
+
+    The generated C++ translation unit is linked into care_runtime by
+    reconstruction-cpp/CMakeLists.txt; an unfinished configure or stale
+    generator manifest is not sufficient evidence.
+    """
+    if not manifest.is_file() or not source.is_file():
+        raise ValueError('Missing compiled Ghidra generator output')
+    data = json.loads(manifest.read_text(encoding='utf-8'))
+    entries = data.get('functions')
+    if not isinstance(entries, list) or data.get('function_count') != len(entries):
+        raise ValueError('Generated address manifest is incomplete or inconsistent')
+    body = source.read_text(encoding='utf-8')
+    found = set()
+    for item in entries:
+        addr = item.get('address') if isinstance(item, dict) else None
+        if not isinstance(addr, str) or re.fullmatch(r'0x[0-9A-Fa-f]{6}', addr) is None:
+            raise ValueError('Malformed generated original address')
+        normalized = addr[2:].upper()
+        if normalized in found:
+            raise ValueError('Duplicate generated original address: ' + addr)
+        found.add(normalized)
+        if re.search(r'\bfn_' + normalized + r'\s*\(', body) is None:
+            raise ValueError('Generated function missing from compiled translation unit: ' + addr)
+    proof = {
+        'schema': 'care-ghidra-generated-compiled-v1',
+        'successful_compilation': True,
+        'function_count': len(entries),
+        'generated_source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
+        'generator_manifest_sha256': hashlib.sha256(manifest.read_bytes()).hexdigest(),
+        'functions': [{'address': '0x' + addr} for addr in sorted(found)],
+    }
+    report_path.write_text(json.dumps(proof, indent=2) + '\n', encoding='utf-8')
+    return proof
 
 
 def main() -> int:
@@ -63,13 +103,8 @@ def main() -> int:
               'all_ctest_passed': False, 'retail_equivalence_verified': False,
               'stages': stages}
     try:
-        execute('audit', [sys.executable, str(root / 'tools/audit_ghidra_native_coverage.py'),
-                          str(corpus), str(cpp), '--out', str(reports / 'coverage')],
-                root, reports, stages, env)
-        execute('batch-plan', [sys.executable, str(root / 'tools/plan_native_batches.py'),
-                               str(corpus), str(reports / 'coverage/functions.csv'),
-                               '--out', str(reports / 'batches'), '--batch-size', '48'],
-                root, reports, stages, env)
+        # Build first. Previously the planner marked already-generated,
+        # compilable original functions as unresolved and repeated the work.
         command = ['cmake', '-S', str(cpp), '-B', str(build),
                    '-DBUILD_TESTING=ON', '-DCMAKE_BUILD_TYPE=' + args.configuration]
         if shutil.which('ninja'):
@@ -82,10 +117,22 @@ def main() -> int:
         execute('build', ['cmake', '--build', str(build), '--config', args.configuration,
                           '--parallel', str(args.parallel)], root, reports, stages, env)
         report['complete_build_passed'] = True
-        generated = build / 'care-ghidra-generated/manifest.json'
-        if generated.is_file():
-            gen = json.loads(generated.read_text(encoding='utf-8'))
-            report['generated_source_functions_compiled'] = gen.get('function_count')
+        generated_dir = build / 'care-ghidra-generated'
+        proof_path = reports / 'generated-compiled.json'
+        proof = attest_compiled_generated(generated_dir / 'manifest.json',
+                                          generated_dir / 'RetailBulkReconstruction.cpp',
+                                          proof_path)
+        report['generated_source_functions_compiled'] = proof['function_count']
+        execute('audit', [sys.executable, str(root / 'tools/audit_ghidra_native_coverage.py'),
+                          str(corpus), str(cpp), '--out', str(reports / 'coverage'),
+                          '--generated-manifest', str(proof_path)],
+                root, reports, stages, env)
+        summary = json.loads((reports / 'coverage/summary.json').read_text(encoding='utf-8'))
+        report['native_source_including_verified_generated'] = summary['states'].get('native_source', 0)
+        execute('batch-plan', [sys.executable, str(root / 'tools/plan_native_batches.py'),
+                               str(corpus), str(reports / 'coverage/functions.csv'),
+                               '--out', str(reports / 'batches'), '--batch-size', '48'],
+                root, reports, stages, env)
         execute('ctest', ['ctest', '--test-dir', str(build), '--output-on-failure',
                           '-C', args.configuration, '--parallel', str(args.parallel),
                           '--no-tests=error'], root, reports, stages, env)
