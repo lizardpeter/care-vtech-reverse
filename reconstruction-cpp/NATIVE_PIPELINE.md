@@ -123,6 +123,52 @@ for each of the two clamp paths. The repository contains the expanded
 evidence-batch and router regression tests; the entire repository
 CMake/CTest gate was not run locally.
 
+### Segmented resource and event runtime reconstruction
+
+Six additional original-address native entries are implemented:
+
+| Entry | Source-backed operation |
+| --- | --- |
+| 0x01A60E | Select explicit segment and return word at offset |
+| 0x01A618 | Far-to-near copy with inclusive terminal index |
+| 0x01A68C | Validate 14 descriptor words in segment 0x3F |
+| 0x025D29 | Far-to-near copy with inclusive terminal index |
+| 0x025D3B | Near-to-far copy with inclusive terminal index |
+| 0x01C278 | Post all seven explicit words to the main event ring |
+
+Five previously linked functions (0x0174C7, 0x00A7CC, 0x02697D,
+0x0269DF, 0x01C4A5) formerly ignored source segment operands or the
+high words in indirect pointer pairs. They now use the established
+22-bit logical word-space model: segment low six bits, 16-bit offset.
+The fixed audio table in 0x01C4A5 explicitly selects segment 8.
+0x00A7CC uses the saved segment at 0x2256 and source offset at 0x2257.
+The raw address-specific copy APIs interpret the original carry-tested
+last index as inclusive; the platform copy helper APIs retain their
+normalized word-count contract. Unmapped memory and unresolved adjacent
+pair access at offset 0xFFFF fail rather than falling back to bank zero.
+The 0x026A70 near-table reads still use the existing segment-zero
+convention, and original hardware/DS carry and MMIO side effects need
+trace verification; this is not a physical memory-bus implementation.
+
+The main event post shares 0x01C137's linked enqueue logic, preserving
+the original outer interrupt-bit changes even when the 50-slot ring is
+full. The new address router can also return original result words,
+including a 32-bit value, via `invoke_value`. Its initial 14-entry
+signature allowlist is deliberately strict; completion of void functions
+or external bool-only callbacks cannot masquerade as original return
+values. The legacy delegate manifest contains four one-argument
+0x01C278 call sites and a one-argument 0x025D3B site. Those lack the
+necessary register/stack ABI evidence and are not silently zero-padded.
+
+Validation: the checked-in resource-decoder and extended-batch test files
+and implementation files were copied locally with matching Git blob hashes.
+Both suites passed GCC 14.2 C++26 release builds and ASan/UBSan builds.
+Tests include nonzero banks, cross-bank copies, all fourteen descriptor
+mismatch positions, aliasing, the 22-bit boundary, and a complete 50-slot
+event-ring fill/wrap/full test. The expanded native-router tests are
+checked in but the full integrated CMake/CTest gate and original hardware
+replay have not been run.
+
 ## Batch scheduling
 
 A native coverage audit is generated first by
