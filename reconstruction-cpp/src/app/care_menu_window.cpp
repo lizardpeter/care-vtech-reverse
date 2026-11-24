@@ -19,11 +19,23 @@ namespace {
 using Session=mn::MenuSession;
 std::string title(const Session& s){
     std::string name="Care Bears - Native menu reconstruction";
-    if(s.kind==mn::SceneKind::ActivityBackground)name+=" [activity background only]";
+    if(s.kind==mn::SceneKind::FeedbackPreview)name+=" [original feedback artwork preview - Enter to continue]";
+    else if(s.kind==mn::SceneKind::ActivityBackground)name+=" [activity background only]";
     else if(s.kind==mn::SceneKind::ColorChampionPrefix){
-        if(s.color.phase==mn::ColorSession::Phase::Idle)name+=" [Color Champion: Enter to begin round-step diagnostic]";
+        if(s.color.phase==mn::ColorSession::Phase::Idle)name+=" [Color Champion: Enter to begin timed diagnostic]";
         else{
-            name+=" [Color Champion round-step: "+std::to_string(s.color.rounds)+"/"+std::to_string(s.color.words[0x33]);
+            name+=(s.automatic_color?" [Color Champion timed: ":" [Color Champion round-step: ")+std::to_string(s.color.rounds)+"/"+std::to_string(s.color.words[0x33]);
+            if(s.automatic_color){
+                using Stage=mn::ColorTimeline::Stage;
+                switch(s.timeline.stage){
+                case Stage::Reveal:name+=" reveal";break;
+                case Stage::MusicWait:name+=" music-wait (silent)";break;
+                case Stage::Active:name+=" MOVE";break;
+                case Stage::Locked:name+=" locked";break;
+                case Stage::Judged:name+=" scored";break;
+                default:break;
+                }
+            }
             name+=" score "+std::to_string(s.color.words[0x43]);
             if(s.color.settings&2)name+=" / "+std::to_string(s.color.words[0x44]);
             if(s.color.phase==mn::ColorSession::Phase::Finished)name+=" finished; feedback mode "+std::to_string(s.color.feedback());
@@ -42,6 +54,7 @@ bool key(Session& s,KeySym key){
     switch(key){
     case XK_Up:return s.direction(0x10);case XK_Down:return s.direction(0x20);
     case XK_Left:return s.direction(1);case XK_Right:return s.direction(2);
+    case XK_m:if(s.kind==mn::SceneKind::ColorChampionPrefix&&s.color.phase==mn::ColorSession::Phase::Idle)s.automatic_color=!s.automatic_color;return true;
     case XK_g:return s.start_color();
     case XK_i:return s.color_direction(3,0x10);case XK_k:return s.color_direction(3,0x20);
     case XK_j:return s.color_direction(3,1);case XK_l:return s.color_direction(3,2);
@@ -66,7 +79,7 @@ void paint(Display* display,Window window,GC gc,XImage* image,const Session& s){
 }
 int main(int argc,char** argv){
     if(argc!=2){std::cerr<<"Usage: care_menu_window <verified assembled ROM>\n";return 2;}
-    Session s;if(!s.open(argv[1])){std::cerr<<"Original menu could not be initialized.\n";return 3;}
+    Session s;s.automatic_color=true;if(!s.open(argv[1])){std::cerr<<"Original menu could not be initialized.\n";return 3;}
     Display* display=XOpenDisplay(nullptr);if(!display){std::cerr<<"No X11 display.\n";return 2;}
     const int screen=DefaultScreen(display);Visual* visual=DefaultVisual(display,screen);
     if(visual->c_class!=TrueColor||visual->red_mask!=0xFF0000||visual->green_mask!=0xFF00||visual->blue_mask!=0xFF){XCloseDisplay(display);return 2;}
@@ -81,34 +94,52 @@ int main(int argc,char** argv){
     image->data=static_cast<char*>(std::calloc(static_cast<std::size_t>(image->bytes_per_line),480));
     if(!image->data){XDestroyImage(image);XFreeGC(display,gc);XDestroyWindow(display,window);XCloseDisplay(display);return 2;}
     XMapWindow(display,window);
-    std::cout<<"Arrows/Enter navigate; Backspace returns; S toggles saved bit; C toggles player-count capability; P previews animations; Escape exits. Color Champion: Enter begins/settles/advances a diagnostic round; IJKL moves player two; G restarts.\n";
+    std::cout<<"Arrows/Enter navigate; Backspace returns; S toggles saved bit; C toggles player-count capability; P previews animations; Escape exits. Color Champion: Enter starts timed rounds; IJKL moves player two; G restarts; M before starting selects manual diagnostic mode.\n";
     report(s);
     bool running=true;int status=0;
     using Clock=std::chrono::steady_clock;
     constexpr auto interval=std::chrono::milliseconds(17); // explicit preview clock, not verified retail timing
-    auto next=Clock::now()+interval;
+    auto tick_base=Clock::now();
+    auto next=tick_base+interval;
     while(running){
+        // Provisional host mapping: one recovered scheduler unit per
+        // 4 ms. Keep it independent of key events; do not reset the
+        // deadline on every input. Original hardware calibration pending.
+        const auto now=Clock::now();
+        if(s.needs_tick()&&now>=next){
+            const bool timed=s.timeline.running();
+            unsigned ticks=1;
+            if(timed){
+                const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(now-tick_base).count();
+                ticks=static_cast<unsigned>(std::clamp<long long>(elapsed/4,1,64));
+                tick_base+=std::chrono::milliseconds(4*ticks);
+                if(now-tick_base>std::chrono::milliseconds(256))tick_base=now;
+            }else tick_base=now;
+            if(!s.tick(ticks)){status=3;break;}
+            const auto name=title(s);XStoreName(display,window,name.c_str());
+            paint(display,window,gc,image,s);next=now+interval;
+        }
         if(!XPending(display)){
             pollfd fd{ConnectionNumber(display),POLLIN,0};
             const auto wait=s.needs_tick()?std::max<long long>(0,std::chrono::duration_cast<std::chrono::milliseconds>(next-Clock::now()).count()): -1;
             const int ready=poll(&fd,1,static_cast<int>(wait));
             if(ready<0){if(errno==EINTR)continue;status=2;break;}
             if(ready>0&&(fd.revents&(POLLERR|POLLHUP|POLLNVAL))){status=2;break;}
-            if(!XPending(display)){
-                if(s.needs_tick()&&Clock::now()>=next){
-                    if(!s.tick(1)){status=3;break;}
-                    paint(display,window,gc,image,s);next=Clock::now()+interval;
-                }
-                continue;
-            }
+            if(!XPending(display))continue;
         }
         XEvent event{};XNextEvent(display,&event);
         if(event.type==Expose&&event.xexpose.count==0)paint(display,window,gc,image,s);
         else if(event.type==KeyPress){
             const auto sym=XLookupKeysym(&event.xkey,0);
             if(sym==XK_Escape)running=false;
-            else if(!key(s,sym)){status=3;running=false;}
-            else {report(s);const auto name=title(s);XStoreName(display,window,name.c_str());paint(display,window,gc,image,s);next=Clock::now()+interval;}
+            else {
+                const bool was_ticking=s.needs_tick();
+                if(!key(s,sym)){status=3;running=false;}
+                else {
+                    if(!was_ticking&&s.needs_tick()){tick_base=Clock::now();next=tick_base+interval;}
+                    report(s);const auto name=title(s);XStoreName(display,window,name.c_str());paint(display,window,gc,image,s);
+                }
+            }
         }else if(event.type==ClientMessage&&static_cast<Atom>(event.xclient.data.l[0])==close)running=false;
         else if(event.type==DestroyNotify){window=0;running=false;}
     }
