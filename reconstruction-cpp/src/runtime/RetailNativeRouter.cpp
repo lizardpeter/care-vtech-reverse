@@ -1,6 +1,7 @@
 #include <care/runtime/RetailNativeRouter.hpp>
 #include <care/runtime/RetailStartupTables.hpp>
 #include <care/runtime/RetailStartupCore.hpp>
+#include <care/runtime/RetailObjectHeap.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
 #include <care/runtime/RetailMassBatch.hpp>
 #include <care/runtime/RetailLinkedPrimitives.hpp>
@@ -28,7 +29,14 @@ std::optional<std::uint32_t> Router::invoke_value(
     // Only corpus-backed original result signatures with a known native
     // argument mapping are admitted. In particular, a void function's
     // host-side completion status is not an original return register.
-    if(request.target_word==0x01C1FE&&!native_startup_tables)return std::nullopt;
+    if(!native_startup_tables){
+        switch(request.target_word){
+        case 0x01C1FE:case 0x023D5C:case 0x023DC4:case 0x023E46:
+        case 0x023E9B:case 0x023FBF:case 0x023FE6:case 0x024001:
+            return std::nullopt;
+        default:break;
+        }
+    }
     struct Signature {std::uint32_t address;std::size_t arity;};
     static constexpr std::array signatures{
         Signature{0x00A655,0},Signature{0x00A77F,1},Signature{0x00A7B1,0},
@@ -37,7 +45,9 @@ std::optional<std::uint32_t> Router::invoke_value(
         Signature{0x01C1FE,2},Signature{0x01C578,4},Signature{0x01C709,0},Signature{0x01C774,1},
         Signature{0x01C8E0,1},Signature{0x01C904,3},
         Signature{0x01C93E,1},Signature{0x01C98E,0},
-        Signature{0x0255B0,3},Signature{0x0258EA,4},Signature{0x025B1F,1},
+        Signature{0x023D5C,0},Signature{0x023DC4,1},Signature{0x023E46,1},
+        Signature{0x023E9B,1},Signature{0x023FBF,0},Signature{0x023FE6,0},
+        Signature{0x024001,0},Signature{0x0255B0,3},Signature{0x0258EA,4},Signature{0x025B1F,1},
         Signature{0x026D55,4},
         Signature{0x026DF6,3},Signature{0x026E62,0},
         Signature{0x02A4EB,0},Signature{0x02B8A3,0},
@@ -97,6 +107,46 @@ bool Router::invoke_impl(delegate::Invocation request,
         return result.ok;
     }
 after_startup_core:
+    // The object allocator and its native callers now operate on exactly
+    // the same logical words, rather than a private heap snapshot.
+    if(native_startup_tables){
+        const bool one=target==0x023DC4||target==0x023E46||target==0x023E9B||
+                       target==0x023E69||target==0x023EC3;
+        const bool zero=target==0x023D5C||target==0x023EF3||target==0x023FBF||
+                        target==0x023FE6||target==0x024001;
+        if(one||zero){
+            if(request.args.size()!=(one?1u:0u))return false;
+            const bool is_void=target==0x023E69||target==0x023EC3||target==0x023EF3;
+            if(value&&is_void)return false;
+            RetailObjectHeap heap;
+            if(!heap.bind_existing(memory.ram))return false;
+            std::uint32_t returned=0;
+            switch(target){
+            case 0x023D5C:returned=heap.reserve_handle();break;
+            case 0x023DC4:{
+                const auto allocated=heap.allocate(request.args[0]);
+                returned=allocated?allocated->handle:0;break;
+            }
+            case 0x023E46:returned=heap.lock(request.args[0]).value_or(0);break;
+            case 0x023E9B:returned=heap.locked_payload(request.args[0]).value_or(0);break;
+            case 0x023E69:
+                if(heap.unlock(request.args[0])==RetailObjectHeap::ReleaseResult::Missing)return false;
+                // Original invokes compaction on unlock, even without deferred release.
+                (void)heap.compact_free();break;
+            case 0x023EC3:
+                if(heap.erase(request.args[0])==RetailObjectHeap::ReleaseResult::Missing)return false;
+                break;
+            case 0x023EF3:(void)heap.compact_free();break;
+            case 0x023FBF:returned=heap.free_word_count();break;
+            case 0x023FE6:returned=heap.free_block_count();break;
+            case 0x024001:returned=heap.largest_free_block();break;
+            default:return false;
+            }
+            ++native_invocations;
+            if(value)*value=returned;
+            return true;
+        }
+    }
     if(native_startup_tables&&(target==0x0287E3||target==0x0287F0)){
         if(value||!request.args.empty())return false;
         const auto result=target==0x0287E3
