@@ -58,7 +58,17 @@ inline MenuTransition confirm_menu(Word mode,const Config& c,unsigned index,
         if(index==1)target=(s.settings&2)?0x19:0x18;
         if(target>=0x12&&target<=0x19)next.last_activity=target;
         break;
-    // Replay/selector choice ordering still requires explicit call-site proof.
+    case 0x1E:
+        // 0x18B21..0x18B39: choice zero returns to the selector
+        // (cursor flag bit 2 distinguishes Zone); choice one replays
+        // the saved activity. Require a known activity in the host session.
+        if(c.count!=2)return {};
+        if(s.last_activity>=0x12&&s.last_activity<=0x19)
+            target=index?s.last_activity:Word{0x1B};
+        else if(s.last_activity>=6&&s.last_activity<=0xE)
+            target=index?s.last_activity:Word{5};
+        else return {};
+        break;
     default:return {};
     }
     if(target>=ModeCount)return {};
