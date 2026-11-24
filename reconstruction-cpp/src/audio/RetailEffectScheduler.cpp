@@ -76,14 +76,15 @@ Result active_025B1F(State& s, Word voice) noexcept {
 Result stop_025B3F(State& s, Word voice) noexcept {
     if (!voice_room(s) || (!s.native_registers&&!s.backend.stop)) return {};
     if (voice == 0x000F) {
-        // Original clears four slots, then calls 0x01C710(0xF).
-        // Stop first to avoid a partially cleared host state on failure.
-        if (!stop_voice(s,0xF)) return {};
+        // Native mode preserves the original clear-then-stop order.
+        // Callback mode retains its host failure preflight contract.
+        if(!s.native_registers&&!stop_voice(s,0xF))return {};
         for (std::size_t i = 0; i < VoiceSlotCount; ++i) {
             field(s, kPlayed, i) = kInvalid;
             field(s, kFinished, i) = 0;
         }
-        return {true, 0};
+        if(s.native_registers&&!stop_voice(s,0xF))return {};
+        return {true,0};
     }
     if (voice < VoiceSlotCount) {
         const auto raw = field(s, kPlayed, voice);
@@ -108,20 +109,40 @@ Result play_0258EA(State& s, Word resource, Word options,
         if(!result.ok)return {};
         return {true,result.value==kInvalid?kInvalid:static_cast<Word>(result.value+4)};
     }
-    const auto sample=resolve_resource(s,static_cast<Word>(resource&0xDFFF));
-    if (!sample.has_value()) return {};
+    std::optional<Resource> sample;
+    if(!s.native_registers){
+        sample=resolve_resource(s,static_cast<Word>(resource&0xDFFF));
+        if(!sample)return {};
+    }
+    // In the original high-resource path, each earlier cancellation is
+    // committed before examining the next slot. Native mode must not turn
+    // that observable sequence into an all-or-nothing priority precheck.
+    if(s.native_registers&&(flags&0x8000)){
+        for(std::size_t i=0;i<VoiceSlotCount;++i){
+            const Word track=field(s,kTrack,i);
+            if(track!=kInvalid){
+                const auto active=active_025B1F(s,track);
+                if(!active.ok)return {};
+                if(active.value!=1)field(s,kBusy,i)=0;
+            }
+            if(field(s,kBusy,i)==0)continue;
+            const auto old_priority=static_cast<std::int16_t>(field(s,kPriority,i));
+            if((policy==1&&signed_priority<=old_priority)||
+               (policy==2&&signed_priority<old_priority))return {true,kInvalid};
+            const auto stopped=stop_025B3F(s,track);
+            if(!stopped.ok)return stopped;
+            field(s,kBusy,i)=0;
+            field(s,kTrack,i)=kInvalid;
+            field(s,kPriority,i)=0;
+        }
+    }
 
     std::array<bool, VoiceSlotCount> cancel{};
-    if ((flags & 0x8000) != 0) {
-        if (!s.native_registers&&(!s.backend.active || !s.backend.stop)) return {};
+    if (!s.native_registers&&(flags & 0x8000) != 0) {
+        if (!s.backend.active || !s.backend.stop) return {};
         for (std::size_t i = 0; i < VoiceSlotCount; ++i) {
             if (field(s, kTrack, i) != kInvalid) {
-                const auto active = [&]() noexcept -> std::optional<bool> {
-                    if(!s.native_registers)return s.backend.active(s.backend.user,field(s,kTrack,i));
-                    const auto result=active_025B1F(s,field(s,kTrack,i));
-                    if(!result.ok)return std::nullopt;
-                    return result.value==1;
-                }();
+                const auto active=s.backend.active(s.backend.user,field(s,kTrack,i));
                 if (!active.has_value()) return {};
                 if (!*active) field(s,kBusy,i) = 0;
             }
@@ -143,6 +164,10 @@ Result play_0258EA(State& s, Word resource, Word options,
     }
 
     s.ram[0x3D2F] = 8;
+    if(s.native_registers){
+        sample=resolve_resource(s,static_cast<Word>(resource&0xDFFF));
+        if(!sample)return {};
+    }
     const auto started=playback(s,sample->sample,options,priority,policy);
     if(!started.ok)return {};
     const auto sound=started.value;
