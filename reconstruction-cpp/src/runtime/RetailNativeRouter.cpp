@@ -1,6 +1,7 @@
 #include <care/runtime/RetailNativeRouter.hpp>
 #include <care/runtime/RetailStartupTables.hpp>
 #include <care/runtime/RetailStartupCore.hpp>
+#include <care/runtime/RetailRawRegistry.hpp>
 #include <care/runtime/RetailObjectHeap.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
 #include <care/runtime/RetailMassBatch.hpp>
@@ -31,7 +32,8 @@ std::optional<std::uint32_t> Router::invoke_value(
     // host-side completion status is not an original return register.
     if(!native_startup_tables){
         switch(request.target_word){
-        case 0x01C1FE:case 0x023D5C:case 0x023DC4:case 0x023E46:
+        case 0x01C1FE:case 0x02103D:case 0x02111E:case 0x0211FF:case 0x0212AC:
+        case 0x023CC1:case 0x023D5C:case 0x023DC4:case 0x023E46:
         case 0x023E9B:case 0x023FBF:case 0x023FE6:case 0x024001:
             return std::nullopt;
         default:break;
@@ -45,7 +47,8 @@ std::optional<std::uint32_t> Router::invoke_value(
         Signature{0x01C1FE,2},Signature{0x01C578,4},Signature{0x01C709,0},Signature{0x01C774,1},
         Signature{0x01C8E0,1},Signature{0x01C904,3},
         Signature{0x01C93E,1},Signature{0x01C98E,0},
-        Signature{0x023D5C,0},Signature{0x023DC4,1},Signature{0x023E46,1},
+        Signature{0x02103D,2},Signature{0x02111E,1},Signature{0x0211FF,0},Signature{0x0212AC,0},
+        Signature{0x023CC1,0},Signature{0x023D5C,0},Signature{0x023DC4,1},Signature{0x023E46,1},
         Signature{0x023E9B,1},Signature{0x023FBF,0},Signature{0x023FE6,0},
         Signature{0x024001,0},Signature{0x0255B0,3},Signature{0x0258EA,4},Signature{0x025B1F,1},
         Signature{0x026D55,4},
@@ -95,6 +98,21 @@ bool Router::invoke_impl(delegate::Invocation request,
         case 0x01C1FE:
             if(request.args.size()!=2)return false;
             result=dequeue_01C1FE(r,request.args[0],request.args[1]);break;
+        case 0x023CC1:
+            if(!request.args.empty())return false;
+            result=reserve_identity_023CC1(r);break;
+        case 0x02103D:
+            if(request.args.size()!=2)return false;
+            result=find_registry_key_02103D(r,request.args[0],request.args[1]);break;
+        case 0x02111E:
+            if(request.args.size()!=1)return false;
+            result=first_event_02111E(r,request.args[0]);break;
+        case 0x0211FF:
+            if(!request.args.empty())return false;
+            result=next_event_0211FF(r);break;
+        case 0x0212AC:
+            if(!request.args.empty()||!valid_registry(r))return false;
+            result={true,r[0x1D06]<r[RegistryCount]?r[record_at(r[0x1D06])+4]:Word{0}};break;
         case 0x00AB7D:
             if(value||!request.args.empty())return false;
             result=controller_defaults_00AB7D(r);break;
