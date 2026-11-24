@@ -2,14 +2,30 @@
 #include <algorithm>
 
 namespace care::runtime {
+bool RetailObjectHeap::bind_existing(std::span<Word> logical_ram) noexcept {
+    if(logical_ram.size()<HeapEnd)return false;
+    const auto old=external_;
+    external_=logical_ram.subspan(BitmapBegin,HeapEnd-BitmapBegin);
+    if(!valid_chain()||!(at(BitmapBegin)&0x8000)){
+        external_=old;return false;
+    }
+    return true;
+}
+std::optional<std::span<RetailObjectHeap::Word>>
+RetailObjectHeap::locked_words(Word handle,Word words) noexcept {
+    const Word header=find_header(handle);
+    if(!header||!(at(header)&LockedFlag)||words>available(header))return std::nullopt;
+    return storage().subspan(header+2-BitmapBegin,words);
+}
 void RetailObjectHeap::reset() noexcept {
-    ram_.fill(0);
+    std::ranges::fill(storage(),Word{0});
     at(BitmapBegin)=0x8000; // 0x23D42 reserves ID zero
     at(HeapBegin)=0;
     at(static_cast<Word>(HeapBegin+1))=0;
 }
 RetailObjectHeap::Word RetailObjectHeap::reserve_handle() noexcept {
     // 0x23D5C/0x2BAE4: search the 256-bit handle bitmap, MSB first.
+    if(!(at(BitmapBegin)&0x8000))return 0;
     for (Word row=0; row<BitmapWords; ++row) for (Word bit=0; bit<16; ++bit) {
         const Word mask=shift_right_02bae4(0x8000,bit);
         Word& bitmap=at(static_cast<Word>(BitmapBegin+row));
@@ -59,7 +75,7 @@ RetailObjectHeap::allocate(Word words) noexcept {
     return std::nullopt;
 }
 RetailObjectHeap::Word RetailObjectHeap::find_header(Word handle) const noexcept {
-    if (handle==0 || handle>=256) return 0;
+    if (handle==0 || handle>=256 || !valid_chain()) return 0;
     Word header=HeapBegin;
     std::size_t hops=0;
     while (header!=0 && hops++<ram_.size()) {
@@ -174,6 +190,7 @@ bool RetailObjectHeap::compact_free() noexcept {
     return changed;
 }
 RetailObjectHeap::Word RetailObjectHeap::free_word_count() const noexcept {
+    if(!valid_chain())return 0;
     std::uint32_t total=0; Word current=HeapBegin;
     for (std::size_t hops=0;current!=0 && hops<ram_.size();++hops) {
         if (at(current)==0) total+=available(current);
@@ -182,6 +199,7 @@ RetailObjectHeap::Word RetailObjectHeap::free_word_count() const noexcept {
     return static_cast<Word>(total);
 }
 RetailObjectHeap::Word RetailObjectHeap::free_block_count() const noexcept {
+    if(!valid_chain())return 0;
     Word count=0,current=HeapBegin;
     for (std::size_t hops=0;current!=0 && hops<ram_.size();++hops) {
         if (at(current)==0) ++count;
@@ -190,6 +208,7 @@ RetailObjectHeap::Word RetailObjectHeap::free_block_count() const noexcept {
     return count;
 }
 RetailObjectHeap::Word RetailObjectHeap::largest_free_block() const noexcept {
+    if(!valid_chain())return 0;
     Word largest=0,current=HeapBegin;
     for (std::size_t hops=0;current!=0 && hops<ram_.size();++hops) {
         if (at(current)==0) largest=std::max(largest,available(current));
@@ -210,8 +229,15 @@ bool RetailObjectHeap::write_payload(Word handle,Word offset,Word value) noexcep
 }
 bool RetailObjectHeap::valid_chain() const noexcept {
     Word current=HeapBegin;std::size_t hops=0;
+    std::array<bool,256> seen{};
     while (current!=0 && ++hops<=ram_.size()) {
         if (current<HeapBegin || current>=HeapEnd-1) return false;
+        const Word flags=at(current),id=static_cast<Word>(flags&HandleMask);
+        if(flags!=0){
+            if(id==0||id>=256||seen[id])return false;
+            if(!(at(static_cast<Word>(BitmapBegin+(id>>4)))&shift_right_02bae4(0x8000,id&15)))return false;
+            seen[id]=true;
+        }
         const Word next=at(static_cast<Word>(current+1));
         if (next!=0 && (next<=current+1 || next>=HeapEnd-1)) return false;
         current=next;
