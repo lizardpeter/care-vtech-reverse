@@ -130,8 +130,7 @@ def main():
         if addr in used:continue
         try:
             ret,params,body=signature(addr,text)
-            if re.search(r'[*%/]|<<|>>',body):raise ValueError('arithmetic ABI not certified')
-            code,meta=compile_scalar(addr,text)
+            code,meta=compile_calls(addr,text,{},require_calls=False)
             meta.update(arity=len(params),return_type=ret)
             bindings[addr]=(ret,params,'bulk')
         except ValueError:
