@@ -154,7 +154,7 @@ int main(int argc,char** argv){
         }else if(event.type==ClientMessage&&static_cast<Atom>(event.xclient.data.l[0])==close)running=false;
         else if(event.type==DestroyNotify){window=0;running=false;}
     }
-    if(audio_ready)std::cout<<"Audio cues: "<<audio_bridge.music_starts<<" music starts, "<<audio_bridge.effects_started<<" effects\n";
+    if(audio_ready)std::cout<<"Audio cues: "<<audio_bridge.music_starts<<" music starts, "<<audio_bridge.effects_started<<" effects, "<<audio_bridge.menu_sfx_started<<" menu effects, "<<audio_bridge.menu_prompts_started<<" menu prompts\n";
     XDestroyImage(image);XFreeGC(display,gc);if(window)XDestroyWindow(display,window);XCloseDisplay(display);
     return status;
 }

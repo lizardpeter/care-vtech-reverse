@@ -18,6 +18,9 @@ struct MenuAudioCue {
     void issue(Word next)noexcept {id=next;++serial;}
 };
 inline constexpr bool menu_announces(Word mode)noexcept{return mode>=0x0F&&mode<=0x20;}
+// 025816 dispatches through the six entries at near ROM BE9A; the
+// decompiler only retained its first arm. Slot five is not selectable.
+inline constexpr std::array<Word,6> adventure_prompts{0x2031,0x202E,0x202D,0x2030,0x202F,0x2032};
 // Direct-entry native session. The original dispatcher, audio, save backend
 // and full gameplay controllers are not invoked. Unsupported activity
 // objects are explicitly labeled as background-only, never as playable.
@@ -49,7 +52,7 @@ struct MenuSession {
         for(std::size_t i=0;i<rom.size();++i)rom[i]=static_cast<Word>(bytes[2*i]|(std::uint16_t(bytes[2*i+1])<<8));
         return enter(0x1D);
     }
-    bool enter(Word next){
+    bool enter(Word next,unsigned intro_parity=0){
         const auto c=config_for_mode(rom,next);
         std::array<Word,15> o{};
         Word index=0;
@@ -73,6 +76,12 @@ struct MenuSession {
         ++audio_epoch;
         // 01877B calls grouped effect 2002 at volume 7F for these modes.
         menu_sfx.issue(0xFFFF);menu_prompt.issue(c&&menu_announces(next)?0x2002:0xFFFF);
+        if(new_kind==SceneKind::AdventureSelector){
+            // 025641 first entry uses parity of hardware counters 3D2C/2D.
+            // The host accepts explicit parity; default zero is deterministic.
+            if(!(state.cursor_flags&1)){menu_prompt.issue(intro_parity&1?0x202B:0x202C);state.cursor_flags|=1;}
+            else menu_prompt.issue(adventure_prompts[index]);
+        }
         return render();
     }
     bool render(){
@@ -118,7 +127,7 @@ struct MenuSession {
             const Word next=adventure_direction(selection,bits);
             if(next==selection)return true;
             if(!sprites||!update_selector_visuals(rom,*sprites,next,state.settings))return false;
-            selection=next;menu_sfx.issue(0xC01B);return render();
+            selection=next;menu_sfx.issue(0xC01B);menu_prompt.issue(adventure_prompts[next]);return render();
         }
         if(!config)return true;
         if(!release_018B53(object))return false;
@@ -156,9 +165,9 @@ struct MenuSession {
         else if(config)t=confirm_menu(mode,*config,selection,state,selector);
         else return true; // explicitly stop before activity gameplay
         if(!t.ok)return false;
-        const bool generic_menu=config.has_value();
-        if(!enter(t.mode))return false;
-        // 018973 issues C01C before requesting the transition. Carry it
+        const bool generic_menu=config.has_value()||kind==SceneKind::AdventureSelector;
+        if(!enter(t.mode,selector))return false;
+        // 018973 and 0257A3 issue C01C on selection. Carry it
         // across the host's immediate scene entry to the next audio poll.
         if(generic_menu)menu_sfx.issue(0xC01C);
         return true;

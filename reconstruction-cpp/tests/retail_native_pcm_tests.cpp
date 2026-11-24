@@ -39,6 +39,21 @@ int main(int argc,char** argv){
     CHECK(menus.sync(s,mixer)&&menus.menu_sfx_started==2&&menus.menu_prompts_started==2);
     CHECK(s.confirm()&&s.mode==0x1A&&menus.sync(s,mixer));
     CHECK(s.menu_sfx.id==0xC01C&&s.menu_prompt.id==0x2002&&menus.menu_sfx_started==3&&menus.menu_prompts_started==3);
+    // Recover the raw six-entry switch and literal sound IDs which the
+    // Ghidra pseudocode lost after the first arm of 025816.
+    constexpr std::array<mn::Word,6> arms{0x5827,0x5834,0x5840,0x584C,0x5858,0x5864};
+    CHECK(std::equal(arms.begin(),arms.end(),s.rom.begin()+0xBE9A));
+    constexpr std::array<unsigned,6> literals{0x25830,0x2583D,0x25849,0x25855,0x25861,0x2586D};
+    for(unsigned i=0;i<literals.size();++i)CHECK(s.rom[literals[i]]==mn::adventure_prompts[i]);
+    s.state.cursor_flags=0;
+    CHECK(s.enter(5,1)&&menus.sync(s,mixer)&&s.menu_prompt.id==0x202B&&(s.state.cursor_flags&1));
+    CHECK(s.enter(5)&&menus.sync(s,mixer)&&s.menu_prompt.id==mn::adventure_prompts[0]);
+    for(unsigned i=1;i<=5;++i){
+        CHECK(s.direction(2)&&menus.sync(s,mixer));
+        CHECK(s.selection==i%5&&s.menu_prompt.id==mn::adventure_prompts[i%5]&&s.menu_sfx.id==0xC01B);
+    }
+    CHECK(s.confirm()&&s.mode==0x0A&&menus.sync(s,mixer)&&s.menu_sfx.id==0xC01C);
+    s.state.cursor_flags=0;CHECK(s.enter(5,0)&&s.menu_prompt.id==0x202C);
     mixer.stop_music();mixer.stop_effect();
     constexpr std::array<mn::Word,7> tracks{0x8013,0x8014,0x8015,0x8016,0x8018,0x8019,0x801A};
     CHECK(std::equal(tracks.begin(),tracks.end(),s.rom.begin()+0xBD4C));

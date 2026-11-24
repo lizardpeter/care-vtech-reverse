@@ -58,8 +58,8 @@ def main():
         out=app.communicate(timeout=5)[0];assert app.returncode==0,out
         assert 'Native cartridge PCM audio active' in out and 'Audio output disabled' not in out,out
         import re
-        counts=re.search(r'Audio cues: (\d+) music starts, (\d+) effects',out)
-        assert counts and int(counts[1])>=6 and int(counts[2])>=18,out
+        counts=re.search(r'Audio cues: (\d+) music starts, (\d+) effects, (\d+) menu effects, (\d+) menu prompts',out)
+        assert counts and int(counts[1])>=6 and int(counts[2])>=18 and int(counts[3])>=6 and int(counts[4])>=6,out
         print('X11 keyboard entry, six automatic rounds, original feedback, replay and SDL PCM transport passed:',counts.group(0))
     finally:
         if app.poll() is None:app.terminate();app.wait(timeout=5)
