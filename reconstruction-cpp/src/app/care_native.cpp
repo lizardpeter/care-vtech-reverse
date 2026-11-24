@@ -44,9 +44,10 @@ int main(int argc,char** argv){
     care::runtime::native::Router router{memory};
     router.audio_effects=&audio;
     router.native_startup_tables=true;
-    const auto result=care::runtime::boot::probe_02B9A5(router,ram);
+    const auto result=care::runtime::boot::probe_02B9A5<true>(router,ram);
     std::cout<<"Native startup probe 0x02B9A5 (candidate segmented-table replay)\n"
              <<"Completed original startup calls: "<<result.completed_calls<<"\n"
+             <<"Completed nested startup calls: "<<result.completed_nested_calls<<"\n"
              <<"Native router calls: "<<router.native_invocations<<"\n"
              <<"External router calls: "<<router.external_invocations<<"\n"
              <<"Blocked parent: 0x"<<std::hex<<std::uppercase<<std::setw(6)
