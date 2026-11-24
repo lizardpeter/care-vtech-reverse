@@ -64,13 +64,27 @@ int main(){
  CHECK(dispatch(0x026D30,state,{}).ok);
  CHECK(ram[0x1F12]==0 && ram[0x200E]==50);
  auto slot=dispatch(0x026D55,state,{0x100,0x200,40,1});
- CHECK(slot.ok && slot.value==0 && ram[0x1F12]==1);
+ CHECK(slot.ok && slot.value==0 && ram[0x1F12]==1 && ram[0x200E]==0);
  CHECK(ram[0x1F13]==0x100 && ram[0x1F14]==0x200 && ram[0x1F16]==10);
  CHECK(dispatch(0x026DF6,state,{0x100,0x200,0}).value==40);
  CHECK(dispatch(0x026DF6,state,{0x999,0x200,0}).value==0);
  CHECK(dispatch(0x026E30,state,{0x100,0x200,0}).ok);
  CHECK(ram[0x1F13]==0 && ram[0x1F14]==0);
  CHECK(dispatch(0x026D55,state,{0x333,0x444,0,0}).value==0xFFFF);
+ // A skipped occupied slot increments the original RAM loop counter.
+ CHECK(dispatch(0x026D30,state,{}).ok);
+ ram[0x1F13+5]=1;
+ ram[0x1F14+10]=2;
+ slot=dispatch(0x026D55,state,{0x111,0x222,4,0});
+ CHECK(slot.ok && slot.value==0 && ram[0x1F12]==3 && ram[0x200E]==2);
+ // When every other slot is occupied, the search wraps to the initial
+ // still-free slot on iteration 49, then commits the identity.
+ CHECK(dispatch(0x026D30,state,{}).ok);
+ ram[0x1F12]=49;
+ for(Word i=0;i<49;++i)ram[0x1F13+i*5]=1;
+ slot=dispatch(0x026D55,state,{0x333,0x444,4,0});
+ CHECK(slot.ok && slot.value==49 && ram[0x1F12]==49 && ram[0x200E]==49);
+ CHECK(ram[0x1F13+49*5]==0x333 && ram[0x1F14+49*5]==0x444);
  CHECK(dispatch(0x028362,state,{1,1}).value==static_cast<Word>(-2));
  CHECK(dispatch(0x02B2B4,state,{}).ok && ram[0x3D25]==0x2251);
  CHECK(dispatch(0x02BACF,state,{1,15}).value==0x8000);
