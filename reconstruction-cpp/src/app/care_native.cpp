@@ -1,4 +1,5 @@
 #include <care/runtime/RetailBootProbe.hpp>
+#include <care/runtime/RetailEventStep.hpp>
 #include <care/runtime/RetailNativeRouter.hpp>
 #include <array>
 #include <cstdint>
@@ -55,6 +56,14 @@ int main(int argc,char** argv){
              <<"Blocked target: 0x"<<std::setw(6)<<result.blocked_target<<"\n"
              <<(result.reached_event_loop?"Event loop reached, not executed.\n":
                                          "Startup incomplete: no playable state claimed.\n");
+    if(result.reached_event_loop){
+        const auto step=care::runtime::startup::select_event_0240CA(router,ram);
+        std::cout<<"Bounded event selection status: "<<std::dec<<static_cast<int>(step.status)
+                 <<"\nHandler slot: 0x"<<std::hex<<step.handler_slot
+                 <<"\nHandler address: 0x"<<step.handler_target
+                 <<"\nObject handle: 0x"<<step.handle
+                 <<"\nEvent frontier: 0x"<<step.blocked_target<<"\n";
+    }
     // A partial prefix is never reported as a successful game boot.
     return 3;
 }
