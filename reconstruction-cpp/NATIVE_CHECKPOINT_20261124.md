@@ -1,3 +1,32 @@
+# Original native event window (X11)
+
+The new care_native_window target is distinct from the older MenuSession
+preview. It boots the assembled cartridge through the reconstructed native
+event router, advances the logical scheduler, posts normalized original
+controller events, and renders the actual near-RAM PPU bindings in a
+640x480 X11 window. Arrows move/select, Enter confirms, Backspace returns
+where supported, H and Z post the corresponding controller buttons, and
+Escape exits. The current playable activity is Color Champion single-player.
+Unsupported original paths stop explicitly rather than switching to a preview.
+
+Build with the full C++26 configuration and CARE_X11_MENU_WINDOW enabled:
+    cmake --build <build> --target care_native_window
+    <build>/care_native_window <assembled cartridge image>
+
+The separate Xvfb/xtest integration test requires python-xlib:
+    python tools/test_native_runtime_window.py <build>/care_native_window <assembled cartridge image>
+
+The test passed real X11 navigation, all six normal rounds, rating, replay,
+rendered pixel variety and movement input on the replay. 9562 handlers,
+339784 native invocations, nine accepted keyboard events, zero external
+invocations, frontier zero. Accelerated logical timing was used for the
+test. The normal host mapping is nominally 4 ms per logical quantum and
+is not retail calibrated. PCM output is not connected to this executable.
+The compatibility ROM and provisional gravity 2 remain explicit assumptions.
+This new target was built and exercised on Linux; Windows is not verified.
+
+---
+
 # Color Champion: completed single-player feedback and replay loop
 
 The original mode-22 rating scene now constructs nine immediate BC6B

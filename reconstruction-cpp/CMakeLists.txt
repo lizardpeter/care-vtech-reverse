@@ -137,6 +137,10 @@ target_include_directories(care_runtime PUBLIC "${CARE_GHIDRA_GENERATED}/include
 
 add_executable(care_native src/app/care_native.cpp)
 target_link_libraries(care_native PRIVATE care_runtime)
+if(TARGET care_menu_window)
+  add_executable(care_native_window src/app/care_native_window.cpp)
+  target_link_libraries(care_native_window PRIVATE care_runtime X11::X11)
+endif()
 
 if(BUILD_TESTING)
   add_test(NAME ghidra_call_compiler_tests
