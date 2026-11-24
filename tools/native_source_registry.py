@@ -30,6 +30,13 @@ PARTIAL = {
     },
 }
 PARTIAL_HEADERS = {
+    'include/care/runtime/RetailSceneTransfer.hpp': {
+        'divide_02B93D': '02B93D',
+        'apply_resource_geometry_00C021': '00C021',
+        'apply_scroll_prefix_00C809': '00C809',
+        'copy_far_00BF93': '00BF93',
+        'copy_ring_00C982': '00C982',
+    },
     'include/care/runtime/RetailMenuNative.hpp': {
         'construct_0186EE': '0186EE',
         'enter_selection_01877B': '01877B',
