@@ -11,7 +11,8 @@ struct ColorAudioBridge {
     std::uint64_t previous_epoch{};
     ColorTimeline::Stage previous_stage{ColorTimeline::Stage::Idle};
     bool paused{},cutoff_cue{},enabled{};
-    unsigned music_starts{},effects_started{};
+    unsigned music_starts{},effects_started{},menu_sfx_started{},menu_prompts_started{};
+    std::uint64_t menu_sfx_serial{},menu_prompt_serial{};
     bool sync(const MenuSession& s,audio::RetailPcmMixer& m){
         using Stage=ColorTimeline::Stage;
         const bool music_enabled=(s.state.settings&4)!=0;
@@ -23,6 +24,14 @@ struct ColorAudioBridge {
             previous_mode=s.mode;previous_epoch=s.audio_epoch;enabled=music_enabled;previous_stage=Stage::Idle;generation=round=blocked=0;paused=cutoff_cue=false;m.stop_effect();m.pause(false);
             const auto rec=read_mode(s.rom,s.mode);
             if(!rec||!music((music_enabled&&s.mode!=0x13)?rec->raw[5]:Word{0xFFFF}))return false;
+        }
+        if(menu_sfx_serial!=s.menu_sfx.serial){
+            if(s.menu_sfx.id!=0xFFFF){if(!m.effect(s.menu_sfx.id,0x46))return false;++menu_sfx_started;}
+            menu_sfx_serial=s.menu_sfx.serial;
+        }
+        if(menu_prompt_serial!=s.menu_prompt.serial){
+            if(s.menu_prompt.id!=0xFFFF){if(!m.effect(s.menu_prompt.id,0x7F))return false;++menu_prompts_started;}
+            menu_prompt_serial=s.menu_prompt.serial;
         }
         if(s.mode!=0x13||!s.automatic_color)return true;
         const auto stage=s.timeline.stage;

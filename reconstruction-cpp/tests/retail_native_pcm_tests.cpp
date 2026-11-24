@@ -20,6 +20,26 @@ int main(int argc,char** argv){
     CHECK(notes==7979);mixer.stop_music();
     for(unsigned i=0;i<298;++i){CHECK(mixer.effect(0xC000+i));mixer.render(pcm);CHECK(std::any_of(pcm.begin(),pcm.end(),[](auto x){return x!=0;}));}
     mixer.stop_effect();
+    // The original direct effect and grouped announcement can coexist.
+    CHECK(mixer.effect(0xC01B,0x46)&&mixer.effect(0x2002));
+    CHECK(mixer.effect_active(false)&&mixer.effect_active(true));
+    CHECK(mixer.effect(0x2003)&&mixer.effect_active(false));
+    CHECK(!mixer.effect(0x2003,128)&&mixer.effect_active(true));
+    mixer.render(std::span(pcm).first(2));
+    CHECK(mixer.effect_active(false)&&mixer.effect_active(true));
+    mixer.stop_effect();CHECK(!mixer.effect_active(false)&&!mixer.effect_active(true));
+    mn::ColorAudioBridge menus;
+    CHECK(s.enter(0x1D)&&menus.sync(s,mixer));
+    CHECK(s.menu_prompt.id==0x2002&&menus.menu_prompts_started==1);
+    CHECK(s.direction(0x10)&&menus.sync(s,mixer));
+    CHECK(s.menu_sfx.id==0xC004&&menus.menu_sfx_started==1&&menus.menu_prompts_started==1);
+    CHECK(s.direction(0x20)&&menus.sync(s,mixer));
+    CHECK(s.menu_sfx.id==0xC01B&&s.menu_prompt.id==0x2004&&menus.menu_sfx_started==2&&menus.menu_prompts_started==2);
+    CHECK(mixer.effect_active(false)&&mixer.effect_active(true));
+    CHECK(menus.sync(s,mixer)&&menus.menu_sfx_started==2&&menus.menu_prompts_started==2);
+    CHECK(s.confirm()&&s.mode==0x1A&&menus.sync(s,mixer));
+    CHECK(s.menu_sfx.id==0xC01C&&s.menu_prompt.id==0x2002&&menus.menu_sfx_started==3&&menus.menu_prompts_started==3);
+    mixer.stop_music();mixer.stop_effect();
     constexpr std::array<mn::Word,7> tracks{0x8013,0x8014,0x8015,0x8016,0x8018,0x8019,0x801A};
     CHECK(std::equal(tracks.begin(),tracks.end(),s.rom.begin()+0xBD4C));
     // 0x15115 state jump-table target at B964+6 is 0x5207.

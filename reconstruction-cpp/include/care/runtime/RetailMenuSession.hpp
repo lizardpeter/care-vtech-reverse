@@ -11,6 +11,13 @@
 
 namespace care::runtime::menu_native {
 enum class SceneKind {Menu, AdventureSelector, NewGame, ColorChampionPrefix, ActivityBackground, FeedbackPreview};
+// Most recent cue per original dispatch family. A host poll can coalesce
+// rapid input in the same family, without dropping the other family.
+struct MenuAudioCue {
+    std::uint64_t serial{};Word id{0xFFFF};
+    void issue(Word next)noexcept {id=next;++serial;}
+};
+inline constexpr bool menu_announces(Word mode)noexcept{return mode>=0x0F&&mode<=0x20;}
 // Direct-entry native session. The original dispatcher, audio, save backend
 // and full gameplay controllers are not invoked. Unsupported activity
 // objects are explicitly labeled as background-only, never as playable.
@@ -31,6 +38,7 @@ struct MenuSession {
     bool preview{};
     // Host audio transport must distinguish re-entry/restart even when mode and stage repeat.
     std::uint64_t audio_epoch{};
+    MenuAudioCue menu_sfx{},menu_prompt{};
     bool open(const std::filesystem::path& path){
         std::ifstream in(path,std::ios::binary|std::ios::ate);
         if(!in)return false;
@@ -63,6 +71,8 @@ struct MenuSession {
         config=c;object=o;mode=next;selection=index;kind=new_kind;sprites=visual;color=ColorSession{};timeline=ColorTimeline{};
         if(next==0x13)state.last_activity=next;
         ++audio_epoch;
+        // 01877B calls grouped effect 2002 at volume 7F for these modes.
+        menu_sfx.issue(0xFFFF);menu_prompt.issue(c&&menu_announces(next)?0x2002:0xFFFF);
         return render();
     }
     bool render(){
@@ -88,6 +98,7 @@ struct MenuSession {
         timeline=ColorTimeline{};
         if(automatic_color&&!timeline.start(color,seed))return false;
         ++audio_epoch;
+        menu_sfx.issue(0xFFFF);menu_prompt.issue(0xFFFF);
         return render();
     }
     bool color_direction(unsigned player,Word bits){
@@ -107,14 +118,17 @@ struct MenuSession {
             const Word next=adventure_direction(selection,bits);
             if(next==selection)return true;
             if(!sprites||!update_selector_visuals(rom,*sprites,next,state.settings))return false;
-            selection=next;return render();
+            selection=next;menu_sfx.issue(0xC01B);return render();
         }
         if(!config)return true;
         if(!release_018B53(object))return false;
         const auto r=direction_018B5C(object,bits);
         if(!r.ok)return false;
+        if(r.accepted)menu_sfx.issue(r.sound);
         if(!r.changed)return true;
         selection=object[4];
+        // 018B5C selects 2003/2004/2005 after a successful change.
+        if(menu_announces(mode))menu_prompt.issue(static_cast<Word>(0x2003+std::min<unsigned>(selection,2)));
         // 0x2034 child reposition effects represented directly as the two
         // existing sprite origins. Keep unrelated animation cursors alive.
         if(!sprites||sprites->count<2)return false;
@@ -142,7 +156,12 @@ struct MenuSession {
         else if(config)t=confirm_menu(mode,*config,selection,state,selector);
         else return true; // explicitly stop before activity gameplay
         if(!t.ok)return false;
-        return enter(t.mode);
+        const bool generic_menu=config.has_value();
+        if(!enter(t.mode))return false;
+        // 018973 issues C01C before requesting the transition. Carry it
+        // across the host's immediate scene entry to the next audio poll.
+        if(generic_menu)menu_sfx.issue(0xC01C);
+        return true;
     }
     bool back(){
         if(kind==SceneKind::FeedbackPreview)return enter(0x1E);

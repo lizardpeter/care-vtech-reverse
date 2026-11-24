@@ -127,9 +127,11 @@ class RetailPcmMixer {
     const RetailPcmBank* bank_{};
     const PcmTrack* track_{};
     std::array<Voice,12> notes_{};
-    std::vector<unsigned> effects_;
-    Voice effect_{};
-    unsigned effect_index_{};
+    // Direct Cxxx effects and grouped 2xxx announcements are separate
+    // original dispatch paths (0258EA). One latest-wins lane per path is
+    // a host policy, not a reconstruction of physical voice arbitration.
+    struct EffectLane {std::vector<unsigned> samples;Voice voice{};unsigned index{};float gain{0.65f};};
+    std::array<EffectLane,2> effect_lanes_{};
     std::uint64_t time_{};std::size_t cursor_{};
     bool paused_{},repeat_{};
     static float read(Voice& v){
@@ -151,8 +153,16 @@ public:
     bool music(unsigned index,bool loop=true){if(index>=bank_->tracks.size())return false;track_=&bank_->tracks[index];time_=cursor_=0;notes_={};paused_=false;repeat_=loop;return true;}
     void stop_music(){track_=nullptr;notes_={};time_=cursor_=0;paused_=false;}
     void pause(bool p){paused_=p;}
-    bool effect(unsigned id){auto e=bank_->effect(id);if(!e)return false;effects_=std::move(*e);effect_={};effect_index_=0;return true;}
-    void stop_effect(){effects_.clear();effect_={};effect_index_=0;}
+    bool effect(unsigned id,unsigned volume=127){
+        if(volume>127)return false;
+        auto e=bank_->effect(id);if(!e)return false;
+        auto& lane=effect_lanes_[(id&0xE000)==0x2000];
+        lane={std::move(*e),{},0,0.65f*float(volume)/127};return true;
+    }
+    bool effect_active(bool grouped)const noexcept {
+        const auto& lane=effect_lanes_[grouped];return lane.voice.sample||lane.index<lane.samples.size();
+    }
+    void stop_effect(){effect_lanes_={};}
     std::uint64_t music_position()const noexcept{return time_;}
     void render(std::span<std::int16_t> pcm){
         for(std::size_t i=0;i+1<pcm.size();i+=2){float left=0,right=0;
@@ -161,8 +171,13 @@ public:
                 if(track_){while(cursor_<track_->notes.size()&&track_->notes[cursor_].start<=time_)trigger(track_->notes[cursor_++]);
                     for(auto& v:notes_)if(v.sample){if(time_>=v.end&&!v.drum){v={};continue;}const float s=read(v);left+=s*v.left;right+=s*v.right;}++time_;}
             }
-            if(!effect_.sample&&effect_index_<effects_.size()){const auto& s=bank_->voices[effects_[effect_index_++]];effect_={&s,0,double(s.rate)/PcmRate,0,0.65f,0.65f,true};}
-            const float e=read(effect_);left+=e*effect_.left;right+=e*effect_.right;
+            for(auto& lane:effect_lanes_){
+                if(!lane.voice.sample&&lane.index<lane.samples.size()){
+                    const auto& s=bank_->voices[lane.samples[lane.index++]];
+                    lane.voice={&s,0,double(s.rate)/PcmRate,0,lane.gain,lane.gain,true};
+                }
+                const float e=read(lane.voice);left+=e*lane.voice.left;right+=e*lane.voice.right;
+            }
             pcm[i]=static_cast<std::int16_t>(std::clamp(left,-32768.0f,32767.0f));pcm[i+1]=static_cast<std::int16_t>(std::clamp(right,-32768.0f,32767.0f));
         }
     }
