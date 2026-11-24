@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import tarfile
 import unittest
-from generate_ghidra_scalar_cpp import compile_scalar, parenthesize
+from generate_ghidra_scalar_cpp import compile_scalar, compile_fixed_loop, parenthesize
 
 ROOT=Path(__file__).resolve().parents[1]
 CORPUS=ROOT/'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
@@ -25,7 +25,7 @@ class ScalarCompilerTests(unittest.TestCase):
         self.assertIsNotNone(compiler, 'A C++26 compiler is required')
         with tarfile.open(CORPUS,'r:gz') as archive:
             originals={addr:self.read_original(archive,addr)
-                       for addr in (0x00DCF2,0x014C09,0x025CB9)}
+                       for addr in (0x00DCF2,0x014C09,0x025CB9,0x028758)}
         generated=[]
         for addr,source in originals.items():
             translated,metadata=compile_scalar(addr,source)
@@ -58,6 +58,18 @@ int main() {
  memory[0x3D2E]=0xFFFF;
  if(!fn_025CB9(state,{}).ok || memory[0x3D23]!=0xF02B ||
     memory[0x3D2E]!=0xFFFF)return 8;
+ // Original 0x028758 uses an inclusive final base index of 0x400.
+ // Preserve its actual word-store footprint, including 0x3000..0x3003.
+ memory.fill(0x1234);
+ if(!fn_028758(state,{}).ok)return 10;
+ for(std::uint32_t i=0;i<memory.size();++i) {
+   const Word expected=(i>=0x2C00 && i<=0x3003)?0xFFFF:0x1234;
+   if(memory[i]!=expected)return 11;
+ }
+ std::array<Word,0x3003> short_bank{};short_bank.fill(0xCAFE);
+ State short_state{objects,short_bank};
+ if(fn_028758(short_state,{}).ok)return 12;
+ for(auto w:short_bank)if(w!=0xCAFE)return 13;
  std::array<Word,8> tiny{};State invalid{objects,tiny};
  if(fn_025CB9(invalid,{}).ok)return 9;
  return 0;
@@ -77,6 +89,20 @@ int main() {
                 ran=subprocess.run([str(binary)],capture_output=True,text=True,
                                    check=False)
                 self.assertEqual(ran.returncode,0,ran.stderr)
+
+    def test_fixed_loop_rejects_unproven_variations(self):
+        with tarfile.open(CORPUS,'r:gz') as archive:
+            original=self.read_original(archive,0x028758)
+        _, metadata=compile_fixed_loop(0x028758,original)
+        self.assertEqual(metadata['kind'],['bounded_word_loop'])
+        self.assertEqual(metadata['ram'],list(range(0x2c00,0x3004)))
+        for old,new in [('0xfffb','0xfffc'),('0x401','0xffff'),
+                        ('DAT_002c03','DAT_00ffff'),
+                        ('0xffff;','0x10000;'),('[uVar2]','[uVar3]'),
+                        ('CARRY2','SCARRY2')]:
+            self.assertIn(old,original)
+            with self.subTest(old=old,new=new), self.assertRaises(ValueError):
+                compile_fixed_loop(0x028758,original.replace(old,new,1))
 
     def test_parser_and_rejection_rules(self):
         self.assertEqual(parenthesize(['1','+','2','*','3']),'(1 + (2 * 3))')
