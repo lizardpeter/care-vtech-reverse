@@ -12,16 +12,22 @@ namespace {
 }
 }
 
-// Recovered channel-selection subpath of 0x01C578. The cartridge's
-// source-bank decoders and SPG2xx playback start remain unresolved.
+// Recovered channel-selection subpath of 0x01C578. The opt-in register
+// path calls the original idle predicate rather than an external callback.
 AllocationChoice select_slot_01C578(State& s, Word priority, Word policy) noexcept {
     if (!has_physical_state(s)) return {};
     for (Word slot=1;slot<4;++slot) {
         if(s.ram[0x2181+slot]==InvalidVoice) return {true,slot,false};
-        if (!s.backend.active) return {};
-        const auto playing=s.backend.active(s.backend.user,slot);
-        if (!playing.has_value()) return {};
-        if (!*playing) return {true,slot,false};
+        if(s.native_registers){
+            const auto idle=hardware_idle_00A77F(s,slot);
+            if(!idle.ok)return {};
+            if(idle.value==1)return {true,slot,false};
+        }else{
+            if (!s.backend.active) return {};
+            const auto playing=s.backend.active(s.backend.user,slot);
+            if (!playing.has_value()) return {};
+            if (!*playing) return {true,slot,false};
+        }
     }
     if (policy<1 || policy>3) return {true,InvalidVoice,false};
     Word minimum=1;
@@ -42,7 +48,7 @@ Result replace_physical_01C4FD(State& s,Word descriptor,Word priority,
     if (!has_physical_state(s) || slot<1 || slot>=4) return {};
     const Word channel=s.ram[0x2181+slot];
     const Word old_voice=s.ram[0x2185+slot];
-    if(channel==InvalidVoice || channel>=4) return {};
+    if(channel==InvalidVoice || channel>15) return {};
     if (old_voice!=InvalidVoice) {
         const auto stopped=stop_physical_01C710(s,old_voice);
         if(!stopped.ok) return {};
