@@ -1,3 +1,25 @@
+# Opening scene: all sixteen original children constructed
+
+The original 00F062 sprite allocator now admits a populated owner list,
+inserts after equal priorities and moves both parallel tables backward.
+00DE9C copies the actual animation/frame header and sprite words, applies
+the raw strict activation-bound comparisons and world/screen coordinates,
+and marks the pending sprite upload. All sixteen BC6B / 02964C opening
+scene constructors return and unlock. The root remains locked while
+00C021 waits at 00D9C8 (counter 1408 must change). The native boot has
+17 registry objects, 160 reserved sprite slots, 36 populated tile entries,
+126 native router calls and zero external calls.
+
+The original-cartridge regression independently checks every child
+payload and each active sprite entry against the resolved ROM frame.
+Additional cases cover differing and equal priorities, backward movement,
+strict edge rejection, screen-space sprites, and capacity rejection.
+Full local C++26 Release CTest: 53/53 passed. This is staging RAM only;
+no hardware sprite upload, completed root constructor, original event
+loop or verified Windows executable is claimed.
+
+---
+
 # First native scene-child constructor follow-up
 
 The original root now performs its first nested 0212CC registration for

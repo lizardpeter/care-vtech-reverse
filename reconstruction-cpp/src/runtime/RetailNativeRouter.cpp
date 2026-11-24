@@ -183,11 +183,11 @@ bool Router::invoke_impl(delegate::Invocation request,
             if(!request.args.empty()||!valid_registry(r))return false;
             result={true,r[0x1D06]<r[RegistryCount]?r[record_at(r[0x1D06])+4]:Word{0}};break;
         case 0x0212CC: {
-            // Admit the root and its first original scene child only.
+            // Admit the root and its sixteen original opening-scene children.
             if(request.args.size()!=3||!valid_registry(r))return false;
             const Word descriptor=request.args[0];
             const bool root=descriptor==0xBB62&&request.args[1]==0&&request.args[2]==0&&r[RegistryCount]==0;
-            const bool child=descriptor==0xBC6B&&request.args[1]==4&&request.args[2]==0x8132&&r[RegistryCount]==1&&r[RegistryBase]==0xBB62;
+            const bool child=descriptor==0xBC6B&&request.args[1]==4&&request.args[2]>=0x8132&&request.args[2]<=0x819B&&(request.args[2]-0x8132)%7==0&&r[RegistryCount]==1+(request.args[2]-0x8132)/7&&r[RegistryBase]==0xBB62;
             if((!root&&!child)||!near_room(r,descriptor,4)||
                r[descriptor]==0||r[descriptor]>0x100||r[descriptor+1]>32)return false;
             const auto identity=invoke_value(delegate::Invocation{0x023CC1,{}});
@@ -234,21 +234,27 @@ bool Router::invoke_impl(delegate::Invocation request,
                 if(!object)return false;
                 if(child){
                     blocked_parent=0x02964C;blocked_target=0x00F062;
-                    if(first_scene_child_02964C(r,*object,key_low,key_high,0x48132))blocked_target=0x00DFF9;
+                    if(!scene_child_02964C(r,*object,key_low,key_high,0x40000u+request.args[2]))return false;
+                    if(!invoke({0x023E69,handle})){blocked_target=0x023E69;return false;}
+                    blocked_parent=blocked_target=0;
+                }else{
+                    const auto prefix=root_constructor_prefix_024D27(r,*object,key_low,key_high);
+                    blocked_parent=prefix.parent;blocked_target=prefix.target;
+                    if(prefix.valid&&prefix.target==0x0212CC&&prefix.entry.immediate_count==16&&
+                       prefix.entry.first_record==0x48131&&prefix.entry.selected==0xFFFF&&!prefix.entry.streamed_count){
+                        for(unsigned i=0;i<prefix.entry.immediate_count;++i){
+                            const unsigned pos=prefix.entry.first_record+7u*i;
+                            const std::array<Word,3> args{r[pos],4,static_cast<Word>(pos+1)};
+                            blocked_parent=0x00C021;blocked_target=0x0212CC;
+                            if(!invoke({0x0212CC,args}))return false;
+                        }
+                        // The next original step waits for hardware 1408 to
+                        // change before committing the page state.
+                        r[0x2085]=0;r[0x2088]=r[0xDEE];r[0x2089]=r[0xDEF];
+                        blocked_parent=0x00C021;blocked_target=0x00D9C8;
+                    }
                     return false;
                 }
-                const auto prefix=root_constructor_prefix_024D27(r,*object,key_low,key_high);
-                blocked_parent=prefix.parent;blocked_target=prefix.target;
-                if(prefix.valid&&prefix.target==0x0212CC&&prefix.entry.immediate_count&&
-                   prefix.entry.first_record==0x48131&&r[prefix.entry.first_record]==0xBC6B){
-                    const std::array<Word,3> args{0xBC6B,4,0x8132};
-                    // Child starts within the locked root constructor. Preserve
-                    // the deepest unresolved call; neither constructor returns.
-                    (void)invoke({0x0212CC,args});
-                }
-                // Do not unlock or claim 0212CC returned until the constructor
-                // finishes: the original far return has not been reached.
-                return false;
             }
             if(!valid_registry(r))return false;
             if(value)*value=key;

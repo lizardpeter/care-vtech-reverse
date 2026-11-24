@@ -4,6 +4,9 @@
 #include <care/runtime/RetailVideoStartup.hpp>
 #include <care/runtime/RetailRawRegistry.hpp>
 #include <care/runtime/RetailRootStartup.hpp>
+#include <care/runtime/RetailSceneChildStartup.hpp>
+#include <care/runtime/RetailObjectHeap.hpp>
+#include <care/runtime/RetailMenuSprites.hpp>
 #include <array>
 #include <fstream>
 #include <iostream>
@@ -31,9 +34,9 @@ int main(int argc,char** argv){
     const auto result=boot::probe_02B9A5<true>(router,ram);
     // The root constructor is not optional: its far call was lost in Ghidra.
     CHECK(result.completed_calls>=10&&result.completed_nested_calls>=17);
-    CHECK(router.native_invocations>=34&&router.external_invocations==0);
-    CHECK(result.blocked_target==0x00DFF9);
-    CHECK(result.blocked_parent==0x02964C&&!result.reached_event_loop);
+    CHECK(router.native_invocations>=126&&router.external_invocations==0);
+    CHECK(result.blocked_target==0x00D9C8);
+    CHECK(result.blocked_parent==0x00C021&&!result.reached_event_loop);
     CHECK(router.interrupts.accepted==startup::InterruptMask::Both&&ram[0x220B]==0x11);
     CHECK(ram[0x001A]==0&&ram[0x0009]==0xFFFF&&ram[0x0008]==0);
     CHECK(ram[0x0013]==0&&ram[0x0014]==0x31&&ram[0x0015]==0&&ram[0x0016]==0x31);
@@ -56,13 +59,13 @@ int main(int argc,char** argv){
     CHECK(ram[0x20E4]==0xFFFF&&ram[0x20E5]==0x0012&&ram[0x20E6]==0xFFFF&&ram[0x20E7]==0x0013);
     CHECK(ram[0x2123]==0x0022&&ram[0x2124]==0x6FB8&&ram[0x2131]==0x0022&&ram[0x2132]==0xDD7F);
     CHECK(ram[0x20B1]==0x000D&&ram[0x20B2]==0&&ram[0x20B3]==0);
-    CHECK(ram[0x3E00]==0xC19D&&ram[0x3E01]==7&&ram[0x3E02]==0&&ram[0x3E03]==0x0DB7);
+    CHECK(ram[0x3E00]==0xCE12&&ram[0x3E01]==7&&ram[0x3E02]==0&&ram[0x3E03]==0x04B1);
     CHECK(ram[0x3D2F]==0);
-    CHECK(ram[0x1D05]==2&&ram[0x1D11]==0xBB62&&ram[0x1D12]==0);
+    CHECK(ram[0x1D05]==17&&ram[0x1D11]==0xBB62&&ram[0x1D12]==0);
     CHECK(ram[0x1D13]==0xCC02&&ram[0x1D14]==0x003D);
     CHECK(ram[0x1D15]>0&&ram[0x1D15]<256&&startup::valid_registry(ram));
-    CHECK(ram[0x1F0D]==0xCC03&&ram[0x1F0E]==0x003D&&ram[0x1F0F]==ram[0x1D1A]);
-    CHECK(ram[0x1412]==2&&(ram[0x1A23]&0x6000)==0x6000);
+    CHECK(ram[0x1F0D]==0xCC12&&ram[0x1F0E]==0x003D&&ram[0x1F0F]==17);
+    CHECK(ram[0x1412]==17&&ram[0x1A23]==0x7FFF&&ram[0x1A24]==0xC000);
     CHECK(ram[0xBB78]==2&&ram[0xBB79]==0x4D27&&ram[0x2131A]==0x9A92);
     CHECK(ram[0x2209]==0xCC02&&ram[0x220A]==0x003D);
     CHECK(ram[0x21FD]==4&&ram[0x2720]==0x8004&&ram[0x2721]==2&&ram[0x27B6]==0x8006);
@@ -84,15 +87,64 @@ int main(int argc,char** argv){
     CHECK(ram[0x204C]==0xC3A3&&ram[0x204E]==4&&ram[0x2042]==0xC3A3&&ram[0x2044]==4);
     CHECK(ram[0x2020]==10&&ram[0x2030]==2&&ram[0x2812]==0x0C52);
     CHECK(ram[0x1D16]==0xBC6B&&ram[0x1D17]==0&&ram[0x1D18]==0xCC03&&ram[0x1D19]==0x3D&&ram[0x1D1A]==2);
-    CHECK(ram[0x1D06]==2&&ram[0x1F05]==1&&ram[0x1F06]==5);
-    CHECK(ram[0x142F]==0x8002&&ram[0x1431]==0xCC03&&ram[0x1432]==0x3D&&ram[0x1433]==0);
+    CHECK(ram[0x1D06]==17&&ram[0x1F05]==16&&ram[0x1F06]==5);
+    CHECK(ram[0x142F]==2&&ram[0x1431]==0xCC03&&ram[0x1432]==0x3D&&ram[0x1433]==0);
     CHECK(ram[0x655]==7&&ram[0x656]==0xC19B&&ram[0x657]==0xCC03&&ram[0x658]==0x3D);
-    CHECK(ram[0x659]==0x2064&&ram[0x65A]==24&&ram[0x65B]==72);
+    CHECK(ram[0x659]==0x2864&&ram[0x65A]==24&&ram[0x65B]==72);
     CHECK(ram[0x65C]==26&&ram[0x65D]==0&&ram[0x65E]==26&&ram[0x65F]==0);
     CHECK(ram[0x661]==7&&ram[0x662]==0xC838&&ram[0x663]==7&&ram[0x664]==0xC844);
-    CHECK(ram[0x0D96]==10&&ram[0x0D97]==1&&ram[0x0D98]==12);
-    CHECK(ram[0x0D9B]==7&&ram[0x0D9C]==0xC844&&ram[0x0C95]==1&&ram[0x0C9E]==1&&ram[0x0C9F]==0);
+    CHECK(ram[0x0D96]==160&&ram[0x0D97]==16&&ram[0x0D98]==151);
+    CHECK(ram[0x0D9B]==7&&ram[0x0D9C]==0xCE0E&&ram[0x0C95]==1&&ram[0x0C9E]==1&&ram[0x0C9F]==2);
     CHECK((ram[0x22D5]&1)==1&&ram[0x22D3]==0);
+    // Every child must have returned and unlocked; the root still waits.
+    RetailObjectHeap heap;CHECK(heap.bind_existing(ram)&&heap.valid_chain());
+    CHECK(heap.locked_payload(1)==0x1425);
+    unsigned frame_entries=0;
+    for(unsigned i=0;i<16;++i){
+        const unsigned rec=0x48131+7*i,reg=startup::record_at(i+1),sprite=0x655+16*i;
+        CHECK(ram[reg]==0xBC6B&&startup::key_at(ram,i+1)==0x003DCC03u+i&&ram[reg+4]==i+2);
+        CHECK(!heap.locked_payload(i+2));
+        const auto payload=heap.lock(i+2);CHECK(payload);
+        CHECK(ram[*payload]==0xCC03+i&&ram[*payload+1]==0x3D&&ram[*payload+2]==i&&ram[*payload+3]==ram[rec+5]&&!ram[*payload+4]);
+        CHECK(heap.unlock(i+2)!=RetailObjectHeap::ReleaseResult::Missing);
+        const auto frame=menu_native::resolve_sprite_frame(ram,0x4B,ram[rec+5],ram[rec+6]);CHECK(frame);
+        CHECK(ram[sprite+2]==0xCC03+i&&ram[sprite+3]==0x3D&&ram[sprite+4]==0x2864);
+        CHECK(ram[sprite+5]==ram[rec+3]&&ram[sprite+6]==ram[rec+4]&&ram[sprite+7]==ram[rec+5]&&ram[sprite+8]==ram[rec+6]);
+        for(unsigned j=0;j<10;++j){
+            const unsigned p=0x255+4*(10*i+j);CHECK(ram[0xC95+10*i+j]==i+1);
+            if(j>=frame->count){CHECK(ram[p]==0);continue;}
+            const unsigned src=frame->source+4*j;
+            CHECK(ram[p]==ram[src]&&ram[p+1]==static_cast<Word>(ram[rec+3]+ram[src+1]-160)&&ram[p+2]==static_cast<Word>(129-ram[rec+4]-ram[src+2])&&ram[p+3]==ram[src+3]);
+            ++frame_entries;
+        }
+    }
+    CHECK(frame_entries==36&&ram[0xC95+160]==0&&ram[0x2085]==0);
+    // Exercise the nonempty priority insertion with different priorities,
+    // and verify the original strict edge tests and screen-space branch.
+    auto synthetic=ram;
+    std::fill_n(synthetic.begin()+0x255,0x400,Word{0});
+    std::fill_n(synthetic.begin()+0x655,1600,Word{0});
+    std::fill_n(synthetic.begin()+0xC95,256,Word{0});
+    synthetic[0xD96]=synthetic[0xD97]=0;
+    synthetic[0x7C19C]=100;
+    CHECK(startup::allocate_sprite_00F062(synthetic,0x4B,1,1,24,72)==0);
+    synthetic[0x659]|=0x2000;CHECK(startup::sprite_animation_00EF45(synthetic,0,26,0));
+    CHECK(startup::transfer_sprite_00DE9C(synthetic,0));
+    const std::array<Word,4> first{5,0xFF7A,56,0x1F00};
+    CHECK(std::equal(first.begin(),first.end(),synthetic.begin()+0x255));
+    synthetic[0x7C19C]=50;
+    CHECK(startup::allocate_sprite_00F062(synthetic,0x4B,2,1,24,72)==1);
+    CHECK(synthetic[0xC95]==2&&synthetic[0xC9E]==2&&synthetic[0xC9F]==1);
+    CHECK(std::equal(first.begin(),first.end(),synthetic.begin()+0x27D));
+    synthetic[0x7C19C]=100;
+    CHECK(startup::allocate_sprite_00F062(synthetic,0x4B,3,1,24,72)==2);
+    CHECK(synthetic[0xC95+20]==3&&synthetic[0xD96]==30);
+    synthetic[0xE04]=26;CHECK(startup::transfer_sprite_00DE9C(synthetic,0));
+    CHECK(!synthetic[0x27D]&&!(synthetic[0x659]&0x800));
+    synthetic[0x659]|=0x1000;CHECK(startup::transfer_sprite_00DE9C(synthetic,0));
+    CHECK(synthetic[0x27D]==5&&synthetic[0x27E]==26&&synthetic[0x27F]==static_cast<Word>(-73));
+    synthetic[0xD96]=250;
+    const auto before=synthetic;CHECK(!startup::allocate_sprite_00F062(synthetic,0x4B,4,1,24,72)&&synthetic==before);
     unsigned empty_pages=0,extended=0,initial_cameras=0;
     for(unsigned mode=0;mode<39;++mode){
         const auto address=menu_native::far(ram[0xADA7+2*mode],ram[0xADA8+2*mode]);CHECK(address);
