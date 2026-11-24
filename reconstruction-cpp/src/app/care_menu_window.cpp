@@ -21,7 +21,7 @@ std::string title(const Session& s){
     std::string name="Care Bears - Native menu reconstruction";
     if(s.kind==mn::SceneKind::ActivityBackground)name+=" [activity background only]";
     else if(s.kind==mn::SceneKind::ColorChampionPrefix)name+=" [Color Champion constructor prefix]";
-    else if(s.kind==mn::SceneKind::AdventureSelector||s.mode==0x1B)name+=" [selection indicator pending: "+std::to_string(s.selection)+"]";
+    else if(s.kind==mn::SceneKind::AdventureSelector||s.mode==0x1B)name+=" [selection: "+std::to_string(s.selection)+"]";
     if(s.preview)name+=" [animation preview]";
     return name;
 }
