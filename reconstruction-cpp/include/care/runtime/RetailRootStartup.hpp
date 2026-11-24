@@ -30,6 +30,69 @@ inline CoreResult cold_settings_0294D8(std::span<Word> r) noexcept {
     return {true,0};
 }
 
+// 00C1FD..00C3C4: both page descriptor counts, rectangle extents and
+// per-page dimensions. The raw 00C237 branch skips empty pages. The two
+// divisions are deliberately cross-axis (width/height-tile, height/width-tile).
+// All retail headers have at most one rectangle per page; reject others.
+struct MapScan {
+    Word width{},height{};
+    std::array<Word,2> count{},columns{},rows{};
+    std::array<Word,2> pair{};
+};
+inline std::optional<MapScan> scan_maps_00C1FD(std::span<Word> r,
+        const menu_native::ResourceHeader& h) noexcept {
+    using namespace menu_native;
+    if(!near_room(r,0x204A)||h.address>=0x400000||!h.width||!h.height)return {};
+    auto relative=[&](unsigned off,unsigned words)->std::optional<std::uint32_t>{
+        const auto offset=std::uint32_t(h.raw[off])|(std::uint32_t(h.raw[off+1])<<16);
+        if(offset>=0x400000-h.address)return {};
+        const auto addr=h.address+offset;
+        if(!room(r,addr,words))return {};
+        return addr;
+    };
+    const auto pair=relative(0x22,2);if(!pair)return {};
+    MapScan out{h.width,h.height};out.pair={r[*pair],r[*pair+1]};
+    unsigned min_x=0xFFFF,min_y=0xFFFF,max_x=0,max_y=0;
+    for(unsigned i=0;i<2;++i){
+        const auto& p=i?h.second:h.first;
+        if(!p.tile_width||!p.tile_height)return {};
+        out.columns[i]=static_cast<Word>(h.width/p.tile_width);
+        out.rows[i]=static_cast<Word>(h.height/p.tile_height);
+        const auto table=relative(0x24+2*i,1);if(!table)return {};
+        out.count[i]=r[*table];if(!out.count[i])continue;
+        if(out.count[i]!=1||!room(r,*table,5))return {};
+        const unsigned x0=r[*table+1],y0=r[*table+2],x1=r[*table+3],y1=r[*table+4];
+        if(x1<x0||y1<y0||x1-x0==0xFFFF||y1-y0==0xFFFF)return {};
+        min_x=std::min(min_x,x0);min_y=std::min(min_y,y0);
+        max_x=std::max(max_x,x1);max_y=std::max(max_y,y1);
+        out.columns[i]=static_cast<Word>((x1-x0+1)/p.tile_height);
+        out.rows[i]=static_cast<Word>((y1-y0+1)/p.tile_width);
+    }
+    if(!out.count[0]&&!out.count[1])return {};
+    if(max_x-min_x==0xFFFF||max_y-min_y==0xFFFF)return {};
+    out.width=static_cast<Word>(std::max<unsigned>(h.width,max_x-min_x+1));
+    out.height=static_cast<Word>(std::max<unsigned>(h.height,max_y-min_y+1));
+    for(unsigned i=0;i<2;++i){r[0x2049+i]=out.count[i];r[0x2025+16*i]=out.rows[i];r[0x2026+16*i]=out.columns[i];}
+    return out;
+}
+// 0141D4 initializes the 50-word camera block and its bounds before
+// invoking 014568. The latter's dynamic state is still unresolved here.
+inline bool camera_prefix_0141D4(std::span<Word> r,
+        const menu_native::ResourceHeader& h,const MapScan& map) noexcept {
+    if(!near_room(r,0x22DE)||!near_room(r,0x0DD6,0x32))return false;
+    r[0x22D4]=0xF0;std::fill_n(r.begin()+0x0DD6,0x32,Word{0});
+    r[0x0DD6]=h.raw[2];r[0x0DD7]=h.raw[3];r[0x0DF2]=map.width;r[0x0DF3]=map.height;
+    r[0x0DF6]=static_cast<Word>(0u-(h.raw[4]>>1));
+    r[0x0DF7]=static_cast<Word>(h.raw[4]+r[0x0DF6]-1);
+    r[0x0DF8]=static_cast<Word>(0u-(h.raw[5]>>1));
+    r[0x0DF9]=static_cast<Word>(h.raw[5]+r[0x0DF8]-1);
+    r[0x0DF4]=map.pair[0];r[0x0DF5]=map.pair[1];
+    r[0x22DB]=r[0x22DC]=h.raw[0x14];r[0x22DD]=r[0x22DE]=h.raw[0x1F];
+    r[0x0DFC]=h.first.tile_width;r[0x0DFD]=h.first.tile_height;
+    r[0x0DFE]=h.second.tile_width;r[0x0DFF]=h.second.tile_height;
+    return true;
+}
+
 struct RootPrefix {
     bool valid{};
     std::uint32_t parent{},target{};
@@ -39,7 +102,7 @@ struct RootPrefix {
 };
 // Hidden far call in 0212CC (21310..2131A) passes allocated payload and
 // full creation key to 024D27, not zero context. This sequential prefix
-// stops at 00C1FD, before map scanning, object creation or event posting.
+// stops inside 0141D4 before dynamic camera setup, object creation or event posting.
 inline RootPrefix root_constructor_prefix_024D27(std::span<Word> r,
         std::span<Word> object,Word key_low,Word key_high) noexcept {
     using namespace care::runtime::menu_native;
@@ -63,7 +126,11 @@ inline RootPrefix root_constructor_prefix_024D27(std::span<Word> r,
     }
     if(!apply_resource_geometry_00C021(r,first->raw[0],*header))return out;
     for(unsigned i=0;i<3;++i)r[0x2820+i]=segments[i];
-    out.valid=true;out.parent=0x00C021;out.target=0x00C1FD;
+    out.parent=0x00C021;out.target=0x00C1FD;
+    const auto map=scan_maps_00C1FD(r,*header);if(!map)return out;
+    out.target=0x0141D4;
+    if(!camera_prefix_0141D4(r,*header,*map))return out;
+    out.valid=true;out.parent=0x0141D4;out.target=0x014568;
     out.mode=first->raw[0];out.resource=first->resource;out.spawns=first->count;
     return out;
 }

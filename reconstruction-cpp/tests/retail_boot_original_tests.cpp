@@ -3,6 +3,7 @@
 #include <care/runtime/RetailSystemRom.hpp>
 #include <care/runtime/RetailVideoStartup.hpp>
 #include <care/runtime/RetailRawRegistry.hpp>
+#include <care/runtime/RetailRootStartup.hpp>
 #include <array>
 #include <fstream>
 #include <iostream>
@@ -31,8 +32,8 @@ int main(int argc,char** argv){
     // The root constructor is not optional: its far call was lost in Ghidra.
     CHECK(result.completed_calls>=10&&result.completed_nested_calls>=17);
     CHECK(router.native_invocations>=30&&router.external_invocations==0);
-    CHECK(result.blocked_target==0x00C1FD);
-    CHECK(result.blocked_parent==0x00C021&&!result.reached_event_loop);
+    CHECK(result.blocked_target==0x014568);
+    CHECK(result.blocked_parent==0x0141D4&&!result.reached_event_loop);
     CHECK(router.interrupts.accepted==startup::InterruptMask::Both&&ram[0x220B]==0x11);
     CHECK(ram[0x001A]==0&&ram[0x0009]==0xFFFF&&ram[0x0008]==0);
     CHECK(ram[0x0013]==0&&ram[0x0014]==0x31&&ram[0x0015]==0&&ram[0x0016]==0x31);
@@ -67,6 +68,30 @@ int main(int argc,char** argv){
     CHECK(ram[0x21FD]==4&&ram[0x2720]==0x8004&&ram[0x2721]==2&&ram[0x27B6]==0x8006);
     CHECK(ram[0x1423]==0x8001&&ram[0x142A]==8&&ram[0x142B]==8&&ram[0x142E]==0x8003);
     CHECK(ram[0x2820]==0x4000&&ram[0x2821]==0x4000&&ram[0x2822]==0x4000);
+    CHECK(ram[0x2049]==1&&ram[0x204A]==0&&ram[0x2025]==16&&ram[0x2026]==32);
+    CHECK(ram[0x0DF2]==512&&ram[0x0DF3]==256&&ram[0x0DF4]==352&&ram[0x0DF5]==272);
+    CHECK(ram[0x0DF6]==0xFF70&&ram[0x0DF7]==143&&ram[0x0DF8]==0xFF98&&ram[0x0DF9]==103);
+    CHECK(ram[0x0DFC]==16&&ram[0x0DFD]==16&&ram[0x0DFE]==16&&ram[0x0DFF]==16);
+    CHECK(ram[0x22DB]==1&&ram[0x22DC]==1&&ram[0x22DD]==1&&ram[0x22DE]==1);
+    unsigned empty_pages=0,extended=0;
+    for(unsigned mode=0;mode<39;++mode){
+        const auto address=menu_native::far(ram[0xADA7+2*mode],ram[0xADA8+2*mode]);CHECK(address);
+        const auto header=menu_native::decode_resource_header(ram,*address);CHECK(header);
+        const auto map=startup::scan_maps_00C1FD(ram,*header);CHECK(map);
+        CHECK(map->count[0]==1&&map->count[1]<=1&&map->width>=header->width&&map->height>=header->height);
+        empty_pages+=!map->count[1];extended+=map->width>header->width||map->height>header->height;
+    }
+    CHECK(empty_pages==11&&extended==8);
+    auto malformed=menu_native::decode_resource_header(ram,0x48000);CHECK(malformed);
+    malformed->raw[0x27]=0xFFFF;
+    const auto count_before=ram[0x2049],rows_before=ram[0x2025];
+    CHECK(!startup::scan_maps_00C1FD(ram,*malformed));
+    CHECK(ram[0x2049]==count_before&&ram[0x2025]==rows_before);
+    // Populated valid saved records are explicitly unsupported; a corrupt
+    // checksum takes the original cold-reset path instead.
+    CHECK(!startup::cold_settings_0294D8(ram).ok);
+    ram[0x27B6]^=1;CHECK(startup::cold_settings_0294D8(ram).ok);
+    CHECK(ram[0x27B6]==0x8006);
     std::cout<<"Original interrupt opcodes verified; native startup calls "<<router.native_invocations
              <<", external calls "<<router.external_invocations<<", constructor frontier 0x"<<std::hex<<result.blocked_target
              <<", registry entries "<<std::dec<<ram[0x1D05]<<"\n";

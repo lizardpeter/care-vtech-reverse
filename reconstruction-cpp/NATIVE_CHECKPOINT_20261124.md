@@ -6,7 +6,8 @@ descriptor[2:3] pointer. The earlier event-loop claim below is superseded:
 the constructor had been skipped. Native registration now keeps the
 allocated root locked while executing the recovered 024D27 prefix,
 cold settings store, first mode selection, and 00C021 geometry/segment
-setup. The actual cartridge-backed frontier is 00C1FD, parent 00C021,
+setup. The recovered map scan and camera initialization prefix now advance the
+actual cartridge-backed frontier to 014568, parent 0141D4,
 with 10 outer calls, 17 nested startup calls, 30 native router calls and
 zero external calls. The explicit CSB3 compatibility profile is still
 required; it is not original firmware.
@@ -18,7 +19,15 @@ timer branch of 024DE6. Matching timers stop at the unresolved mode
 transition, retain the lock and prevent subsequent dispatch. This
 fixture is not a completed cold boot or continuous event loop.
 
-Full local Release CTest: 52/52 passed. Windows remains unverified.
+The original rectangle scan reads all 39 scene headers (11 empty second
+pages, eight extended scene bounds), preserves the original cross-axis
+per-page divisions, and initializes the 50-word camera block. Malformed
+relative offsets are rejected before committing rectangle state. Dynamic
+camera setup, subsequent resource loading and full root completion remain
+unresolved.
+
+Full local Release CTest: 52/52 passed. Targeted ASan/UBSan: 2/2 passed.
+Windows remains unverified.
 
 ---
 
