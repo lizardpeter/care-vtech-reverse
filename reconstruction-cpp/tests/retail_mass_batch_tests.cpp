@@ -85,6 +85,18 @@ int main(){
  slot=dispatch(0x026D55,state,{0x333,0x444,4,0});
  CHECK(slot.ok && slot.value==49 && ram[0x1F12]==49 && ram[0x200E]==49);
  CHECK(ram[0x1F13+49*5]==0x333 && ram[0x1F14+49*5]==0x444);
+ // Exhaust all 50 starting heads and all 50 possible break counts.
+ for(Word head=0;head<50;++head){
+  for(Word skip=0;skip<50;++skip){
+   CHECK(dispatch(0x026D30,state,{}).ok);
+   ram[0x1F12]=head;
+   for(Word i=0;i<skip;++i)ram[0x1F13+((head+1+i)%50)*5]=1;
+   slot=dispatch(0x026D55,state,{0x333,0x444,4,0});
+   CHECK(slot.ok && slot.value==head);
+   CHECK(ram[0x1F12]==(head+1+skip)%50 && ram[0x200E]==skip);
+   CHECK(ram[0x1F13+head*5]==0x333 && ram[0x1F14+head*5]==0x444);
+  }
+ }
  CHECK(dispatch(0x028362,state,{1,1}).value==static_cast<Word>(-2));
  CHECK(dispatch(0x02B2B4,state,{}).ok && ram[0x3D25]==0x2251);
  CHECK(dispatch(0x02BACF,state,{1,15}).value==0x8000);
