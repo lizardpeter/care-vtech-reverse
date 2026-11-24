@@ -22,6 +22,9 @@ struct Router final {
     // Optional original 0x0258EA audio backend. Appended to preserve aggregate
     // initialization of the existing Router{memory,ctx,handler} callers.
     care::audio::retail::State* audio_effects{};
+    // Experimental source-backed startup table replay; opt-in until the
+    // segmented destination interpretation is confirmed against retail.
+    bool native_startup_tables{};
 
     [[nodiscard]] bool invoke(delegate::Invocation request) noexcept;
     // Result-bearing original calls are admitted only with an audited
