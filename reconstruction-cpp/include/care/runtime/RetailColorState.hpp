@@ -30,7 +30,7 @@ struct ColorRoundState {
         return true;
     }
     bool move(unsigned player,Word direction) noexcept {
-        if(phase!=Phase::Move||player>=4)return false;
+        if(phase!=Phase::Move||words[0x35]||player>=4)return false;
         return color_move_014FE7(words,players[player],direction).valid;
     }
     bool settle() noexcept {
