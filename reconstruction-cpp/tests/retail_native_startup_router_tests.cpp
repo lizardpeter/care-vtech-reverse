@@ -14,6 +14,33 @@ int main(){
     direct::State memory{unrelated_object,ram};
     native::Router router{memory};
     router.native_startup_tables=true;
+    using Mask=startup::InterruptMask;
+    CHECK(!router.interrupts.accepted);
+    CHECK(router.invoke({0x025C9F,{}}));
+    CHECK(router.interrupts.accepted==Mask::Off&&ram[0x220B]==0);
+    const std::array<Word,1> both{0x11},off{0},invalid{0x12};
+    CHECK(router.invoke_value({0x025C91,both})==0);
+    CHECK(router.interrupts.irq_enabled()&&router.interrupts.fiq_enabled());
+    CHECK(router.invoke_value({0x025C91,off})==0x11);
+    CHECK(router.interrupts.accepted==Mask::Off);
+    CHECK(router.invoke({0x025C91,both}));
+    CHECK(router.invoke({0x025C58,{}})&&ram[0x220B]==0x10&&router.interrupts.accepted==Mask::Fiq);
+    CHECK(router.invoke_value({0x025C45,{}})==0&&router.invoke_value({0x025C49,{}})==0x10);
+    CHECK(router.invoke({0x025C4D,{}})&&router.interrupts.accepted==Mask::Both);
+    CHECK(router.invoke({0x025C70,{}})&&router.interrupts.accepted==Mask::Irq);
+    CHECK(router.invoke({0x025C65,{}})&&router.interrupts.accepted==Mask::Both);
+    CHECK(router.invoke({0x025C7D,{}})&&router.interrupts.accepted==Mask::Off);
+    CHECK(router.invoke({0x025C84,{}})&&router.interrupts.accepted==Mask::Both);
+    CHECK(router.invoke_value({0x025C8E,{}})==0x11);
+    ram[0x220B]=0x12;CHECK(router.invoke({0x025C33,{}})&&router.interrupts.accepted==Mask::Both);
+    CHECK(router.invoke_value({0x025C91,invalid})==0x12&&router.interrupts.accepted==Mask::Off);
+    CHECK(!router.invoke({0x025C91,{}})&&!router.invoke({0x025C33,both}));
+    for(unsigned raw=0;raw<65536;++raw){
+        startup::InterruptControl model{Mask::Both};
+        model.apply_025C33(static_cast<Word>(raw));
+        const auto expected=raw==0?Mask::Off:raw==1?Mask::Irq:raw==0x10?Mask::Fiq:Mask::Both;
+        CHECK(model.accepted==expected);
+    }
     CHECK(router.invoke({0x023D42,{}}));
     CHECK(router.invoke({0x020F26,{}}));
     constexpr Word main=0x1BA4,input=0x1A43;

@@ -29,7 +29,7 @@ int main(){
     }
     rec={};CHECK(startup::controller_start_01D785(rec).ok);
     constexpr std::array<std::uint32_t,14> runtime{0x023D42,0x01BD3D,0x01BD3D,0x020F26,
-        0x026D30,0x00C007,0x00DD30,0x025C33,0x02B8A3,0x02B8AB,
+        0x026D30,0x00C007,0x00DD30,0x025C91,0x02B8A3,0x02B8AB,
         0x0156BC,0x015980,0x0157B5,0x01C478};
     rec={};auto x=startup::runtime_start_02405D(rec,r);
     CHECK(x.ok&&x.calls==runtime.size()&&rec.seen.size()==runtime.size());
@@ -38,15 +38,15 @@ int main(){
     CHECK(rec.args[2]==std::vector<Word>{0x1A43});
     CHECK((rec.args[10]==std::vector<Word>{0x0E08,0x1108}));
     CHECK(rec.args[13]==std::vector<Word>{1});
-    CHECK(r[0x220B]==0x11&&r[0x2204]==1&&r[0x2205]==6&&r[0x2206]==1);
+    CHECK(r[0x2204]==1&&r[0x2205]==6&&r[0x2206]==1);
     CHECK(r[0x22D2]==0&&r[0x21CE]==0&&r[0x21CF]==0x28);
     rec={};rec.gate=0x20;r[0x2206]=0x1234;
     x=startup::runtime_start_02405D(rec,r);
     CHECK(x.ok&&x.calls==13&&r[0x2204]==0&&r[0x2205]==0&&r[0x2206]==0x1234);
-    rec={};rec.fail=0x025C33;r[0x3D08]=0x1234;
+    rec={};rec.fail=0x025C91;r[0x3D08]=0x1234;
     x=startup::runtime_start_02405D(rec,r);
-    CHECK(!x.ok&&x.calls==7&&x.parent==0x025C91&&x.target==0x025C33);
-    CHECK(r[0x220B]==0x11&&r[0x3D08]==0x1234);
+    CHECK(!x.ok&&x.calls==7&&x.parent==0x02405D&&x.target==0x025C91);
+    CHECK(r[0x3D08]==0x1234);
     rec={};rec.fail=0x015980;
     x=startup::runtime_start_02405D(rec,r);
     CHECK(!x.ok&&x.target==0x015980&&r[0x22D2]==1);

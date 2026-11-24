@@ -3,6 +3,7 @@
 #include <care/runtime/RetailDelegateBatch.hpp>
 #include <care/runtime/RetailDirectBatch.hpp>
 #include <care/audio/RetailEffectScheduler.hpp>
+#include <care/runtime/RetailInterruptControl.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -25,6 +26,7 @@ struct Router final {
     // Experimental source-backed startup table replay; opt-in until the
     // segmented destination interpretation is confirmed against retail.
     bool native_startup_tables{};
+    startup::InterruptControl interrupts{};
 
     [[nodiscard]] bool invoke(delegate::Invocation request) noexcept;
     // Result-bearing original calls are admitted only with an audited

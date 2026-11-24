@@ -43,11 +43,10 @@ template<class RouterLike>
     if(!call(0x01BD3D,main)||!call(0x01BD3D,input)||
        !call(0x020F26)||!call(0x026D30)||!call(0x00C007)||!call(0x00DD30))return out;
     r[0x2862]=1;
-    // 0x025C91(0x11) stores the word then invokes 0x025C33. Its
-    // Ghidra return registers are unresolved; the caller discards them.
-    // Do not turn the decompiler's empty switch-like body into success.
-    r[0x220B]=0x11;
-    if(!call(0x025C33)){out.parent=0x025C91;return out;}
+    // Use the recovered native exchange including the actual F140/F143
+    // interrupt-control side effects omitted by the Ghidra pseudocode.
+    const std::array<Word,1> interrupt_mask{0x11};
+    if(!call(0x025C91,interrupt_mask))return out;
     r[0x3D08]=0x17;r[0x3D0A]=7;r[0x2204]=0;r[0x2205]=0;
     const auto gate=router.invoke_value(delegate::Invocation{0x02B8A3,{}});
     if(!gate){out.target=0x02B8A3;return out;}

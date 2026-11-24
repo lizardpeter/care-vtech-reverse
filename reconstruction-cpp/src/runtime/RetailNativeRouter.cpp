@@ -51,6 +51,7 @@ std::optional<std::uint32_t> Router::invoke_value(
         Signature{0x023CC1,0},Signature{0x023D5C,0},Signature{0x023DC4,1},Signature{0x023E46,1},
         Signature{0x023E9B,1},Signature{0x023FBF,0},Signature{0x023FE6,0},
         Signature{0x024001,0},Signature{0x0255B0,3},Signature{0x0258EA,4},Signature{0x025B1F,1},
+        Signature{0x025C45,0},Signature{0x025C49,0},Signature{0x025C8E,0},Signature{0x025C91,1},
         Signature{0x026D55,4},
         Signature{0x026DF6,3},Signature{0x026E62,0},
         Signature{0x02A4EB,0},Signature{0x02B8A3,0},
@@ -75,6 +76,25 @@ bool Router::invoke_impl(delegate::Invocation request,
                          std::uint32_t* value) noexcept {
     auto native = direct::functions();
     const auto target = request.target_word;
+    // 25C33 is not a no-op: Ghidra omits four interrupt-control
+    // instructions. The source-level host mask is kept outside RAM.
+    if(target==0x025C33||target==0x025C91||target==0x025C45||target==0x025C49||
+       target==0x025C8E||target==0x025C4D||target==0x025C58||target==0x025C65||
+       target==0x025C70||target==0x025C7D||target==0x025C84){
+        if(!startup::near_room(memory.ram,0x220B)||request.args.size()!=(target==0x025C91?1u:0u))return false;
+        auto& raw=memory.ram[0x220B];
+        if(const auto result=interrupts.query(target,raw)){
+            if(value)*value=*result;
+        }else if(target==0x025C91){
+            const auto old=interrupts.exchange_025C91(raw,request.args[0]);
+            if(value)*value=old;
+        }else{
+            if(value)return false;
+            if(target==0x025C33)interrupts.apply_025C33(raw);
+            else if(!interrupts.modify(target,raw))return false;
+        }
+        ++native_invocations;return true;
+    }
     if(native_startup_tables){
         using namespace startup;
         auto r=memory.ram;
@@ -183,6 +203,8 @@ after_startup_core:
         std::copy(request.args.begin(),request.args.end(),copied.begin());
         const auto result = found->implementation(memory,copied);
         if(result.ok){
+            // 25C9F begins with F140 before the visible MMIO writes.
+            if(target==0x025C9F)interrupts.accepted=startup::InterruptMask::Off;
             ++native_invocations;
             if(value)*value=result.value;
         }
