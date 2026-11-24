@@ -1,4 +1,5 @@
 #include <care/runtime/RetailMenuNative.hpp>
+#include <care/runtime/RetailModeResourcePrefix.hpp>
 #include <array>
 #include <cstdint>
 #include <fstream>
@@ -38,6 +39,8 @@ int main(int argc,char** argv){
     if(!menu||!startup){
         std::cerr<<"Original mode tables failed validation.\n";return 3;
     }
+    const auto scene=mn::decode_resource_header(r,menu->resource);
+    if(!scene){std::cerr<<"Original scene header unavailable.\n";return 3;}
     const auto* spawn=static_cast<const mn::Spawn*>(nullptr);
     for(unsigned i=0;i<menu->count;++i)
         if(menu->spawns[i].descriptor==mn::MenuClass){
@@ -62,6 +65,9 @@ int main(int argc,char** argv){
              <<"Main-menu registry index: "<<menu->index<<"\n"
              <<"Main-menu config: 0x"<<std::hex<<config->address
              <<" resource: 0x"<<menu->resource<<std::dec<<"\n"
+             <<"Scene header dimensions: "<<scene->width<<" x "<<scene->height<<"\n"
+             <<"Page 1 tile: "<<scene->first.tile_width<<" x "<<scene->first.tile_height<<"\n"
+             <<"Page 2 tile: "<<scene->second.tile_width<<" x "<<scene->second.tile_height<<"\n"
              <<"Choices: "<<config->count<<"\n"
              <<"Commands: up/down/left/right, confirm, saved, new, quit\n";
     mn::Word settings=0,flags=0;
