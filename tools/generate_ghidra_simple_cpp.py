@@ -68,7 +68,7 @@ def compile_fn(addr,text):
             cpp.append(line);continue
         match=re.fullmatch(r'if \((.*)\) \{',line)
         if match:
-            c=expr(match.group(1));cpp.append(f'if ({c}) {{');depth+=1;ops+=1;style.append('condition');continue
+            c=expr(match.group(1));needs_ram|=set(int(x,16) for x in re.findall(r's\.ram\[0x([0-9a-f]+)\]',c));cpp.append(f'if ({c}) {{');depth+=1;ops+=1;style.append('condition');continue
         if line=='else {':
             if depth!=0:raise ValueError('nested else')
             cpp.append('else {');depth+=1;continue
