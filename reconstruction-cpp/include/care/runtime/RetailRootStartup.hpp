@@ -156,7 +156,7 @@ inline bool start_opening_music_01C7D1(std::span<Word> r,Word id,Word gain) noex
 // rings are admitted by this path.
 inline bool finish_opening_pages_00C809(std::span<Word> r) noexcept {
     using namespace menu_native;
-    if(!near_room(r,0x3E03)||r[0x2052]!=0||r[0x201A]||r[0x2085])return false;
+    if(!near_room(r,0x3E03)||(r[0x2052]!=0&&r[0x2052]!=0x1D)||r[0x201A]||r[0x2085])return false;
     std::array<std::uint32_t,2> source{};
     for(unsigned i=0;i<2;++i){
         const auto p=0x201D+16*i,cam=0xDDE + 8*i;
@@ -185,8 +185,8 @@ inline bool finish_opening_pages_00C809(std::span<Word> r) noexcept {
 // quanta. Each channel uses the original 5-bit formula and keeps bit 15.
 inline bool fade_in_00D7BF(std::span<Word> r,Word mode,Word speed) noexcept {
     using namespace menu_native;
-    if(mode!=0||!near_room(r,0x2FFF)||!room(r,0xADA7,2))return false;
-    const auto palette=far(r[0xADA7],r[0xADA8]);
+    if((mode!=0&&mode!=0x1D)||!near_room(r,0x2FFF)||!room(r,0xADA7+2u*mode,2))return false;
+    const auto palette=far(r[0xADA7+2u*mode],r[0xADA8+2u*mode]);
     if(!palette||!room(r,*palette+0x2C,256))return false;
     const unsigned step=32u/std::max<unsigned>(speed,1);if(!step)return false;
     ++r[0x1408];std::copy_n(r.begin()+0x255,0x400,r.begin()+0x2C00);

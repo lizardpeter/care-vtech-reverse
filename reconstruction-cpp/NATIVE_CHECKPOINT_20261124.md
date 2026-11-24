@@ -1,3 +1,38 @@
+# Original title-to-main-menu transition
+
+The native cold-start path now executes the opening animation and its original
+timer-triggered transition into mode 0x1D. Raw 020F66..020F72 establishes the
+object identity key as (descriptor << 10) | reserved identity: the previously
+used 0x0F73 was a return address, not a descriptor. This corrects the root
+key to 02ED8802, first title child to 02F1AC03 and intro to 02E67013, including
+the original sorted broadcast order.
+
+026EE0, 00F23F and 00F330 implement the admitted opening timer and silent
+animation paths. The intro's 028A45 timer, 028B41 and the 024D59/024DE6 root
+transition release all sixteen title sprites and the intro object, cancel
+their timers, compact sprite tables, remove registry identities and free the
+heap allocations. The mode-1D path loads both page rings and 21 original
+BB92 serialized children, creates the B4D4 menu object and performs the
+original entry fade. The next unresolved handler is 01877B (menu selection
+initialization); it retains its lock. This is not yet a playable menu.
+
+Run the diagnostic with:
+care_native --boot-probe <assembled image> --compatible-system --logical-video --opening-quanta 1001 --ram-out <new file>
+The CLI completed 257 handlers and 9294 native router invocations, with
+zero external calls and 23 registry objects at the final frontier. Render
+the resulting snapshot with care_frame_probe to obtain the 320x256 main menu.
+The regression uses additional early video steps to check exact animation
+frame boundaries (261 completed handlers, 9326 router invocations).
+Full local Release CTest 53/53, targeted ASan/UBSan 3/3.
+
+Both paths explicitly use the host compatibility profile and logical clock;
+the CLI advances one video quantum per four scheduler quanta. This ratio,
+neutral input, and synchronous fades are diagnostic policies, not verified
+original interrupt/controller timing. Audible music in this path and a
+Windows executable remain unverified.
+
+---
+
 # Opening scene: completed cold root and first original event
 
 Explicit opt-in `--compatible-system --logical-video` admits the finite

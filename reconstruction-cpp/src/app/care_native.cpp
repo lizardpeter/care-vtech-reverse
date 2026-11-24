@@ -3,6 +3,7 @@
 #include <care/runtime/RetailNativeRouter.hpp>
 #include <care/runtime/RetailSystemRom.hpp>
 #include <array>
+#include <charconv>
 #include <cstdint>
 #include <fstream>
 #include <iomanip>
@@ -32,10 +33,20 @@ bool load_image(const char* path,std::span<Word> memory){
 int main(int argc,char** argv){
     const bool compatible=argc>=4&&std::string_view(argv[3])=="--compatible-system";
     const bool logical=compatible&&argc>=5&&std::string_view(argv[4])=="--logical-video";
-    const int extra=logical?5:compatible?4:3;
+    int extra=logical?5:compatible?4:3;
+    unsigned quanta=0;
+    const bool run_opening=logical&&argc>=extra+2&&std::string_view(argv[extra])=="--opening-quanta";
+    if(run_opening){
+        const std::string_view count(argv[extra+1]);
+        const auto parsed=std::from_chars(count.data(),count.data()+count.size(),quanta);
+        if(parsed.ec!=std::errc{}||parsed.ptr!=count.data()+count.size()||quanta>4096){
+            std::cerr<<"Opening quanta must be an integer in 0..4096.\n";return 2;
+        }
+        extra+=2;
+    }
     const bool snapshot=argc==extra+2&&std::string_view(argv[extra])=="--ram-out";
     if((argc!=extra&&!snapshot)||argc<3||std::string_view(argv[1])!="--boot-probe"){
-        std::cerr<<"Usage: care_native --boot-probe <verified logical cartridge image> [--compatible-system [--logical-video]] [--ram-out snapshot.bin]\n"
+        std::cerr<<"Usage: care_native --boot-probe <verified logical cartridge image> [--compatible-system [--logical-video [--opening-quanta N]]] [--ram-out snapshot.bin]\n"
                  <<"Diagnostic native startup only; not yet a playable game.\n";
         return 2;
     }
@@ -68,7 +79,27 @@ int main(int argc,char** argv){
              <<"Blocked target: 0x"<<std::setw(6)<<result.blocked_target<<"\n"
              <<(result.reached_event_loop?"Event loop reached; bounded diagnostic follows.\n":
                                          "Startup incomplete: no playable state claimed.\n");
-    if(result.reached_event_loop){
+    if(result.reached_event_loop&&run_opening){
+        using namespace care::runtime::startup;
+        unsigned handlers=0,ticks=0;
+        auto drain=[&](){
+            for(unsigned i=0;i<100;++i){
+                const auto step=dispatch_event_0240CA(router,ram);
+                if(step.status!=StepStatus::HandlerExecuted)return step.status==StepStatus::Idle;
+                ++handlers;
+            }
+            return false;
+        };
+        bool idle=drain();
+        for(unsigned i=0;i<quanta&&idle;++i){
+            if(!router.advance_opening_clock(i%4==0))break;
+            ++ticks;idle=drain();
+        }
+        std::cout<<std::dec<<"Logical timer quanta: "<<ticks<<"\nCompleted event handlers: "<<handlers
+                 <<"\nTotal native router calls: "<<router.native_invocations<<"\nTotal external router calls: "<<router.external_invocations
+                 <<"\nRegistered objects: "<<ram[0x1D05]<<"\nMode: 0x"<<std::hex<<ram[0x21FE]
+                 <<"\nEvent frontier: 0x"<<router.blocked_target<<"\n";
+    }else if(result.reached_event_loop){
         const auto step=logical?care::runtime::startup::dispatch_event_0240CA(router,ram):care::runtime::startup::select_event_0240CA(router,ram);
         std::cout<<"Bounded event status: "<<std::dec<<static_cast<int>(step.status)
                  <<"\nHandler slot: 0x"<<std::hex<<step.handler_slot

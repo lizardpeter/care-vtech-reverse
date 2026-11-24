@@ -4,6 +4,8 @@
 #include <care/runtime/RetailVideoStartup.hpp>
 #include <care/runtime/RetailRootStartup.hpp>
 #include <care/runtime/RetailSceneChildStartup.hpp>
+#include <care/runtime/RetailOpeningEvents.hpp>
+#include <care/runtime/RetailOpeningTransition.hpp>
 #include <care/runtime/RetailRawRegistry.hpp>
 #include <care/runtime/RetailObjectHeap.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
@@ -36,7 +38,44 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
        ((std::uint32_t(r[h.slot])<<16)|r[h.slot+1])!=target)return false;
     RetailObjectHeap heap;
     if(!heap.bind_existing(r)||heap.locked_payload(handle)!=a[0])return false;
-    if(r[record]!=0xBB62){blocked_parent=0x0240CA;blocked_target=target;return false;}
+    if(!std::equal(a.begin()+1,a.end(),r.begin()+0x22C5))return false;
+    if(r[record]!=0xBB62){
+        auto object=heap.locked_words(handle,5);
+        auto stop=[&](std::uint32_t next){blocked_parent=target;blocked_target=next;return false;};
+        if(!object||!logical_video_waits||r[0x21FE])return stop(target);
+        auto o=*object;
+        if(r[record]==0xBC6B){
+            if(target==0x02974D){
+                if(!start_opening_animation_00F23F(*this,r,o[2],o[3]))return stop(0x00F23F);
+                o[4]=1;
+            }else if(target==0x02979A){
+                if(!advance_opening_animation_00F330(*this,r,o[2],o[4]))return stop(0x00F330);
+            }else if(target==0x029768){
+                if(r[0x2085]||!release_opening_object(*this,r,o[0],o[1]))return stop(0x021338);
+            }else return stop(target);
+        }else if(r[record]==0xB99C){
+            auto transition=[&](){
+                const std::array<Word,7> next{0x2003,r[0x2209],r[0x220A],29,0x2020,0,0};
+                return invoke({0x01C278,next});
+            };
+            if(target==0x028A45){
+                const std::array<Word,4> effect{0x2000,0x7F,0x2F,0x8002};
+                if(!invoke_value({0x0258EA,effect}))return stop(0x0258EA);
+                const std::array<Word,4> input{o[0],o[1],0xB581,0};
+                if(!invoke({0x0242AE,input}))return stop(0x0242AE);
+                if(o[2]){
+                    const std::array<Word,4> timer{o[0],o[1],o[2],0};
+                    const auto slot=invoke_value({0x026D55,timer});
+                    if(!slot||*slot>=50)return stop(0x026D55);
+                    o[3]=static_cast<Word>(*slot);
+                }
+            }else if(target==0x028B41){
+                if(a[2]==0&&a[1]==o[3]&&!transition())return stop(0x01C278);
+            }else if(target==0x028AF7){if(!transition())return stop(0x01C278);}
+            else return stop(target);
+        }else return stop(target);
+        ++native_invocations;return true;
+    }
     auto object=heap.locked_words(handle,10);
     if(!object)return false;
     auto o=*object;
@@ -54,16 +93,56 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
         o[2]=0;break;
     case 0x024D59: {
         o[3]=a[1];o[5]=std::max<Word>(1,a[2]&0xFF);o[6]=std::max<Word>(1,a[2]>>8);
-        if(!a[3])return stop(0x024E10);
-        if(!schedule(a[3]))return stop(0x026D55);
-        o[2]=1;
+        if(!a[3]){
+            if(!logical_video_waits||!leave_opening_024E10(*this,r,o))return stop(0x024E10);
+        }else{
+            if(!schedule(a[3]))return stop(0x026D55);
+            o[2]=1;
+        }
         const std::array<Word,4> zero{};
         if(!invoke({0x0242AE,zero}))return stop(0x0242AE);
         if(!invoke({0x0242F1,zero}))return stop(0x0242F1);
         r[0x22F0]=0;r[0x22EB]=0;break;
     }
     case 0x024DE6:
-        if(a[2]==0&&a[1]==o[7])return stop(o[2]==0?0x024EBD:0x024E10);
+        if(a[2]==0&&a[1]==o[7]){
+            if(!logical_video_waits||o[2]||o[8]||o[4]!=1||o[0]||r[RegistryCount]!=1||r[0xD96]||r[0xD97])
+                return stop(o[2]==0?0x024EBD:0x024E10);
+            // 024EBD's next table row, reached by the actual 102 -> timer
+            // event, not by direct entry into the menu frontend.
+            using namespace menu_native;
+            const auto mode=read_mode_index(r,o[4]);
+            if(!mode||mode->raw[0]!=0x1D||mode->raw[3]||mode->raw[4]||mode->count!=1||
+               mode->spawns[0].descriptor!=0xB4D4||mode->spawns[0].arg0!=2||mode->spawns[0].arg1!=0xD0C1)return stop(0x024EBD);
+            const auto header=decode_resource_header(r,mode->resource);if(!header)return stop(0x00C021);
+            // Previous mode zero skips the music restart in 024EBD.
+            r[0x21FE]=o[8]=mode->raw[0];o[9]=mode->raw[5];
+            if(!apply_resource_geometry_00C021(r,o[8],*header))return stop(0x00C021);
+            for(unsigned i=0;i<3;++i){const auto& p=header->segment_inputs[i];
+                const auto base=std::uint32_t(p[0])|(std::uint32_t(p[1])<<16);
+                if(base>0x3FFFFFu)return stop(0x00C021);
+                r[0x2820+i]=static_cast<Word>(base>>6);}
+            const auto map=scan_maps_00C1FD(r,*header);if(!map)return stop(0x00C1FD);
+            if(!camera_prefix_0141D4(r,*header,*map))return stop(0x014568);
+            const auto entry=scene_entry_00C3C6(r,*header,*map);
+            if(!entry||entry->first_record!=0x4B52B||entry->immediate_count!=21||entry->selected!=0xFFFF||entry->streamed_count)return stop(0x00C3C6);
+            for(unsigned i=0;i<entry->immediate_count;++i){const unsigned pos=entry->first_record+7*i;
+                const std::array<Word,3> args{r[pos],4,static_cast<Word>(pos+1)};
+                if(!invoke({0x0212CC,args}))return stop(0x0212CC);}
+            r[0x2085]=0;r[0x2088]=r[0xDEE];r[0x2089]=r[0xDEF];
+            if(!finish_opening_pages_00C809(r))return stop(0x00C809);
+            const std::array<Word,7> loaded{0x100,0,0,0x1D,0,0,0};
+            if(!invoke({0x01C278,loaded}))return stop(0x01C278);
+            o[0]=1;const std::array<Word,1> size{2};
+            const auto list=invoke_value({0x023DC4,size});if(!list||!*list||*list>255)return stop(0x023DC4);
+            o[1]=static_cast<Word>(*list);
+            const std::array<Word,1> lh{o[1]};const auto lp=invoke_value({0x023E46,lh});
+            if(!lp||!*lp||!near_room(r,*lp,2))return stop(0x023E46);
+            const std::array<Word,3> spawn{0xB4D4,2,0xD0C1};const auto key=invoke_value({0x0212CC,spawn});
+            if(!key||!*key)return stop(0x0212CC);
+            r[*lp]=static_cast<Word>(*key);r[*lp+1]=static_cast<Word>(*key>>16);
+            if(!invoke({0x023E69,lh}))return stop(0x023E69);
+        }
         break;
     case 0x025005: {
         if(!logical_video_waits||!fade_in_00D7BF(r,a[1],o[5]))return stop(0x00D7BF);
@@ -73,6 +152,14 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
     }
     default:return stop(target);
     }
+    ++native_invocations;return true;
+}
+
+bool Router::advance_opening_clock(bool video) noexcept {
+    auto r=memory.ram;
+    if(!logical_video_waits||!native_startup_tables||blocked_target||!startup::near_room(r,0x3D21)||r[0x21FE])return false;
+    if(video)++r[0x1408];
+    if(!startup::opening_scheduler_026EE0(r))return false;
     ++native_invocations;return true;
 }
 
@@ -108,7 +195,7 @@ std::optional<std::uint32_t> Router::invoke_value(
         Signature{0x024001,0},Signature{0x0255B0,3},Signature{0x0258EA,4},Signature{0x025B1F,1},
         Signature{0x025C45,0},Signature{0x025C49,0},Signature{0x025C8E,0},Signature{0x025C91,1},
         Signature{0x026D55,4},
-        Signature{0x026DF6,3},Signature{0x026E62,0},
+        Signature{0x026DF6,3},Signature{0x026E62,0},Signature{0x026E69,4},
         Signature{0x02A4EB,0},Signature{0x02B8A3,0},
     };
     const auto it=std::lower_bound(signatures.begin(),signatures.end(),
@@ -129,6 +216,21 @@ std::optional<std::uint32_t> Router::invoke_value(
 
 bool Router::invoke_impl(delegate::Invocation request,
                          std::uint32_t* value) noexcept {
+    if(logical_video_waits&&native_startup_tables&&request.args.empty()&&!value){
+        auto r=memory.ram;
+        if(request.target_word==0x01494E){
+            if(!startup::opening_idle_video_01494E(r))return false;
+            ++native_invocations;return true;
+        }
+        if(request.target_word==0x024153||request.target_word==0x024202){
+            // Explicit neutral host input policy, not a UART/GPIO reconstruction.
+            if(!startup::near_room(r,0x3D22)||r[0x21FE]||r[0x22B7]||r[0x22B8]||(r[0x3D22]&8))return false;
+            if(request.target_word==0x024153){
+                std::fill_n(r.begin()+0x21E0,11,startup::Word{0});
+            }
+            ++native_invocations;return true;
+        }
+    }
     auto native = direct::functions();
     const auto target = request.target_word;
     // 25C33 is not a no-op: Ghidra omits four interrupt-control
@@ -195,16 +297,21 @@ bool Router::invoke_impl(delegate::Invocation request,
             const bool root=descriptor==0xBB62&&request.args[1]==0&&request.args[2]==0&&r[RegistryCount]==0;
             const bool child=descriptor==0xBC6B&&request.args[1]==4&&request.args[2]>=0x8132&&request.args[2]<=0x819B&&(request.args[2]-0x8132)%7==0&&r[RegistryCount]==1+(request.args[2]-0x8132)/7&&r[RegistryBase]==0xBB62;
             const bool intro=descriptor==0xB99C&&request.args[1]==0xFA0&&request.args[2]==0&&r[RegistryCount]==17&&r[RegistryBase]==0xBB62;
-            if((!root&&!child&&!intro)||!near_room(r,descriptor,4)||
+            const bool menu_child=descriptor==0xBB92&&r[0x21FE]==0x1D&&request.args[1]==4&&
+                request.args[2]>=0xB52C&&request.args[2]<=0xB5B8&&(request.args[2]-0xB52C)%7==0&&
+                r[RegistryCount]==1+(request.args[2]-0xB52C)/7&&r[RegistryBase]==0xBB62;
+            const bool menu=descriptor==0xB4D4&&r[0x21FE]==0x1D&&request.args[1]==2&&request.args[2]==0xD0C1&&
+                r[RegistryCount]==22&&r[RegistryBase]==0xBB62;
+            if((!root&&!child&&!intro&&!menu_child&&!menu)||!near_room(r,descriptor,4)||
                r[descriptor]==0||r[descriptor]>0x100||r[descriptor+1]>32)return false;
             const auto identity=invoke_value(delegate::Invocation{0x023CC1,{}});
             if(!identity||*identity==0||*identity>0xFFFF)return false;
             const auto allocation=invoke_value(delegate::Invocation{0x023DC4,
                 std::span<const Word>(&r[descriptor],1)});
             if(!allocation||*allocation==0||*allocation>0x00FF)return false;
-            // 020F58 passes 0x0F73 and a ten-bit left shift to 02BA83;
-            // the reserved identity is ORed into its low word.
-            const std::uint32_t key=(0x00000F73u<<10)|static_cast<Word>(*identity);
+            // Raw 020F66..020F72 pushes descriptor low, zero high, shift 10.
+            // Ghidra's 0x0F73 is the return PC, NOT an operand.
+            const std::uint32_t key=(std::uint32_t(descriptor)<<10)|static_cast<Word>(*identity);
             const Word key_low=static_cast<Word>(key);
             const Word key_high=static_cast<Word>(key>>16);
             const unsigned count=r[RegistryCount];
@@ -234,7 +341,7 @@ bool Router::invoke_impl(delegate::Invocation request,
                 if(!existing)return false;
                 const auto locked=*existing?existing:invoke_value({0x023E46,handle});
                 if(!locked||!*locked||*locked>0xFFFF)return false;
-                if(*ctor!=(root?0x024D27u:child?0x02964Cu:0x028A27u)){blocked_parent=0x0212CC;blocked_target=*ctor;return false;}
+                if(*ctor!=(root?0x024D27u:child?0x02964Cu:intro?0x028A27u:menu_child?0x026AD5u:0x0186EEu)){blocked_parent=0x0212CC;blocked_target=*ctor;return false;}
                 RetailObjectHeap heap;
                 if(!heap.bind_existing(r))return false;
                 auto object=heap.locked_words(handle[0],r[descriptor]);
@@ -243,6 +350,12 @@ bool Router::invoke_impl(delegate::Invocation request,
                     blocked_parent=0x02964C;blocked_target=0x00F062;
                     if(!scene_child_02964C(r,*object,key_low,key_high,0x40000u+request.args[2]))return false;
                     if(!invoke({0x023E69,handle})){blocked_target=0x023E69;return false;}
+                    blocked_parent=blocked_target=0;
+                }else if(menu_child||menu){
+                    if(menu_child){if(!main_menu_child_026AD5(r,*object,key_low,key_high,0x40000u+request.args[2]))return false;}
+                    else{const auto config=menu_native::read_config(r,2,0xD0C1);
+                        if(!config||!menu_native::construct_0186EE(*object,key_low,key_high,2,0xD0C1,*config))return false;}
+                    if(!invoke({0x023E69,handle}))return false;
                     blocked_parent=blocked_target=0;
                 }else if(intro){
                     if(object->size()!=5)return false;

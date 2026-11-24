@@ -120,4 +120,19 @@ inline bool scene_child_02964C(std::span<Word> r,std::span<Word> object,
     if(!sprite_animation_00EF45(r,*slot,animation,frame)||!transfer_sprite_00DE9C(r,*slot))return false;
     object[3]=animation;object[4]=0;return true;
 }
+// 026AD5: the mode-1D serialized records use unclassified FFFF and
+// 0462..0464 types. No dynamic highlight object/other type is admitted.
+inline bool main_menu_child_026AD5(std::span<Word> r,std::span<Word> o,
+        Word low,Word high,std::uint32_t argument) noexcept {
+    if(o.size()!=6||argument<0x4B52C||argument>0x4B5B8||(argument-0x4B52C)%7||
+       !menu_native::room(r,argument,6)||r[argument]!=0x4643)return false;
+    const Word type=r[argument+1];
+    if(type!=0xFFFF&&(type<0x462||type>0x464))return false;
+    o[0]=low;o[1]=high;o[2]=0xFFFF;
+    const auto slot=allocate_sprite_00F062(r,0x46,low,high,r[argument+2],r[argument+3]);
+    if(!slot)return false;
+    o[2]=*slot;o[3]=0xFFFF;o[4]=r[argument+4];o[5]=0;
+    r[0x659+16u*(*slot)]|=0x2000;
+    return sprite_animation_00EF45(r,*slot,o[4],0)&&transfer_sprite_00DE9C(r,*slot);
+}
 } // namespace care::runtime::startup

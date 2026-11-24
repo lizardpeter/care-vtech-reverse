@@ -1,0 +1,116 @@
+#pragma once
+#include <care/runtime/RetailOpeningEvents.hpp>
+#include <care/runtime/RetailRootStartup.hpp>
+#include <care/runtime/RetailRawRegistry.hpp>
+#include <care/runtime/RetailObjectHeap.hpp>
+
+namespace care::runtime::startup {
+// 01BD5E / 01BF43: remove matching logical ring entries, moving the
+// head for a leading match and shifting subsequent live entries otherwise.
+inline bool remove_opening_events(std::span<Word> r,unsigned q,Word low,Word high,
+                                  std::optional<Word> event={}) noexcept {
+    if(!near_room(r,q,353)||!near_room(r,0x3D21)||r[q]>50||r[q+1]>=50||r[q+2]>=50||
+       (r[q+1]+r[q])%50!=r[q+2])return false;
+    if(!r[q])return true;
+    r[0x3D21]&=0xFFFD;
+    unsigned i=0;
+    while(i<r[q]){
+        const unsigned p=q+3+7u*((r[q+1]+i)%50);
+        if(r[p+1]!=low||r[p+2]!=high||(event&&r[p]!=*event)){++i;continue;}
+        if(!i)r[q+1]=static_cast<Word>((r[q+1]+1)%50);
+        else{
+            for(unsigned j=i;j+1<r[q];++j){
+                const unsigned a=q+3+7u*((r[q+1]+j)%50),b=q+3+7u*((r[q+1]+j+1)%50);
+                std::copy_n(r.begin()+b,7,r.begin()+a);
+            }
+            r[q+2]=static_cast<Word>((r[q+2]+49)%50);
+        }
+        --r[q];
+    }
+    if(!r[q])r[q+1]=r[q+2]=0;
+    r[0x3D21]|=2;return true;
+}
+// 00F1EE -> 00DDD5: cancel the original owner timer, remove pending 103,
+// compact both contiguous sprite tables and clear the 16-word owner record.
+template<class RouterLike>
+inline bool release_opening_sprite(RouterLike& router,std::span<Word> r,Word index) noexcept {
+    if(!near_room(r,0x3D21)||index>=100||!r[0xD97]||r[0xD96]>255)return false;
+    const unsigned p=0x655+16u*index;
+    unsigned first=256,count=0,used=r[0xD96];
+    for(unsigned i=0;i<256;++i)if(r[0xC95+i]==index+1){if(first==256)first=i;++count;}
+    if(!count||first+count>used)return false;
+    for(unsigned i=first;i<first+count;++i)if(r[0xC95+i]!=index+1)return false;
+    if(r[p+11]!=0xFFFF&&(r[p+9]!=0xFFFF||r[p+10]!=0xFFFF)){
+        const std::array<Word,3> cancel{r[p+2],r[p+3],r[p+11]};
+        if(!router.invoke({0x026E30,cancel}))return false;
+    }
+    if(!remove_opening_events(r,0x1BA4,r[p+2],r[p+3],0x103))return false;
+    r[0x22D3]=15;r[0x22D5]&=0xFFFE;
+    const unsigned move=used-first-count;
+    std::copy_n(r.begin()+0xC95+first+count,move,r.begin()+0xC95+first);
+    std::copy_n(r.begin()+0x255+4u*(first+count),4u*move,r.begin()+0x255+4u*first);
+    std::fill_n(r.begin()+0xC95+used-count,count,Word{0});
+    std::fill_n(r.begin()+0x255+4u*(used-count),4u*count,Word{0});
+    r[0xD98]=static_cast<Word>(move);r[0xD99]=static_cast<Word>(count);r[0xD9A]=static_cast<Word>(first);
+    r[0xD96]=static_cast<Word>(used-count);--r[0xD97];r[0x22D5]|=1;r[0x22D3]=0;
+    std::fill_n(r.begin()+p,16,Word{0});r[p+9]=r[p+10]=r[p+11]=0xFFFF;return true;
+}
+// 021338: raw 21386 invokes the destructor even if its object is already
+// locked. In that case heap erase is deferred until the event-loop unlock.
+template<class RouterLike>
+inline bool release_opening_object(RouterLike& router,std::span<Word> r,Word low,Word high) noexcept {
+    if(!valid_registry(r))return false;
+    const auto found=find_registry_key_02103D(r,low,high);
+    if(!found.ok||found.value==0xFFFF)return false;
+    const unsigned i=found.value,p=record_at(i);const Word descriptor=r[p],handle=r[p+4];
+    const auto key=std::uint32_t(low)|(std::uint32_t(high)<<16);
+    const unsigned identity=(low&0x3FFu);
+    if((key>>10)!=descriptor||!identity||identity>512||(descriptor!=0xBC6B&&descriptor!=0xB99C))return false;
+    const auto dtor=menu_native::target(r,r[descriptor+3]);
+    if(!dtor||*dtor!=(descriptor==0xBC6B?0x029789u:0x028AE2u))return false;
+    RetailObjectHeap heap;if(!heap.bind_existing(r))return false;
+    const auto existing=heap.locked_payload(handle);
+    const auto payload=existing?existing:heap.lock(handle);if(!payload)return false;
+    const auto o=heap.locked_words(handle,5);if(!o||(*o)[0]!=low||(*o)[1]!=high)return false;
+    if(descriptor==0xBC6B){if((*o)[2]!=0xFFFF&&!release_opening_sprite(router,r,(*o)[2]))return false;}
+    else if((*o)[3]!=0xFFFF){const std::array<Word,3> cancel{low,high,(*o)[3]};if(!router.invoke({0x026E30,cancel}))return false;}
+    if(!existing&&heap.unlock(handle)==RetailObjectHeap::ReleaseResult::Missing)return false;
+    if(heap.erase(handle)==RetailObjectHeap::ReleaseResult::Missing)return false;
+    if(r[0x1D06]>=i){if(!r[0x1D06]&&!i){r[0x1F10]=1;r[0x1D08]=r[0x1D09]=0;}else --r[0x1D06];}
+    --r[RegistryCount];
+    std::copy_n(r.begin()+p+5,5u*(r[RegistryCount]-i),r.begin()+p);
+    std::fill_n(r.begin()+record_at(r[RegistryCount]),5,Word{0});
+    r[0x1F05]=static_cast<Word>(i);r[0x1F08]=static_cast<Word>(i);r[0x1F06]=static_cast<Word>(identity);
+    r[0x1A23+(identity-1)/16]&=static_cast<Word>(~(0x8000u>>((identity-1)%16)));
+    return remove_opening_events(r,0x1BA4,low,high)&&remove_opening_events(r,0x1A43,low,high)&&valid_registry(r);
+}
+// 024E10, mode 0 -> 1D only. Original 00C926 posts broadcast 101 and
+// a root-targeted 102 before the fade; destruction runs on the event loop.
+template<class RouterLike>
+inline bool leave_opening_024E10(RouterLike& router,std::span<Word> r,std::span<Word> root) noexcept {
+    if(root.size()!=10||r[0x21FE]||root[8]||root[3]!=0x1D||root[0]!=1||r[0x2085]||
+       r[0x2C9B4]!=0||r[0x2C9BE]!=0x1D||!root[6]||root[6]>32)return false;
+    root[4]=1;
+    RetailObjectHeap heap;if(!heap.bind_existing(r))return false;
+    const Word list=root[1];const auto ptr=heap.lock(list);if(!ptr||!near_room(r,*ptr,2))return false;
+    const Word low=r[*ptr],high=r[*ptr+1];root[0]=0;
+    if(!release_opening_object(router,r,low,high))return false;
+    if(heap.unlock(list)==RetailObjectHeap::ReleaseResult::Missing||heap.erase(list)==RetailObjectHeap::ReleaseResult::Missing)return false;
+    std::fill_n(r.begin()+0x201D,0x20,Word{0});std::fill_n(r.begin()+0x203D,0x14,Word{0});
+    r[0x2051]=r[0x2085]=r[0x201A]=r[0x2053]=0;r[0x2086]=r[0x2087]=0xFFFF;
+    const std::array<Word,7> leaving{0x101,0,0,0,0,0,0};
+    const std::array<Word,7> next{0x102,r[0x2209],r[0x220A],0,0,0,0};
+    if(!router.invoke({0x01C278,leaving})||!router.invoke({0x01C278,next}))return false;
+    r[0x22D4]=0xF0;
+    // 00D88A/00D8E5, direction 1, ending with 00D9A4(7FFF).
+    const auto palette=menu_native::far(r[0xADA7],r[0xADA8]);
+    if(!palette||!menu_native::room(r,*palette+0x2C,256))return false;
+    const unsigned step=32u/root[6];
+    auto fade=[&](unsigned f){++r[0x1408];for(unsigned i=0;i<256;++i){
+        const Word c=r[*palette+0x2C+i];Word out=c&0x8000;
+        for(unsigned shift:{0u,5u,10u}){const unsigned v=(c>>shift)&31u;out|=static_cast<Word>((v+((31u-v)*f>>5))<<shift);}r[0x2B00+i]=out;}};
+    for(unsigned f=0;f<31;f+=step)fade(f);
+    fade(31);++r[0x1408];std::fill_n(r.begin()+0x2B00,256,Word{0x7FFF});
+    const std::array<Word,1> stop{15};return router.invoke({0x025B3F,stop});
+}
+} // namespace care::runtime::startup

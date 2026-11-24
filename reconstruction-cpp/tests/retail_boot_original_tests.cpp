@@ -26,6 +26,7 @@ int main(int argc,char** argv){
     for(std::size_t i=0x8000;i<bytes.size()/2;++i)ram[i]=static_cast<Word>(bytes[2*i]|(unsigned(bytes[2*i+1])<<8));
     // Original interrupt-control instructions lost in Ghidra's pseudocode.
     CHECK(ram[0x25C3D]==0xF143&&ram[0x25C3F]==0xF140);
+    CHECK(ram[0x20F66]==0x92C5&&ram[0x20F67]==0x9440&&ram[0x20F6E]==0x984A&&ram[0x20F70]==0xD490&&ram[0x20F71]==0xF042&&ram[0x20F72]==0xBA83);
     CHECK(ram[0x25C41]==0xF141&&ram[0x25C43]==0xF142&&ram[0x25C9F]==0xF140);
     CHECK(startup::GameCompatibleSystemRom::install(ram));
     CHECK(startup::GameCompatibleSystemRom::compatible(ram));
@@ -64,12 +65,12 @@ int main(int argc,char** argv){
     CHECK(ram[0x3E00]==0xCE12&&ram[0x3E01]==7&&ram[0x3E02]==0&&ram[0x3E03]==0x04B1);
     CHECK(ram[0x3D2F]==0);
     CHECK(ram[0x1D05]==17&&ram[0x1D11]==0xBB62&&ram[0x1D12]==0);
-    CHECK(ram[0x1D13]==0xCC02&&ram[0x1D14]==0x003D);
+    CHECK(ram[0x1D13]==0x8802&&ram[0x1D14]==0x02ED);
     CHECK(ram[0x1D15]>0&&ram[0x1D15]<256&&startup::valid_registry(ram));
-    CHECK(ram[0x1F0D]==0xCC12&&ram[0x1F0E]==0x003D&&ram[0x1F0F]==17);
+    CHECK(ram[0x1F0D]==0xAC12&&ram[0x1F0E]==0x02F1&&ram[0x1F0F]==17);
     CHECK(ram[0x1412]==17&&ram[0x1A23]==0x7FFF&&ram[0x1A24]==0xC000);
     CHECK(ram[0xBB78]==2&&ram[0xBB79]==0x4D27&&ram[0x2131A]==0x9A92);
-    CHECK(ram[0x2209]==0xCC02&&ram[0x220A]==0x003D);
+    CHECK(ram[0x2209]==0x8802&&ram[0x220A]==0x02ED);
     CHECK(ram[0x21FD]==4&&ram[0x2720]==0x8004&&ram[0x2721]==2&&ram[0x27B6]==0x8006);
     CHECK(ram[0x1423]==0x8001&&ram[0x142A]==8&&ram[0x142B]==8&&ram[0x142E]==0x8003);
     CHECK(ram[0x2199]==0x8003&&ram[0x219A]==0x7FF0&&ram[0x225E]==40);
@@ -90,10 +91,10 @@ int main(int argc,char** argv){
     CHECK(ram[0x204B]==0xA790&&ram[0x204D]==5&&ram[0x2041]==0xA794&&ram[0x2043]==5);
     CHECK(ram[0x204C]==0xC3A3&&ram[0x204E]==4&&ram[0x2042]==0xC3A3&&ram[0x2044]==4);
     CHECK(ram[0x2020]==10&&ram[0x2030]==2&&ram[0x2812]==0x0C52);
-    CHECK(ram[0x1D16]==0xBC6B&&ram[0x1D17]==0&&ram[0x1D18]==0xCC03&&ram[0x1D19]==0x3D&&ram[0x1D1A]==2);
+    CHECK(ram[0x1D16]==0xBC6B&&ram[0x1D17]==0&&ram[0x1D18]==0xAC03&&ram[0x1D19]==0x02F1&&ram[0x1D1A]==2);
     CHECK(ram[0x1D06]==17&&ram[0x1F05]==16&&ram[0x1F06]==5);
-    CHECK(ram[0x142F]==2&&ram[0x1431]==0xCC03&&ram[0x1432]==0x3D&&ram[0x1433]==0);
-    CHECK(ram[0x655]==7&&ram[0x656]==0xC19B&&ram[0x657]==0xCC03&&ram[0x658]==0x3D);
+    CHECK(ram[0x142F]==2&&ram[0x1431]==0xAC03&&ram[0x1432]==0x02F1&&ram[0x1433]==0);
+    CHECK(ram[0x655]==7&&ram[0x656]==0xC19B&&ram[0x657]==0xAC03&&ram[0x658]==0x02F1);
     CHECK(ram[0x659]==0x2864&&ram[0x65A]==24&&ram[0x65B]==72);
     CHECK(ram[0x65C]==26&&ram[0x65D]==0&&ram[0x65E]==26&&ram[0x65F]==0);
     CHECK(ram[0x661]==7&&ram[0x662]==0xC838&&ram[0x663]==7&&ram[0x664]==0xC844);
@@ -106,13 +107,13 @@ int main(int argc,char** argv){
     unsigned frame_entries=0;
     for(unsigned i=0;i<16;++i){
         const unsigned rec=0x48131+7*i,reg=startup::record_at(i+1),sprite=0x655+16*i;
-        CHECK(ram[reg]==0xBC6B&&startup::key_at(ram,i+1)==0x003DCC03u+i&&ram[reg+4]==i+2);
+        CHECK(ram[reg]==0xBC6B&&startup::key_at(ram,i+1)==0x02F1AC03u+i&&ram[reg+4]==i+2);
         CHECK(!heap.locked_payload(i+2));
         const auto payload=heap.lock(i+2);CHECK(payload);
-        CHECK(ram[*payload]==0xCC03+i&&ram[*payload+1]==0x3D&&ram[*payload+2]==i&&ram[*payload+3]==ram[rec+5]&&!ram[*payload+4]);
+        CHECK(ram[*payload]==0xAC03+i&&ram[*payload+1]==0x02F1&&ram[*payload+2]==i&&ram[*payload+3]==ram[rec+5]&&!ram[*payload+4]);
         CHECK(heap.unlock(i+2)!=RetailObjectHeap::ReleaseResult::Missing);
         const auto frame=menu_native::resolve_sprite_frame(ram,0x4B,ram[rec+5],ram[rec+6]);CHECK(frame);
-        CHECK(ram[sprite+2]==0xCC03+i&&ram[sprite+3]==0x3D&&ram[sprite+4]==0x2864);
+        CHECK(ram[sprite+2]==0xAC03+i&&ram[sprite+3]==0x02F1&&ram[sprite+4]==0x2864);
         CHECK(ram[sprite+5]==ram[rec+3]&&ram[sprite+6]==ram[rec+4]&&ram[sprite+7]==ram[rec+5]&&ram[sprite+8]==ram[rec+6]);
         for(unsigned j=0;j<10;++j){
             const unsigned p=0x255+4*(10*i+j);CHECK(ram[0xC95+10*i+j]==i+1);
@@ -184,11 +185,11 @@ int main(int argc,char** argv){
     CHECK(booted.reached_event_loop&&booted.completed_calls==11&&booted.blocked_target==0x0240CA);
     CHECK(logical.native_invocations==138&&!logical.external_invocations&&!logical.blocked_target);
     CHECK(l[0x1D05]==18&&startup::valid_registry(l)&&l[0x1408]==1);
-    CHECK(l[0x1D66]==0xB99C&&startup::key_at(l,17)==0x003DCC13&&l[0x1D6A]==19);
+    CHECK(l[0x1D11]==0xB99C&&startup::key_at(l,0)==0x02E67013&&l[0x1D15]==19);
     RetailObjectHeap live;CHECK(live.bind_existing(l)&&live.valid_chain());
     for(unsigned i=1;i<=19;++i)CHECK(!live.locked_payload(i));
     const auto root=live.lock(1);CHECK(root&&l[*root]==1&&l[*root+1]==18);
-    const auto list=live.lock(18);CHECK(list&&l[*list]==0xCC13&&l[*list+1]==0x3D);
+    const auto list=live.lock(18);CHECK(list&&l[*list]==0x7013&&l[*list+1]==0x02E6);
     CHECK(live.unlock(18)!=RetailObjectHeap::ReleaseResult::Missing);
     CHECK(live.unlock(1)!=RetailObjectHeap::ReleaseResult::Missing);
     CHECK(std::equal(l.begin()+0x5A794,l.begin()+0x5A994,l.begin()+0xE08));
@@ -204,10 +205,66 @@ int main(int argc,char** argv){
         for(unsigned shift:{0u,5u,10u}){const unsigned channel=(c>>shift)&31u;expected|=static_cast<Word>((channel+(channel!=31))<<shift);}
         CHECK(l[0x2B00+i]==expected);
     }
-    const auto next=startup::dispatch_event_0240CA(logical,l);
-    CHECK(next.status==startup::StepStatus::Blocked&&next.handler_target==0x02974D&&logical.blocked_target==0x02974D);
-    CHECK(live.locked_payload(2)==next.payload);
-    CHECK(startup::dispatch_event_0240CA(logical,l).blocked_target==0x02974D);
+    // Dispatch the actual 201A broadcast to all 16 animation children and
+    // the intro object, without injecting a replacement animation timeline.
+    for(unsigned i=0;i<17;++i){
+        const auto step=startup::dispatch_event_0240CA(logical,l);
+        if(step.status!=startup::StepStatus::HandlerExecuted)std::cerr<<"broadcast "<<i<<" blocked "<<std::hex<<step.blocked_target<<" parent "<<logical.blocked_parent<<"\n";
+        CHECK(step.status==startup::StepStatus::HandlerExecuted);
+        CHECK(step.handler_target==(i==0?0x028A45u:0x02974Du));
+    }
+    CHECK(l[0x1F12]==17&&l[0x22CD]==0xB581);
+    CHECK(l[0x1F13+5]==0xAC03&&l[0x1F14+5]==0x02F1&&l[0x1F16+5]==1&&l[0x1F17+5]==26);
+    CHECK(l[0x1F13]==0x7013&&l[0x1F14]==0x02E6&&l[0x1F16]==1000&&l[0x1F17]==0xFFFF);
+    unsigned executed=18;
+    auto drain=[&](){
+        for(unsigned j=0;j<100;++j){
+            auto step=startup::dispatch_event_0240CA(logical,l);
+            if(step.status!=startup::StepStatus::HandlerExecuted){
+                return step;
+            }
+            ++executed;
+        }
+        throw std::runtime_error("drain limit");
+    };
+    CHECK(drain().status==startup::StepStatus::Idle);
+    // First video quantum fires all animation timers. Static animations
+    // stop and looping ones retain their next frame and own scheduler slot.
+    CHECK(logical.advance_opening_clock(true));
+    CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(l[0x65F]==1&&l[0x65D]==0&&l[0x659]==0x2864);
+    CHECK(l[0x655+16+9]==0xFFFF&&l[0x655+16+10]==0xFFFF&&l[0x655+16+11]==0xFFFF);
+    CHECK(std::equal(l.begin()+0x255,l.begin()+0x655,l.begin()+0x2C00));
+    for(unsigned i=1;i<8;++i){CHECK(logical.advance_opening_clock(true));CHECK(drain().status==startup::StepStatus::Idle);}
+    CHECK(l[0x655+16*3+8]==1&&l[0x65D]==0);
+    CHECK(logical.advance_opening_clock(true));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(l[0x65D]==1&&l[0x65F]==2);
+    for(unsigned i=9;i<999;++i){
+        CHECK(logical.advance_opening_clock(i%4==0));CHECK(drain().status==startup::StepStatus::Idle);
+    }
+    CHECK(logical.advance_opening_clock(false));
+    const auto frontier=drain();
+    CHECK(frontier.status==startup::StepStatus::Idle);
+    CHECK(l[0x1D05]==1&&l[0xD96]==0&&l[0xD97]==0&&l[0x1D11]==0xBB62&&live.valid_chain());
+    CHECK(l[0x1A23]==0x4000&&l[0x1A24]==0&&l[0x22D4]==0xF0);
+    CHECK(l[0x2B00]==0x7FFF&&l[0x2BFF]==0x7FFF);
+    CHECK(std::all_of(l.begin()+0x255,l.begin()+0x651,[](Word w){return w==0;}));
+    CHECK(!live.locked_payload(1));
+    const auto root_after=live.lock(1);CHECK(root_after&&l[*root_after+3]==29&&l[*root_after+4]==1&&l[*root_after]==0&&l[*root_after+2]==0);
+    CHECK(live.unlock(1)!=RetailObjectHeap::ReleaseResult::Missing);
+    CHECK(logical.advance_opening_clock(false));
+    const auto next_mode=drain();CHECK(next_mode.status==startup::StepStatus::Blocked&&next_mode.blocked_target==0x01877B);
+    CHECK(l[0x21FE]==0x1D&&l[0x1D05]==23&&startup::valid_registry(l)&&live.valid_chain());
+    CHECK(l[0xD96]==210&&l[0xD97]==21&&l[0x1D11]==0xB4D4);
+    CHECK(l[0x2199]==0x8003&&l[0x219A]==0x7FF0);
+    CHECK(std::equal(l.begin()+0x255,l.begin()+0x655,l.begin()+0x2C00));
+    for(unsigned i=0;i<256;++i){const Word c=l[0x4B426+i];Word expected=c&0x8000;
+        for(unsigned shift:{0u,5u,10u}){const unsigned channel=(c>>shift)&31u;expected|=static_cast<Word>((channel+(channel!=31))<<shift);}
+        CHECK(l[0x2B00+i]==expected);}
+    const auto menu=live.locked_words(next_mode.handle,15);CHECK(menu&&(*menu)[5]==3&&(*menu)[6]==3&&(*menu)[7]==2&&(*menu)[8]==0xD0C1);
+
+    CHECK(logical.external_invocations==0);
+    std::cout<<"Opening-to-menu: "<<executed<<" completed handlers, "<<logical.native_invocations<<" native calls, "<<l[0x1408]<<" logical video counts, frontier 0x"<<std::hex<<next_mode.blocked_target<<std::dec<<"\n";
     std::cout<<"Original interrupt opcodes verified; native startup calls "<<router.native_invocations
              <<", external calls "<<router.external_invocations<<", constructor frontier 0x"<<std::hex<<result.blocked_target
              <<", registry entries "<<std::dec<<ram[0x1D05]<<"\n";
