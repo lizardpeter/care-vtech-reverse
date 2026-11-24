@@ -68,6 +68,10 @@ include(CTest)
 if(BUILD_TESTING)
   add_test(NAME ghidra_call_compiler_tests
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../tools/test_ghidra_call_compiler.py")
+  add_executable(retail_native_startup_router_tests tests/retail_native_startup_router_tests.cpp)
+  target_link_libraries(retail_native_startup_router_tests PRIVATE care_runtime)
+  add_test(NAME retail_native_startup_router_tests COMMAND retail_native_startup_router_tests)
+
   add_executable(retail_shared_heap_tests tests/retail_shared_heap_tests.cpp)
   target_link_libraries(retail_shared_heap_tests PRIVATE care_runtime)
   add_test(NAME retail_shared_heap_tests COMMAND retail_shared_heap_tests)
