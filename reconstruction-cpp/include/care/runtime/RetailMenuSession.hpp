@@ -29,6 +29,8 @@ struct MenuSession {
     SceneKind kind{SceneKind::Menu};
     graphics::SpgLogicalFrameResult frame{};
     bool preview{};
+    // Host audio transport must distinguish re-entry/restart even when mode and stage repeat.
+    std::uint64_t audio_epoch{};
     bool open(const std::filesystem::path& path){
         std::ifstream in(path,std::ios::binary|std::ios::ate);
         if(!in)return false;
@@ -60,6 +62,7 @@ struct MenuSession {
         }
         config=c;object=o;mode=next;selection=index;kind=new_kind;sprites=visual;color=ColorSession{};timeline=ColorTimeline{};
         if(next==0x13)state.last_activity=next;
+        ++audio_epoch;
         return render();
     }
     bool render(){
@@ -84,6 +87,7 @@ struct MenuSession {
         if(!color.start(state.settings,seed))return false;
         timeline=ColorTimeline{};
         if(automatic_color&&!timeline.start(color,seed))return false;
+        ++audio_epoch;
         return render();
     }
     bool color_direction(unsigned player,Word bits){

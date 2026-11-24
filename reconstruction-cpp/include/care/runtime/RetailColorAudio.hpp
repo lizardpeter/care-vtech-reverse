@@ -8,6 +8,7 @@ namespace care::runtime::menu_native {
 struct ColorAudioBridge {
     Word previous_mode{0xFFFF},music_id{0xFFFF};
     unsigned generation{},round{},blocked{};
+    std::uint64_t previous_epoch{};
     ColorTimeline::Stage previous_stage{ColorTimeline::Stage::Idle};
     bool paused{},cutoff_cue{},enabled{};
     unsigned music_starts{},effects_started{};
@@ -16,8 +17,10 @@ struct ColorAudioBridge {
         const bool music_enabled=(s.state.settings&4)!=0;
         auto music=[&](Word id){if(id==music_id)return true;music_id=id;if(id==0xFFFF){m.stop_music();return true;}if((id&0xFFE0)!=0x8000||!m.music(id&31))return false;++music_starts;return true;};
         auto effect=[&](Word id){if(!m.effect(id))return false;++effects_started;return true;};
-        if(previous_mode!=s.mode||enabled!=music_enabled){
-            previous_mode=s.mode;enabled=music_enabled;previous_stage=Stage::Idle;generation=round=blocked=0;paused=cutoff_cue=false;m.stop_effect();m.pause(false);
+        const bool reentered=previous_mode!=s.mode||previous_epoch!=s.audio_epoch;
+        if(reentered||enabled!=music_enabled){
+            if(reentered){m.stop_music();music_id=0xFFFF;}
+            previous_mode=s.mode;previous_epoch=s.audio_epoch;enabled=music_enabled;previous_stage=Stage::Idle;generation=round=blocked=0;paused=cutoff_cue=false;m.stop_effect();m.pause(false);
             const auto rec=read_mode(s.rom,s.mode);
             if(!rec||!music((music_enabled&&s.mode!=0x13)?rec->raw[5]:Word{0xFFFF}))return false;
         }

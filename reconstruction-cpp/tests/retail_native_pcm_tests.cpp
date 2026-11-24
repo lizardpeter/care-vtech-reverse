@@ -32,5 +32,18 @@ int main(int argc,char** argv){
     CHECK(s.direction(0x20)&&s.color.jumps[0].active);const auto before=s.frame.pixels;CHECK(s.tick(4)&&s.color.jumps[0].active&&s.frame.pixels!=before);CHECK(s.direction(2)&&s.color.players[0].col==0);
     CHECK(s.tick(mn::color_timer_units(900)-4)&&bridge.sync(s,mixer)&&!bridge.paused);CHECK(!s.color.jumps[0].active);mixer.render(pcm);CHECK(mixer.music_position()!=position);
     CHECK(s.tick(mn::ColorTiming::target_pause-mn::color_timer_units(900))&&bridge.sync(s,mixer)&&bridge.effects_started==3);
+    // Restart while Active and again while Reveal: both runs must get their
+    // own reveal cue, and stale music/paused state must not survive re-entry.
+    auto epoch=s.audio_epoch;
+    CHECK(s.start_color()&&s.audio_epoch!=epoch&&bridge.sync(s,mixer));
+    CHECK(bridge.effects_started==4&&bridge.music_id==0xFFFF&&!bridge.paused);
+    CHECK(bridge.sync(s,mixer)&&bridge.effects_started==4);
+    epoch=s.audio_epoch;
+    CHECK(s.start_color()&&s.audio_epoch!=epoch&&bridge.sync(s,mixer));
+    CHECK(bridge.effects_started==5&&bridge.music_id==0xFFFF);
+    CHECK(s.tick(16*mn::ColorTiming::reveal)&&bridge.sync(s,mixer));
+    CHECK(bridge.music_starts==2);
+    CHECK(s.enter(0x13)&&bridge.sync(s,mixer));
+    CHECK(bridge.music_id==0xFFFF&&!bridge.paused&&bridge.previous_stage==mn::ColorTimeline::Stage::Idle);
     std::cout<<"27 tracks, "<<notes<<" notes, 298 voices ("<<samples<<" samples), 397 effect lists ("<<effects<<" entries), "<<trajectories<<" jump trajectories and actual ROM cue transitions passed\n";
 }
