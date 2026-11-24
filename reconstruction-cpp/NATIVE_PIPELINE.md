@@ -91,6 +91,38 @@ after a nonmatching slot, and retains the break index. The head at
 `0x1F12` advances before each slot test. Tests exercise all 2,500
 combinations of the 50 possible heads and 50 possible break counts.
 
+### Native original-function call chains
+
+Eight original entrypoints in `RetailEvidenceBatch.cpp` now call real
+linked C++ bodies rather than unresolved callbacks. The original Ghidra
+corpus is the source of each call sequence and scalar branch.
+
+| Original word address | Recovered behavior | Native callees |
+| --- | --- | --- |
+| 0x01C8E0 | Selected handle status; inactive state cleanup | 0x00A655 |
+| 0x01C91C | Selected handle level write, signed clamp 0..127 | 0x01C904, 0x00A7C2 |
+| 0x01C93E | Selected handle level read or 0xFFFF | 0x00ACB3 |
+| 0x01C954 | Release current handle and clear globals | 0x00A3E4 |
+| 0x01C968 | Selected handle conditional channel-mask operation | 0x00A3A7 |
+| 0x01C97B | Selected handle conditional hardware control | 0x00A3CD |
+| 0x01C997 | Global level clamp 1..127, preserve upper register bits | 0x01C904 |
+| 0x02B8AB | Ordered logical SPG2xx initialization | 0x02B88B |
+
+The first six selected-handle routines preserve word equality and the
+0xFFFF inactive sentinel. Callee failures propagate; no simulated-success
+external callback is used. The new entries have exact arities in the
+evidence table, and the native router enforces those arities. Some original
+call sites show extra arguments despite Ghidra's void parameter list (e.g.
+0x01C954); these are not used to infer an undocumented register ABI.
+The legacy delegate path and actual hardware/MMIO timing still require
+reconciliation and replay evidence. No claim of audio-output equivalence.
+
+Focused GCC 14 C++26 release and ASan/UBSan checks of the eight bodies
+and their relevant callees passed, including all 65,536 input words
+for each of the two clamp paths. The repository contains the expanded
+evidence-batch and router regression tests; the entire repository
+CMake/CTest gate was not run locally.
+
 ## Batch scheduling
 
 A native coverage audit is generated first by
