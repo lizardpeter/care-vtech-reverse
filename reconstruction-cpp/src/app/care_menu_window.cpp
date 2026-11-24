@@ -20,7 +20,16 @@ using Session=mn::MenuSession;
 std::string title(const Session& s){
     std::string name="Care Bears - Native menu reconstruction";
     if(s.kind==mn::SceneKind::ActivityBackground)name+=" [activity background only]";
-    else if(s.kind==mn::SceneKind::ColorChampionPrefix)name+=" [Color Champion constructor prefix]";
+    else if(s.kind==mn::SceneKind::ColorChampionPrefix){
+        if(s.color.phase==mn::ColorSession::Phase::Idle)name+=" [Color Champion: Enter to begin round-step diagnostic]";
+        else{
+            name+=" [Color Champion round-step: "+std::to_string(s.color.rounds)+"/"+std::to_string(s.color.words[0x33]);
+            name+=" score "+std::to_string(s.color.words[0x43]);
+            if(s.color.settings&2)name+=" / "+std::to_string(s.color.words[0x44]);
+            if(s.color.phase==mn::ColorSession::Phase::Finished)name+=" finished; feedback mode "+std::to_string(s.color.feedback());
+            name+="]";
+        }
+    }
     else if(s.kind==mn::SceneKind::AdventureSelector||s.mode==0x1B)name+=" [selection: "+std::to_string(s.selection)+"]";
     if(s.preview)name+=" [animation preview]";
     return name;
@@ -33,6 +42,9 @@ bool key(Session& s,KeySym key){
     switch(key){
     case XK_Up:return s.direction(0x10);case XK_Down:return s.direction(0x20);
     case XK_Left:return s.direction(1);case XK_Right:return s.direction(2);
+    case XK_g:return s.start_color();
+    case XK_i:return s.color_direction(3,0x10);case XK_k:return s.color_direction(3,0x20);
+    case XK_j:return s.color_direction(3,1);case XK_l:return s.color_direction(3,2);
     case XK_s:s.state.settings^=0x100;return true;
     case XK_p:s.preview=!s.preview;return true;
     case XK_c:s.state.player_count_available=!s.state.player_count_available;return true;
@@ -69,7 +81,7 @@ int main(int argc,char** argv){
     image->data=static_cast<char*>(std::calloc(static_cast<std::size_t>(image->bytes_per_line),480));
     if(!image->data){XDestroyImage(image);XFreeGC(display,gc);XDestroyWindow(display,window);XCloseDisplay(display);return 2;}
     XMapWindow(display,window);
-    std::cout<<"Arrows/Enter navigate; Backspace returns; S toggles saved bit; C toggles player-count capability; P previews animations; Escape exits.\n";
+    std::cout<<"Arrows/Enter navigate; Backspace returns; S toggles saved bit; C toggles player-count capability; P previews animations; Escape exits. Color Champion: Enter begins/settles/advances a diagnostic round; IJKL moves player two; G restarts.\n";
     report(s);
     bool running=true;int status=0;
     using Clock=std::chrono::steady_clock;
@@ -78,12 +90,12 @@ int main(int argc,char** argv){
     while(running){
         if(!XPending(display)){
             pollfd fd{ConnectionNumber(display),POLLIN,0};
-            const auto wait=s.preview?std::max<long long>(0,std::chrono::duration_cast<std::chrono::milliseconds>(next-Clock::now()).count()): -1;
+            const auto wait=s.needs_tick()?std::max<long long>(0,std::chrono::duration_cast<std::chrono::milliseconds>(next-Clock::now()).count()): -1;
             const int ready=poll(&fd,1,static_cast<int>(wait));
             if(ready<0){if(errno==EINTR)continue;status=2;break;}
             if(ready>0&&(fd.revents&(POLLERR|POLLHUP|POLLNVAL))){status=2;break;}
             if(!XPending(display)){
-                if(s.preview&&Clock::now()>=next){
+                if(s.needs_tick()&&Clock::now()>=next){
                     if(!s.tick(1)){status=3;break;}
                     paint(display,window,gc,image,s);next=Clock::now()+interval;
                 }
