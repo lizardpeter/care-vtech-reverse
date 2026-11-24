@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <optional>
 
 namespace care::runtime::native {
 
@@ -23,10 +24,19 @@ struct Router final {
     care::audio::retail::State* audio_effects{};
 
     [[nodiscard]] bool invoke(delegate::Invocation request) noexcept;
+    // Result-bearing original calls are admitted only with an audited
+    // by-value ABI. A nullopt is a failed or unsupported call, not zero.
+    // No external bool-only callback can manufacture a returned word.
+    [[nodiscard]] std::optional<std::uint32_t> invoke_value(
+        delegate::Invocation request) noexcept;
+
     [[nodiscard]] delegate::State callback_state() noexcept;
     [[nodiscard]] delegate::Result run_delegate(
         std::uint32_t original_word, delegate::Args args
     ) noexcept;
+private:
+    [[nodiscard]] bool invoke_impl(delegate::Invocation request,
+                                   std::uint32_t* value) noexcept;
 };
 
 } // namespace care::runtime::native
