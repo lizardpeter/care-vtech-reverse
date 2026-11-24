@@ -60,7 +60,7 @@ inline bool advance_animation(std::span<const Word> rom,AnimationCursor& c,
 struct SpriteScene {
     std::array<AnimationCursor,102> objects{};
     unsigned count{},serialized{};
-    Word mode{},segment{};
+    Word mode{},segment{},camera_x{},camera_y{};
 };
 inline std::optional<SpriteScene> init_sprite_scene(std::span<const Word> rom,
         Word mode,const Config* config=nullptr,unsigned selection=0) noexcept {
@@ -74,7 +74,9 @@ inline std::optional<SpriteScene> init_sprite_scene(std::span<const Word> rom,
     if(!count||count>100||!room(rom,p,7u*(count+1)))return std::nullopt;
     const auto end=p+7u*count;if(rom[end+5]||rom[end+6])return std::nullopt;
     SpriteScene scene{};scene.mode=mode;scene.segment=static_cast<Word>(*base>>6);scene.serialized=count;
-    const Word group=mode==5?0x13:0x46,descriptor=mode==5?0xBBAA:0xBB92;
+    scene.camera_x=h->raw[2];scene.camera_y=h->raw[3];
+    const Word group=mode==5?0x13:mode==0x1F?0x49:mode==0x13?0x34:0x46;
+    const Word descriptor=mode==5?0xBBAA:mode==0x1F?0xBC1B:mode==0x13?0xB3A8:0xBB92;
     auto add=[&](Word x,Word y,Word animation) noexcept {
         const auto c=start_animation(rom,group,animation,x,y);
         if(!c||scene.count>=scene.objects.size())return false;
@@ -84,7 +86,7 @@ inline std::optional<SpriteScene> init_sprite_scene(std::span<const Word> rom,
         if(rom[a+5]!=descriptor||rom[a+6]!=0x4643||!add(rom[a+8],rom[a+9],rom[a+10]))return std::nullopt;
     }
     if(config){
-        if(mode==5||!config->count||selection>=config->count)return std::nullopt;
+        if(mode==5||mode==0x1F||mode==0x13||!config->count||selection>=config->count)return std::nullopt;
         const auto& d=config->choices[selection].display;
         if(!add(d[0],d[1],0x42)||!add(d[2],d[3],0x42))return std::nullopt;
     }
@@ -105,8 +107,8 @@ inline bool compose_sprite_scene(std::span<Word> ram,std::span<const Word> rom,
         const auto f=resolve_sprite_frame(rom,c.group,c.animation,c.frame);
         if(!f||f->count>256-count)return false;
         for(unsigned i=0;i<f->count;++i){const auto src=f->source+4u*i,dst=4u*count++;
-            sprites[dst]=rom[src];sprites[dst+1]=static_cast<Word>(unsigned(c.x)+rom[src+1]-0xA0u);
-            sprites[dst+2]=static_cast<Word>(0x81u-unsigned(c.y)-rom[src+2]);sprites[dst+3]=rom[src+3];
+            sprites[dst]=rom[src];sprites[dst+1]=static_cast<Word>(unsigned(c.x)+rom[src+1]-0xA0u-scene.camera_x);
+            sprites[dst+2]=static_cast<Word>(0x81u+scene.camera_y-unsigned(c.y)-rom[src+2]);sprites[dst+3]=rom[src+3];
         }
     }
     std::copy(sprites.begin(),sprites.end(),ram.begin()+0x2C00);
