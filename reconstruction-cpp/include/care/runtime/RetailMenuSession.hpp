@@ -3,12 +3,13 @@
 #include <care/runtime/RetailAnimation.hpp>
 #include <care/runtime/RetailCameraScene.hpp>
 #include <care/runtime/RetailColorSession.hpp>
+#include <care/runtime/RetailColorTimeline.hpp>
 #include <care/graphics/RetailBoundRenderer.hpp>
 #include <fstream>
 #include <vector>
 
 namespace care::runtime::menu_native {
-enum class SceneKind {Menu, AdventureSelector, NewGame, ColorChampionPrefix, ActivityBackground};
+enum class SceneKind {Menu, AdventureSelector, NewGame, ColorChampionPrefix, ActivityBackground, FeedbackPreview};
 // Direct-entry native session. The original dispatcher, audio, save backend
 // and full gameplay controllers are not invoked. Unsupported activity
 // objects are explicitly labeled as background-only, never as playable.
@@ -19,6 +20,8 @@ struct MenuSession {
     std::array<Word,19> color_object{};
     MenuFlowState state{.settings=4};
     ColorSession color{};
+    ColorTimeline timeline{};
+    bool automatic_color{}; // preserve manual round-step diagnostic API by default
     std::optional<Config> config{};
     std::optional<SpriteScene> sprites{};
     Word mode{0x1D},selection{};
@@ -47,20 +50,22 @@ struct MenuSession {
         }else if(next==5){index=static_cast<Word>((state.cursor_flags>>4)&7);if(index>4)return false;new_kind=SceneKind::AdventureSelector;}
         else if(next==0x1F)new_kind=SceneKind::NewGame;
         else if(next==0x13)new_kind=SceneKind::ColorChampionPrefix;
+        else if(color_feedback_screen(next))new_kind=SceneKind::FeedbackPreview;
         else if(!((next>=6&&next<=0xE)||(next>=0x12&&next<=0x19)))return false;
         std::optional<SpriteScene> visual;
         if(new_kind!=SceneKind::ActivityBackground){
-            visual=init_sprite_scene(rom,next,c?&*c:nullptr,index);
+            visual=new_kind==SceneKind::FeedbackPreview?init_feedback_scene(rom,next):init_sprite_scene(rom,next,c?&*c:nullptr,index);
             if(!visual||!update_selector_visuals(rom,*visual,index,state.settings))return false;
         }
-        config=c;object=o;mode=next;selection=index;kind=new_kind;sprites=visual;color=ColorSession{};
+        config=c;object=o;mode=next;selection=index;kind=new_kind;sprites=visual;color=ColorSession{};timeline=ColorTimeline{};
+        if(next==0x13)state.last_activity=next;
         return render();
     }
     bool render(){
         std::fill(ram.begin(),ram.end(),Word{0});
         if(!load_camera_background(ram,rom,mode))return false;
         if(kind==SceneKind::ColorChampionPrefix&&color.phase!=ColorSession::Phase::Idle){
-            if(!sprites||!color.compose(ram,rom,*sprites))return false;
+            if(!sprites||!color.compose(ram,rom,*sprites,!automatic_color||(timeline.stage!=ColorTimeline::Stage::Reveal&&timeline.stage!=ColorTimeline::Stage::MusicWait)))return false;
             std::copy_n(color.words.begin(),0x47,ram.begin());
         }else{
             if(sprites&&!compose_sprite_scene(ram,rom,*sprites,config?&*config:nullptr,selection))return false;
@@ -74,10 +79,14 @@ struct MenuSession {
     }
     bool start_color(Word seed=0x1234){
         if(kind!=SceneKind::ColorChampionPrefix)return true;
-        return color.start(state.settings,seed)&&render();
+        if(!color.start(state.settings,seed))return false;
+        timeline=ColorTimeline{};
+        if(automatic_color&&!timeline.start(color,seed))return false;
+        return render();
     }
     bool color_direction(unsigned player,Word bits){
         if(kind!=SceneKind::ColorChampionPrefix||color.phase!=ColorSession::Phase::Move)return true;
+        if(automatic_color&&!timeline.movement_allowed())return true;
         if(player==3&&!(color.settings&2))return true;
         return color.move(player,bits)&&render();
     }
@@ -105,13 +114,15 @@ struct MenuSession {
         return render();
     }
     bool confirm(unsigned selector=0){
+        if(kind==SceneKind::FeedbackPreview)return enter(0x1E);
         if(kind==SceneKind::ColorChampionPrefix){
+            if(automatic_color&&color.phase!=ColorSession::Phase::Idle)return true;
             switch(color.phase){
             case ColorSession::Phase::Idle:return start_color();
             case ColorSession::Phase::Reveal:return true;
             case ColorSession::Phase::Move:return color.settle()&&render();
             case ColorSession::Phase::Settled:return color.next_round()&&render();
-            case ColorSession::Phase::Finished:return true;
+            case ColorSession::Phase::Finished:return enter(color.feedback());
             }
         }
         MenuTransition t{};
@@ -123,6 +134,8 @@ struct MenuSession {
         return enter(t.mode);
     }
     bool back(){
+        if(kind==SceneKind::FeedbackPreview)return enter(0x1E);
+        if(mode==0x1E&&state.last_activity==0x13)return enter(0x1B); // host diagnostic back
         if(config){if(config->back==0xFFFF)return true;return enter(config->back);}
         if(kind==SceneKind::NewGame)return confirm(); // original B99C exit confirms new-game setup
         if(kind==SceneKind::AdventureSelector)return enter(0x1D);
@@ -130,9 +143,14 @@ struct MenuSession {
         return enter(mode>=0x12&&mode<=0x19?0x1B:5);
     }
     bool needs_tick() const noexcept {
-        return color.phase==ColorSession::Phase::Reveal||preview;
+        return timeline.running()||color.phase==ColorSession::Phase::Reveal||preview;
     }
     bool tick(unsigned ticks){
+        if(automatic_color&&timeline.running()){
+            if(!timeline.tick(color,ticks))return false;
+            if(timeline.stage==ColorTimeline::Stage::Done)return enter(color.feedback());
+            return render();
+        }
         if(color.phase==ColorSession::Phase::Reveal){
             while(ticks--&&color.phase==ColorSession::Phase::Reveal)if(!color.reveal_step())return false;
             return render();
