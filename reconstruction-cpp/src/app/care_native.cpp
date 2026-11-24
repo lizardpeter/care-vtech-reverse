@@ -29,8 +29,9 @@ bool load_image(const char* path,std::span<Word> memory){
 }
 }
 int main(int argc,char** argv){
-    if(argc!=3||std::string_view(argv[1])!="--boot-probe"){
-        std::cerr<<"Usage: care_native --boot-probe <verified logical cartridge image>\n"
+    const bool snapshot=argc==5&&std::string_view(argv[3])=="--ram-out";
+    if((argc!=3&&!snapshot)||std::string_view(argv[1])!="--boot-probe"){
+        std::cerr<<"Usage: care_native --boot-probe <verified logical cartridge image> [--ram-out snapshot.bin]\n"
                  <<"Diagnostic native startup only; not yet a playable game.\n";
         return 2;
     }
@@ -63,6 +64,20 @@ int main(int argc,char** argv){
                  <<"\nHandler address: 0x"<<step.handler_target
                  <<"\nObject handle: 0x"<<step.handle
                  <<"\nEvent frontier: 0x"<<step.blocked_target<<"\n";
+    }
+    if(snapshot){
+        // Never truncate an existing file, especially the input cartridge.
+        std::ofstream out(argv[4],std::ios::binary|std::ios::noreplace);
+        if(!out){std::cerr<<"Cannot create fresh RAM snapshot.\n";return 2;}
+        for(unsigned i=0;i<0x8000;++i){
+            const char bytes[2]={static_cast<char>(ram[i]&0xFF),
+                                 static_cast<char>(ram[i]>>8)};
+            out.write(bytes,2);
+        }
+        out.close();
+        if(!out){std::cerr<<"RAM snapshot write failed.\n";return 2;}
+        std::cout<<"Saved 64 KiB near-RAM diagnostic snapshot: "<<argv[4]<<"\n"
+                 <<"Partial startup state may not contain a renderable scene.\n";
     }
     // A partial prefix is never reported as a successful game boot.
     return 3;
