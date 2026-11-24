@@ -51,7 +51,8 @@ writes, and fully parenthesized original C operator precedence.
 Every emitted function retains the original Ghidra function SHA-256.
 
 The second pass rejects unresolved pointer arguments, implicit registers,
-loops, other original-function calls, decompiler warnings, unbounded shift
+general loops (except the proven idiom below), other original-function calls,
+decompiler warnings, unbounded shift
 amounts, uninitialized scalar locals, and signedness-ambiguous RAM
 comparisons. A rejected original address is **not** counted as rebuilt.
 
@@ -63,6 +64,32 @@ and are examples validating **translator behavior**, not three new
 original-address coverage entries. New original addresses admitted by the
 generator appear in its manifest and only count as compiled after the
 full CMake gate and compilation attestation succeed.
+
+### Bounded indexed word-store loops
+
+The scalar fallback also accepts a narrowly matched, constant-stride Ghidra
+do/while induction idiom with explicit carry testing. It proves the
+16-bit increment cannot wrap and every indexed destination is within
+the logical word space, then preserves the original store order. No
+arbitrary pointer ABI, arbitrary loops, or hardware timing is inferred.
+
+The committed original `0x028758` is a positive regression: 257 iterations
+with indices `0..0x400`, four stores per iteration, for 1,028 words in
+`0x2C00..0x3003` inclusive. The four stores are in their original
+0, 3, 2, 1 offset order. The final four words must not be silently
+truncated to a conventional 1,024-word bank. This is a flat logical
+memory reconstruction, not validation of SPG2xx MMIO side effects.
+The generator records the full original source hash and exact word
+footprint, and rejects insufficient memory before any store. Tests also
+reject altered carry tests, wrapping increments or addresses, oversized
+values, and unmodeled indices. Compiler admission and native coverage
+are still contingent on the integrated gate.
+
+A separate original-source audit of the existing `0x026D55` scheduler
+corrects its RAM counter at `0x200E`: it starts at zero, increments only
+after a nonmatching slot, and retains the break index. The head at
+`0x1F12` advances before each slot test. Tests exercise all 2,500
+combinations of the 50 possible heads and 50 possible break counts.
 
 ## Batch scheduling
 
