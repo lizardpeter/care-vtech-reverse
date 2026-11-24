@@ -42,7 +42,7 @@ int main(){
                     if(t.npcs[i].stopped)CHECK(correct(s,i));
                 }
             }
-            CHECK(!t.movement_allowed()&&t.stage==ColorTimeline::Stage::Locked);
+            CHECK(!t.movement_allowed()&&t.stage==ColorTimeline::Stage::Locked);CHECK(!s.move(0,2));
             p1+=correct(s,0);p2+=(flags&2)&&correct(s,3);
             CHECK(t.tick(s,ColorTiming::judgement-ColorTiming::cutoff));
             CHECK(s.words[0x43]==p1&&s.words[0x44]==p2&&s.rounds==r+1);
