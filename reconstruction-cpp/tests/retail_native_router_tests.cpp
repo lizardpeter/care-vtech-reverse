@@ -210,6 +210,34 @@ int main() {
     REQUIRE(!router.invoke(Invocation{0x025D29,mute_channel}));
     REQUIRE(seen.targets.empty());
 
+    // Native return values are distinct from success, and never silently
+    // truncated or provided by the bool-only external callback.
+    ram[0x2232]=0;
+    REQUIRE(router.invoke_value(Invocation{0x00A655,{}}).value()==0);
+    ram[0x2232]=0xABCD;
+    REQUIRE(router.invoke_value(Invocation{0x00A655,{}}).value()==0xABCD);
+    REQUIRE(!router.invoke_value(Invocation{0x00A655,mute_channel}).has_value());
+    REQUIRE(!router.invoke_value(Invocation{0x01C954,{}}).has_value());
+    REQUIRE(!router.invoke_value(Invocation{0x3FFFFF,{}}).has_value());
+    REQUIRE(seen.targets.empty());
+    ram[0x2199]=0xFFFF;
+    REQUIRE(router.invoke_value(Invocation{0x01C93E,mute_channel}).value()==0xFFFF);
+    ram[0x21FD]=0;
+    const std::array<Word,3> position{0,2,3};
+    REQUIRE(router.invoke_value(Invocation{0x0255B0,position}).value()==
+            ((2*0x46+100U)<<16 | (3*0x4F+0x4C)));
+    ram[0x34567]=0x1234;
+    const std::array<Word,2> far_read{0x4567,3};
+    REQUIRE(router.invoke_value(Invocation{0x01A60E,far_read}).value()==0x1234);
+    // Full original ABI: do not pad a one-word Ghidra call to seven.
+    ram[0x1BA4]=0;ram[0x1BA5]=0;ram[0x1BA6]=0;
+    const std::array<Word,7> seven{0x2003,1,2,3,4,5,6};
+    REQUIRE(!router.invoke(Invocation{0x01C278,mute_channel}));
+    REQUIRE(router.invoke(Invocation{0x01C278,seven}));
+    REQUIRE(ram[0x1BA4]==1&&ram[0x1BA6]==1);
+    for(unsigned i=0;i<7;++i)REQUIRE(ram[0x1BA7+i]==seven[i]);
+    REQUIRE(seen.targets.empty());
+
     seen.accept=false;seen.targets.clear();
     result=router.run_delegate(0x017F34,args);
     REQUIRE(!result.all_targets_executed && result.calls_executed==1);
