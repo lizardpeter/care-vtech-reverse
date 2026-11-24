@@ -44,9 +44,11 @@ int main(int argc,char** argv){
         }
         extra+=2;
     }
+    const bool zone_probe=run_opening&&argc>extra&&std::string_view(argv[extra])=="--zone-probe";
+    if(zone_probe)++extra;
     const bool snapshot=argc==extra+2&&std::string_view(argv[extra])=="--ram-out";
     if((argc!=extra&&!snapshot)||argc<3||std::string_view(argv[1])!="--boot-probe"){
-        std::cerr<<"Usage: care_native --boot-probe <verified logical cartridge image> [--compatible-system [--logical-video [--opening-quanta N]]] [--ram-out snapshot.bin]\n"
+        std::cerr<<"Usage: care_native --boot-probe <verified logical cartridge image> [--compatible-system [--logical-video [--opening-quanta N [--zone-probe]]]] [--ram-out snapshot.bin]\n"
                  <<"Diagnostic native startup only; not yet a playable game.\n";
         return 2;
     }
@@ -83,7 +85,7 @@ int main(int argc,char** argv){
         using namespace care::runtime::startup;
         unsigned handlers=0,ticks=0;
         auto drain=[&](){
-            for(unsigned i=0;i<100;++i){
+            for(unsigned i=0;i<512;++i){
                 const auto step=dispatch_event_0240CA(router,ram);
                 if(step.status!=StepStatus::HandlerExecuted)return step.status==StepStatus::Idle;
                 ++handlers;
@@ -94,6 +96,15 @@ int main(int argc,char** argv){
         for(unsigned i=0;i<quanta&&idle;++i){
             if(!router.advance_opening_clock(i%4==0))break;
             ++ticks;idle=drain();
+        }
+        if(zone_probe){
+            auto input=[&](Word event,Word bits=0){return router.post_menu_input(event,bits)&&drain();};
+            auto wait=[&](){for(unsigned i=0;i<101;++i){if(!router.advance_opening_clock(i%4==0)||!drain())return false;++ticks;}return true;};
+            idle=idle&&ram[0x21FE]==0x1D&&input(0x2105,0x20)&&input(0x2107)&&input(0x2101)&&wait()&&ram[0x21FE]==0x1A&&input(0x2101)&&wait();
+            if(idle&&ram[0x21FE]==0x1C)idle=input(0x2101)&&wait();
+            idle=idle&&ram[0x21FE]==0x1B;
+            for(unsigned i=0;i<3&&idle;++i)idle=input(0x2105,2)&&input(0x2107);
+            std::cout<<(idle?"Learning Zone selector reached; Color Champion highlighted.\n":"Learning Zone diagnostic incomplete.\n");
         }
         std::cout<<std::dec<<"Logical timer quanta: "<<ticks<<"\nCompleted event handlers: "<<handlers
                  <<"\nTotal native router calls: "<<router.native_invocations<<"\nTotal external router calls: "<<router.external_invocations

@@ -218,10 +218,10 @@ int main(int argc,char** argv){
     CHECK(l[0x1F13]==0x7013&&l[0x1F14]==0x02E6&&l[0x1F16]==1000&&l[0x1F17]==0xFFFF);
     unsigned executed=18;
     auto drain=[&](){
-        for(unsigned j=0;j<100;++j){
+        for(unsigned j=0;j<512;++j){
             auto step=startup::dispatch_event_0240CA(logical,l);
             if(step.status!=startup::StepStatus::HandlerExecuted){
-                return step;
+                if(step.status!=startup::StepStatus::Idle)std::cerr<<"drain blocked "<<std::hex<<step.blocked_target<<" handler "<<step.handler_target<<" parent "<<logical.blocked_parent<<" event "<<l[0x22C2]<<" arg "<<l[0x22C5]<<std::dec<<"\n";return step;
             }
             ++executed;
         }
@@ -253,15 +253,53 @@ int main(int argc,char** argv){
     const auto root_after=live.lock(1);CHECK(root_after&&l[*root_after+3]==29&&l[*root_after+4]==1&&l[*root_after]==0&&l[*root_after+2]==0);
     CHECK(live.unlock(1)!=RetailObjectHeap::ReleaseResult::Missing);
     CHECK(logical.advance_opening_clock(false));
-    const auto next_mode=drain();CHECK(next_mode.status==startup::StepStatus::Blocked&&next_mode.blocked_target==0x01877B);
-    CHECK(l[0x21FE]==0x1D&&l[0x1D05]==23&&startup::valid_registry(l)&&live.valid_chain());
-    CHECK(l[0xD96]==210&&l[0xD97]==21&&l[0x1D11]==0xB4D4);
+    const auto next_mode=drain();CHECK(next_mode.status==startup::StepStatus::Idle&&!logical.blocked_target);
+    CHECK(l[0x21FE]==0x1D&&l[0x1D05]==25&&startup::valid_registry(l)&&live.valid_chain());
+    CHECK(l[0xD96]==230&&l[0xD97]==23&&l[0x1D11]==0xB4D4);
     CHECK(l[0x2199]==0x8003&&l[0x219A]==0x7FF0);
     CHECK(std::equal(l.begin()+0x255,l.begin()+0x655,l.begin()+0x2C00));
     for(unsigned i=0;i<256;++i){const Word c=l[0x4B426+i];Word expected=c&0x8000;
         for(unsigned shift:{0u,5u,10u}){const unsigned channel=(c>>shift)&31u;expected|=static_cast<Word>((channel+(channel!=31))<<shift);}
-        CHECK(l[0x2B00+i]==expected);}
-    const auto menu=live.locked_words(next_mode.handle,15);CHECK(menu&&(*menu)[5]==3&&(*menu)[6]==3&&(*menu)[7]==2&&(*menu)[8]==0xD0C1);
+        if(i!=0x91&&i!=0x92)CHECK(l[0x2B00+i]==expected);}
+    const Word mh=l[0x1D15];
+    auto selection=[&](){const auto ptr=live.lock(mh);CHECK(ptr);const Word n=l[*ptr+4];CHECK(live.unlock(mh)!=RetailObjectHeap::ReleaseResult::Missing);return n;};
+    CHECK(selection()==0&&l[0x22CD]==0xB3A6&&l[0x22CF]==240);
+    CHECK(l[0x2B91]==0x7FEC&&l[0x2B92]==0x7E00);
+    CHECK(l[0x65A+16*21]==56&&l[0x65B+16*21]==92&&l[0x65A+16*22]==264&&l[0x65B+16*22]==92);
+    CHECK(!logical.post_menu_input(0x2105,0x80));
+    CHECK(logical.post_menu_input(0x2105,0x20));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(selection()==1&&l[0x65A+16*21]==84&&l[0x65B+16*21]==128&&l[0x65A+16*22]==236&&l[0x65B+16*22]==128);
+    CHECK(l[0x2BB1]==0x7FEC&&l[0x2BB2]==0x7E00);
+    CHECK(logical.post_menu_input(0x2105,0x20));CHECK(drain().status==startup::StepStatus::Idle);CHECK(selection()==1);
+    CHECK(logical.post_menu_input(0x2107));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(logical.post_menu_input(0x2105,0x20));CHECK(drain().status==startup::StepStatus::Idle);CHECK(selection()==2);
+    CHECK(logical.post_menu_input(0x2107));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(logical.post_menu_input(0x2105,0x20));CHECK(drain().status==startup::StepStatus::Idle);CHECK(selection()==2);
+    CHECK(logical.post_menu_input(0x2107));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(logical.post_menu_input(0x2105,0x10));CHECK(drain().status==startup::StepStatus::Idle);CHECK(selection()==1);
+    CHECK(logical.post_menu_input(0x2103));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(logical.post_menu_input(0x2101));CHECK(drain().status==startup::StepStatus::Idle);
+    const auto rp=live.lock(1);CHECK(rp&&l[*rp+3]==0x1A&&l[*rp+2]==1&&l[*rp+5]==4&&l[*rp+6]==4);CHECK(live.unlock(1)!=RetailObjectHeap::ReleaseResult::Missing);
+    CHECK(l[0x22CD]==0&&(l[0x21FF]&0xC)==4);
+    CHECK(!logical.post_menu_input(0x2101));
+    auto advance=[&](unsigned n){for(unsigned i=0;i<n;++i){CHECK(logical.advance_opening_clock(i%4==0));CHECK(drain().status==startup::StepStatus::Idle);}};
+    advance(99);CHECK(l[0x21FE]==0x1D);
+    advance(1);CHECK(l[0x1D05]==1&&l[0xD96]==0&&l[0xD97]==0&&l[0x2199]==0xFFFF&&live.valid_chain());
+    advance(1);CHECK(l[0x21FE]==0x1A&&l[0x1D05]==17&&l[0xD96]==150&&l[0xD97]==15&&l[0x2199]==0x8006);
+    CHECK(l[0x22CD]==0xB3A6&&live.valid_chain());
+    CHECK(logical.post_menu_input(0x2101));CHECK(drain().status==startup::StepStatus::Idle);
+    const Word expected_mode=(l[0x3D0B]&0x20)?0x1C:0x1B;
+    const auto zone_root=live.lock(1);CHECK(zone_root&&l[*zone_root+3]==expected_mode);CHECK(live.unlock(1)!=RetailObjectHeap::ReleaseResult::Missing);
+    advance(101);CHECK(l[0x21FE]==expected_mode&&l[0x22CD]==0xB3A6&&live.valid_chain());
+    if(expected_mode==0x1C){CHECK(logical.post_menu_input(0x2101));CHECK(drain().status==startup::StepStatus::Idle);advance(101);}
+    CHECK(l[0x21FE]==0x1B&&l[0x1D05]==25&&l[0xD97]==23&&live.valid_chain());
+    CHECK(logical.post_menu_input(0x2105,2));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(logical.post_menu_input(0x2107));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(logical.post_menu_input(0x2105,2));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(logical.post_menu_input(0x2107));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(logical.post_menu_input(0x2105,2));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(logical.post_menu_input(0x2101));CHECK(drain().status==startup::StepStatus::Idle);
+    const auto activity_root=live.lock(1);CHECK(activity_root&&l[*activity_root+3]==0x13);CHECK(live.unlock(1)!=RetailObjectHeap::ReleaseResult::Missing);
 
     CHECK(logical.external_invocations==0);
     std::cout<<"Opening-to-menu: "<<executed<<" completed handlers, "<<logical.native_invocations<<" native calls, "<<l[0x1408]<<" logical video counts, frontier 0x"<<std::hex<<next_mode.blocked_target<<std::dec<<"\n";

@@ -1,5 +1,6 @@
 #pragma once
 #include <care/runtime/RetailSceneChildStartup.hpp>
+#include <care/runtime/RetailRootStartup.hpp>
 
 namespace care::runtime::startup {
 // 026EE0: one original scheduler quantum. Normal timers decrement on
@@ -37,7 +38,7 @@ inline bool start_opening_animation_00F23F(RouterLike& router,std::span<Word> r,
         Word index,Word animation) noexcept {
     if(index>=100||!near_room(r,0x3D21)||r[0x1F12]>=50)return false;
     const unsigned p=0x655+16u*index,q=0x1F13+5u*r[0x1F12];
-    if(r[p+7]!=animation||r[p+8]!=0||r[q]||r[q+1])return false;
+    if(r[p+7]!=animation||r[q]||r[q+1])return false;
     const std::array<Word,4> args{r[p+2],r[p+3],1,animation};
     const auto slot=router.invoke_value({0x026E69,args});
     if(!slot||*slot>=50)return false;
@@ -83,7 +84,7 @@ inline bool advance_opening_animation_00F330(RouterLike& router,std::span<Word> 
 // 01494E: the opening scene has a fixed camera and no scroll animation.
 // Only this fixed-camera path is admitted; other modes require 021550.
 inline bool opening_idle_video_01494E(std::span<Word> r) noexcept {
-    if(!near_room(r,0x2FFF)||r[0x21FE]||r[0x201B]!=0xFFFF||
+    if(!near_room(r,0x2FFF)||(r[0x21FE]&&!generic_menu_mode(r[0x21FE]))||r[0x201B]!=0xFFFF||
        (r[0x22D4]!=0&&r[0x22D4]!=0xF0))return false;
     if(!r[0x22D4]&&(r[0xDE2]!=r[0x2029]||r[0xDE3]!=r[0x202A]||
        r[0xDEA]!=r[0x2039]||r[0xDEB]!=r[0x203A]))return false;

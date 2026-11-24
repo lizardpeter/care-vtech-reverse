@@ -124,14 +124,31 @@ inline bool scene_child_02964C(std::span<Word> r,std::span<Word> object,
 // 0462..0464 types. No dynamic highlight object/other type is admitted.
 inline bool main_menu_child_026AD5(std::span<Word> r,std::span<Word> o,
         Word low,Word high,std::uint32_t argument) noexcept {
-    if(o.size()!=6||argument<0x4B52C||argument>0x4B5B8||(argument-0x4B52C)%7||
+    if(o.size()!=6||argument<0x40000||argument>=0x50000||
        !menu_native::room(r,argument,6)||r[argument]!=0x4643)return false;
     const Word type=r[argument+1];
-    if(type!=0xFFFF&&(type<0x462||type>0x464))return false;
+    if(type!=0xFFFF&&(type<0x45D||type>0x464))return false;
     o[0]=low;o[1]=high;o[2]=0xFFFF;
     const auto slot=allocate_sprite_00F062(r,0x46,low,high,r[argument+2],r[argument+3]);
     if(!slot)return false;
     o[2]=*slot;o[3]=0xFFFF;o[4]=r[argument+4];o[5]=0;
+    Word animation=o[4];
+    switch(type){
+    case 0x45D:o[3]=0;break;case 0x45E:o[3]=1;break;case 0x460:o[3]=2;break;case 0x461:o[3]=3;break;
+    case 0x45F:o[3]=6;animation=std::array<Word,4>{2,0x3B,0x4F,Word((r[0x3D0B]&15)==14?10:8)}[(r[0x21FF]>>7)&3];break;
+    default:break;
+    }
+    r[0x659+16u*(*slot)]|=0x2000;
+    return sprite_animation_00EF45(r,*slot,animation,0)&&transfer_sprite_00DE9C(r,*slot);
+}
+// 026AD5: stack-local marker records from 01877B, without an invented
+// address in cartridge or near RAM. Four words: type, x, y, animation.
+inline bool menu_marker_026AD5(std::span<Word> r,std::span<Word> o,
+        Word low,Word high,std::span<const Word> record) noexcept {
+    if(o.size()!=6||record.size()!=4||(record[0]!=0x8000&&record[0]!=0x8001))return false;
+    const auto slot=allocate_sprite_00F062(r,0x46,low,high,record[1],record[2]);
+    if(!slot)return false;
+    o[0]=low;o[1]=high;o[2]=*slot;o[3]=static_cast<Word>(4+record[0]-0x8000);o[4]=record[3];o[5]=0;
     r[0x659+16u*(*slot)]|=0x2000;
     return sprite_animation_00EF45(r,*slot,o[4],0)&&transfer_sprite_00DE9C(r,*slot);
 }

@@ -62,20 +62,27 @@ inline bool release_opening_object(RouterLike& router,std::span<Word> r,Word low
     if(!valid_registry(r))return false;
     const auto found=find_registry_key_02103D(r,low,high);
     if(!found.ok||found.value==0xFFFF)return false;
-    const unsigned i=found.value,p=record_at(i);const Word descriptor=r[p],handle=r[p+4];
+    unsigned i=found.value,p=record_at(i);const Word descriptor=r[p],handle=r[p+4];
     const auto key=std::uint32_t(low)|(std::uint32_t(high)<<16);
     const unsigned identity=(low&0x3FFu);
-    if((key>>10)!=descriptor||!identity||identity>512||(descriptor!=0xBC6B&&descriptor!=0xB99C))return false;
+    if((key>>10)!=descriptor||!identity||identity>512||(descriptor!=0xBC6B&&descriptor!=0xB99C&&descriptor!=0xBB92&&descriptor!=0xB4D4))return false;
     const auto dtor=menu_native::target(r,r[descriptor+3]);
-    if(!dtor||*dtor!=(descriptor==0xBC6B?0x029789u:0x028AE2u))return false;
+    if(!dtor||*dtor!=(descriptor==0xBC6B?0x029789u:descriptor==0xB99C?0x028AE2u:descriptor==0xBB92?0x026CFCu:0x018744u))return false;
     RetailObjectHeap heap;if(!heap.bind_existing(r))return false;
     const auto existing=heap.locked_payload(handle);
     const auto payload=existing?existing:heap.lock(handle);if(!payload)return false;
-    const auto o=heap.locked_words(handle,5);if(!o||(*o)[0]!=low||(*o)[1]!=high)return false;
-    if(descriptor==0xBC6B){if((*o)[2]!=0xFFFF&&!release_opening_sprite(router,r,(*o)[2]))return false;}
+    const auto o=heap.locked_words(handle,r[descriptor]);if(!o||(*o)[0]!=low||(*o)[1]!=high)return false;
+    if(descriptor==0xB4D4){
+        for(unsigned k=9;k<15;k+=2){const Word lo=(*o)[k],hi=(*o)[k+1];
+            if(lo||hi){const auto child=find_registry_key_02103D(r,lo,hi);
+                if(!child.ok||child.value==0xFFFF||r[record_at(child.value)]!=0xBB92||!release_opening_object(router,r,lo,hi))return false;}}
+    }else if(descriptor==0xBC6B||descriptor==0xBB92){if((*o)[2]!=0xFFFF&&!release_opening_sprite(router,r,(*o)[2]))return false;}
     else if((*o)[3]!=0xFFFF){const std::array<Word,3> cancel{low,high,(*o)[3]};if(!router.invoke({0x026E30,cancel}))return false;}
     if(!existing&&heap.unlock(handle)==RetailObjectHeap::ReleaseResult::Missing)return false;
     if(heap.erase(handle)==RetailObjectHeap::ReleaseResult::Missing)return false;
+    const auto current=find_registry_key_02103D(r,low,high);
+    if(!current.ok||current.value==0xFFFF)return false;
+    i=current.value;p=record_at(i);
     if(r[0x1D06]>=i){if(!r[0x1D06]&&!i){r[0x1F10]=1;r[0x1D08]=r[0x1D09]=0;}else --r[0x1D06];}
     --r[RegistryCount];
     std::copy_n(r.begin()+p+5,5u*(r[RegistryCount]-i),r.begin()+p);
@@ -84,13 +91,13 @@ inline bool release_opening_object(RouterLike& router,std::span<Word> r,Word low
     r[0x1A23+(identity-1)/16]&=static_cast<Word>(~(0x8000u>>((identity-1)%16)));
     return remove_opening_events(r,0x1BA4,low,high)&&remove_opening_events(r,0x1A43,low,high)&&valid_registry(r);
 }
-// 024E10, mode 0 -> 1D only. Original 00C926 posts broadcast 101 and
+// 024E10, opening and admitted menu modes. Original 00C926 posts broadcast 101 and
 // a root-targeted 102 before the fade; destruction runs on the event loop.
 template<class RouterLike>
 inline bool leave_opening_024E10(RouterLike& router,std::span<Word> r,std::span<Word> root) noexcept {
-    if(root.size()!=10||r[0x21FE]||root[8]||root[3]!=0x1D||root[0]!=1||r[0x2085]||
-       r[0x2C9B4]!=0||r[0x2C9BE]!=0x1D||!root[6]||root[6]>32)return false;
-    root[4]=1;
+    if(root.size()!=10||r[0x21FE]!=root[8]||(root[8]&&!generic_menu_mode(root[8]))||root[0]!=1||r[0x2085]||!root[6]||root[6]>32)return false;
+    const auto mode=menu_native::read_mode(r,root[3]);if(!mode)return false;
+    root[4]=static_cast<Word>(mode->index);
     RetailObjectHeap heap;if(!heap.bind_existing(r))return false;
     const Word list=root[1];const auto ptr=heap.lock(list);if(!ptr||!near_room(r,*ptr,2))return false;
     const Word low=r[*ptr],high=r[*ptr+1];root[0]=0;
@@ -103,7 +110,7 @@ inline bool leave_opening_024E10(RouterLike& router,std::span<Word> r,std::span<
     if(!router.invoke({0x01C278,leaving})||!router.invoke({0x01C278,next}))return false;
     r[0x22D4]=0xF0;
     // 00D88A/00D8E5, direction 1, ending with 00D9A4(7FFF).
-    const auto palette=menu_native::far(r[0xADA7],r[0xADA8]);
+    const auto palette=menu_native::far(r[0xADA7+2u*root[8]],r[0xADA8+2u*root[8]]);
     if(!palette||!menu_native::room(r,*palette+0x2C,256))return false;
     const unsigned step=32u/root[6];
     auto fade=[&](unsigned f){++r[0x1408];for(unsigned i=0;i<256;++i){
@@ -111,6 +118,8 @@ inline bool leave_opening_024E10(RouterLike& router,std::span<Word> r,std::span<
         for(unsigned shift:{0u,5u,10u}){const unsigned v=(c>>shift)&31u;out|=static_cast<Word>((v+((31u-v)*f>>5))<<shift);}r[0x2B00+i]=out;}};
     for(unsigned f=0;f<31;f+=step)fade(f);
     fade(31);++r[0x1408];std::fill_n(r.begin()+0x2B00,256,Word{0x7FFF});
-    const std::array<Word,1> stop{15};return router.invoke({0x025B3F,stop});
+    const std::array<Word,1> stop{15};
+    if(!router.invoke({0x025B3F,stop}))return false;
+    return !root[8]||root[8]==0x1A||router.invoke({0x01C954,{}});
 }
 } // namespace care::runtime::startup

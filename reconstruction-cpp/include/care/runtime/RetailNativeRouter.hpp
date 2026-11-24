@@ -33,6 +33,9 @@ struct Router final {
     std::uint32_t blocked_parent{},blocked_target{};
     // Explicit host clock policy for finite original video waits.
     bool logical_video_waits{};
+    // Scoped host representation of the four original constructor stack words.
+    std::span<const delegate::Word> menu_stack_record{};
+    [[nodiscard]] bool post_menu_input(delegate::Word event,delegate::Word bits=0) noexcept;
     [[nodiscard]] bool advance_opening_clock(bool video) noexcept;
     [[nodiscard]] bool invoke_event_handler(std::uint32_t target, delegate::Word handle,
                                              std::span<const delegate::Word> arguments) noexcept;

@@ -5,6 +5,9 @@
 #include <array>
 
 namespace care::runtime::startup {
+inline constexpr bool generic_menu_mode(Word mode) noexcept {
+    return mode==0x1D||mode==0x1A||mode==0x1C||mode==0x1B||mode==0x0F||mode==0x10||mode==0x11||mode==0x20;
+}
 // 0294D8 -> 0160EE/016182/01610D: cold, empty settings-store path.
 // Existing saved records stop here; packed-record update and eviction are
 // not reconstructed. 0161B5 sums 150 words, skips 27B6 and includes 27B7.
@@ -29,6 +32,16 @@ inline CoreResult cold_settings_0294D8(std::span<Word> r) noexcept {
     r[0x27B6]=settings_checksum_0161B5(r);
     r[0x21FB]=0;r[0x21FC]=0;r[0x21FF]=0x10;
     return {true,0};
+}
+
+// 01610D/016895/0161F7: the existing single 14-bit record is rewritten
+// in place. Other records or record sizes still require the general store.
+inline bool update_single_settings_01610D(std::span<Word> r,Word settings) noexcept {
+    if(!near_room(r,0x27B7)||r[0x2305]!=10||r[0x2306]!=14||settings>0x3FFF||
+       (r[0x2720]&0xC000)!=0x8000||r[0x2721]!=2||r[0x27B6]!=settings_checksum_0161B5(r)||
+       std::any_of(r.begin()+0x2722,r.begin()+0x27B6,[](Word w){return w!=0;})||r[0x27B7])return false;
+    r[0x21FD]=settings;r[0x2720]=static_cast<Word>(0x8000|settings);
+    r[0x27B6]=settings_checksum_0161B5(r);return true;
 }
 
 // 00C1FD..00C3C4: both page descriptor counts, rectangle extents and
@@ -139,10 +152,11 @@ inline std::optional<SceneEntry> scene_entry_00C3C6(std::span<Word> r,
 // selects the loaded resource tables. No sample playback is implied.
 inline bool start_opening_music_01C7D1(std::span<Word> r,Word id,Word gain) noexcept {
     using namespace menu_native;
-    if(!near_room(r,0x3405)||r[0x2178]!=1||(r[0x2232]&1)||r[0x2199]!=0xFFFF||id!=0x8003||!room(r,0x80BE5,2))return false;
+    if(!near_room(r,0x3405)||r[0x2178]!=1||(r[0x2232]&1)||r[0x2199]!=0xFFFF||(id!=0x8003&&id!=0x8006&&id!=0x8001)||!room(r,0x80BE5,2))return false;
     const auto table=far(r[0x80BE6],r[0x80BE5]);
-    if(!table||!room(r,*table+6,2))return false;
-    const Word offset=r[*table+6],segment=r[*table+7];
+    const unsigned slot=2u*(id&0x7FFF);
+    if(!table||!room(r,*table+slot,2))return false;
+    const Word offset=r[*table+slot],segment=r[*table+slot+1];
     const auto song=far(segment,offset);if(!song||*song<0x8000||!room(r,*song))return false;
     for(unsigned i=0;i<4;++i){r[0x22E2+2*i]=0;r[0x22E3+2*i]=std::array<Word,4>{0x20B4,0x20C4,0x20E4,0x2123}[i];}
     r[0x225E]=std::min<Word>(gain,127);r[0x2232]|=0x201;
@@ -156,7 +170,7 @@ inline bool start_opening_music_01C7D1(std::span<Word> r,Word id,Word gain) noex
 // rings are admitted by this path.
 inline bool finish_opening_pages_00C809(std::span<Word> r) noexcept {
     using namespace menu_native;
-    if(!near_room(r,0x3E03)||(r[0x2052]!=0&&r[0x2052]!=0x1D)||r[0x201A]||r[0x2085])return false;
+    if(!near_room(r,0x3E03)||(r[0x2052]!=0&&!generic_menu_mode(r[0x2052]))||r[0x201A]||r[0x2085])return false;
     std::array<std::uint32_t,2> source{};
     for(unsigned i=0;i<2;++i){
         const auto p=0x201D+16*i,cam=0xDDE + 8*i;
@@ -185,7 +199,7 @@ inline bool finish_opening_pages_00C809(std::span<Word> r) noexcept {
 // quanta. Each channel uses the original 5-bit formula and keeps bit 15.
 inline bool fade_in_00D7BF(std::span<Word> r,Word mode,Word speed) noexcept {
     using namespace menu_native;
-    if((mode!=0&&mode!=0x1D)||!near_room(r,0x2FFF)||!room(r,0xADA7+2u*mode,2))return false;
+    if((mode!=0&&!generic_menu_mode(mode))||!near_room(r,0x2FFF)||!room(r,0xADA7+2u*mode,2))return false;
     const auto palette=far(r[0xADA7+2u*mode],r[0xADA8+2u*mode]);
     if(!palette||!room(r,*palette+0x2C,256))return false;
     const unsigned step=32u/std::max<unsigned>(speed,1);if(!step)return false;

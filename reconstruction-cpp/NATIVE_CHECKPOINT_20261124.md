@@ -1,3 +1,36 @@
+# Interactive menu and Learning Zone checkpoint
+
+The original B4D4 menu entry, input handlers and BB92 selection-marker
+constructors are connected to the registry, sprite allocator, palette,
+scheduler and event queues. The normalized host input adapter admits
+direction, release, confirm and help events; it does not reconstruct
+physical GPIO controller polling. Timed transitions release the prior
+menu, marker and scene objects, stop the old audio resource where
+required, and load the next original resource and object table.
+
+The original-cartridge test navigates all three main-menu choices,
+checks release latching and palette/marker updates, confirms Learning
+Zone, waits for the original delayed mode-change request, traverses
+mode 1A into mode 1B under the neutral compatibility profile, and
+confirms Color Champion (mode 13). Mode 13 itself is not entered by
+this test. The optional difficulty branch and other admitted menu
+modes have not received the same end-to-end validation.
+
+Reproduce the selector snapshot with:
+
+    care_native --boot-probe care.bin --compatible-system --logical-video --opening-quanta 1020 --zone-probe --ram-out zone.bin
+    care_frame_probe care.bin zone.bin zone.ppm
+
+The diagnostic reached mode 1B with Color Champion highlighted, 1222
+logical timer quanta, 922 completed event handlers, 15020 native router
+calls, 25 registered objects, no event frontier and zero external calls.
+Release CTest 53/53 passed; targeted ASan/UBSan 3/3 passed.
+The explicit logical-clock and compatibility-profile limitations remain.
+Audible playback, physical controller polling, native activity entry
+and a Windows executable have not been verified.
+
+---
+
 # Original title-to-main-menu transition
 
 The native cold-start path now executes the opening animation and its original
