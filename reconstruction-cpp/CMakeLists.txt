@@ -12,6 +12,7 @@ add_library(care_runtime STATIC
   src/audio/RetailEffectScheduler.cpp
   src/audio/RetailPhysicalVoices.cpp
   src/audio/RetailVoiceAllocator.cpp
+  src/audio/RetailSamplePlayback.cpp
   src/activities/ShapeSorterRuntime.cpp
   src/runtime/RetailMassBatch.cpp
   src/runtime/RetailLinkedPrimitives.cpp
@@ -62,6 +63,10 @@ if(BUILD_TESTING)
   add_executable(retail_effect_scheduler_tests tests/retail_effect_scheduler_tests.cpp)
   target_link_libraries(retail_effect_scheduler_tests PRIVATE care_runtime)
   add_test(NAME retail_effect_scheduler_tests COMMAND retail_effect_scheduler_tests)
+
+  add_executable(retail_sample_playback_tests tests/retail_sample_playback_tests.cpp)
+  target_link_libraries(retail_sample_playback_tests PRIVATE care_runtime)
+  add_test(NAME retail_sample_playback_tests COMMAND retail_sample_playback_tests)
 
   add_executable(retail_voice_allocator_tests tests/retail_voice_allocator_tests.cpp)
   target_link_libraries(retail_voice_allocator_tests PRIVATE care_runtime)
