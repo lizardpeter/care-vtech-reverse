@@ -13,11 +13,11 @@ inline bool color_player_014C58(RouterLike& router,std::span<Word> r,std::span<W
        !menu_native::room(r,arg,6)||r[arg]!=0x4643||r[arg+1]<0x431||r[arg+1]>0x435)return false;
     const Word type=r[arg+1];o[12]=low;o[13]=high;o[11]=o[9]=o[10]=o[5]=0xFFFF;
     o[2]=o[8]=o[3]=o[7]=o[14]=0;o[0]=0x17;
-    if((type==0x434&&(r[0x21FD]&2)==0)||(type==0x435&&(r[0x21FD]&2)!=0)){
+    if((type==0x434&&(r[0x21FD]&2)!=0)||(type==0x435&&(r[0x21FD]&2)==0)){
         const std::array<Word,7> gone{0x101,low,high,1,0,0,0};return router.invoke({0x01C278,gone});
     }
     const Word player=type<0x434?type-0x431:3;
-    r[0xF+2*player]=low;r[0x10+2*player]=high;o[4]=o[6]=player;o[2]=(type==0x431||type==0x434)?1:0;
+    r[0xF+2*player]=low;r[0x10+2*player]=high;o[4]=o[6]=player;o[2]=(type==0x431||type==0x435)?1:0;
     const auto slot=allocate_sprite_00F062(r,0x34,low,high,r[arg+2],r[arg+3]);if(!slot)return false;
     o[11]=*slot;o[1]=1;r[0x659+16u*(*slot)]|=0x2000;
     return sprite_animation_00EF45(r,*slot,r[arg+4],0)&&transfer_sprite_00DE9C(r,*slot);

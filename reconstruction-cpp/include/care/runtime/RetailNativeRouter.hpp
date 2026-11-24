@@ -33,6 +33,8 @@ struct Router final {
     std::uint32_t blocked_parent{},blocked_target{};
     // Explicit host clock policy for finite original video waits.
     bool logical_video_waits{};
+    // Explicit host gravity assumption; retail setter caller not recovered.
+    delegate::Word color_gravity{};
     // Scoped host representation of the four original constructor stack words.
     std::span<const delegate::Word> menu_stack_record{};
     [[nodiscard]] bool post_menu_input(delegate::Word event,delegate::Word bits=0) noexcept;

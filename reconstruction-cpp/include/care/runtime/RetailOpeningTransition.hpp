@@ -65,18 +65,27 @@ inline bool release_opening_object(RouterLike& router,std::span<Word> r,Word low
     unsigned i=found.value,p=record_at(i);const Word descriptor=r[p],handle=r[p+4];
     const auto key=std::uint32_t(low)|(std::uint32_t(high)<<16);
     const unsigned identity=(low&0x3FFu);
-    if((key>>10)!=descriptor||!identity||identity>512||(descriptor!=0xBC6B&&descriptor!=0xB99C&&descriptor!=0xBB92&&descriptor!=0xB4D4&&descriptor!=0xB3A8))return false;
+    if((key>>10)!=descriptor||!identity||identity>512||(descriptor!=0xBC6B&&descriptor!=0xB99C&&descriptor!=0xBB92&&descriptor!=0xB4D4&&descriptor!=0xB3A8&&descriptor!=0xB9D8&&descriptor!=0xBC2F&&descriptor!=0xBE15&&descriptor!=0xBE45))return false;
     const auto dtor=menu_native::target(r,r[descriptor+3]);
-    if(!dtor||*dtor!=(descriptor==0xBC6B?0x029789u:descriptor==0xB99C?0x028AE2u:descriptor==0xBB92?0x026CFCu:descriptor==0xB3A8?0x014DADu:0x018744u))return false;
+    if(!dtor||*dtor!=(descriptor==0xBC6B?0x029789u:descriptor==0xB99C?0x028AE2u:descriptor==0xBB92?0x026CFCu:descriptor==0xB3A8?0x014DADu:descriptor==0xB9D8?0x017E7Fu:descriptor==0xBC2F?0x02B18Fu:descriptor==0xBE15?0x02741Eu:descriptor==0xBE45?0x028E1Bu:0x018744u))return false;
     RetailObjectHeap heap;if(!heap.bind_existing(r))return false;
     const auto existing=heap.locked_payload(handle);
     const auto payload=existing?existing:heap.lock(handle);if(!payload)return false;
     const auto o=heap.locked_words(handle,r[descriptor]);
-    const unsigned key_offset=descriptor==0xB3A8?12:0;
+    const unsigned key_offset=descriptor==0xB3A8?12:descriptor==0xB9D8?16:(descriptor==0xBC2F||descriptor==0xBE15)?2:0;
     if(!o||o->size()<key_offset+2||(*o)[key_offset]!=low||(*o)[key_offset+1]!=high)return false;
+    auto cancel_timer=[&](unsigned k){
+        if((*o)[k]==0xFFFF)return true;
+        const std::array<Word,3> args{low,high,(*o)[k]};if(!router.invoke({0x026E30,args}))return false;
+        (*o)[k]=0xFFFF;return true;
+    };
     if(descriptor==0xB3A8){
-        // Inactive variant has no timers or sprite yet. Active teardown remains separate.
-        if((*o)[9]!=0xFFFF||(*o)[10]!=0xFFFF||(*o)[11]!=0xFFFF)return false;
+        if(!cancel_timer(9)||!cancel_timer(10))return false;
+        if((*o)[11]!=0xFFFF&&!release_opening_sprite(router,r,(*o)[11]))return false;
+    }else if(descriptor==0xB9D8){
+        for(unsigned k:{0u,1u,2u,4u,3u,6u,5u})if(!cancel_timer(k))return false;
+    }else if(descriptor==0xBE45){if(!cancel_timer(2))return false;
+    }else if(descriptor==0xBC2F||descriptor==0xBE15){if((*o)[1]!=0xFFFF&&!release_opening_sprite(router,r,(*o)[1]))return false;
     }else if(descriptor==0xB4D4){
         for(unsigned k=9;k<15;k+=2){const Word lo=(*o)[k],hi=(*o)[k+1];
             if(lo||hi){const auto child=find_registry_key_02103D(r,lo,hi);
@@ -100,13 +109,13 @@ inline bool release_opening_object(RouterLike& router,std::span<Word> r,Word low
 // a root-targeted 102 before the fade; destruction runs on the event loop.
 template<class RouterLike>
 inline bool leave_opening_024E10(RouterLike& router,std::span<Word> r,std::span<Word> root) noexcept {
-    if(root.size()!=10||r[0x21FE]!=root[8]||(root[8]&&!generic_menu_mode(root[8]))||root[0]!=1||r[0x2085]||!root[6]||root[6]>32)return false;
+    if(root.size()!=10||r[0x21FE]!=root[8]||(root[8]&&!generic_menu_mode(root[8])&&root[8]!=0x13)||root[0]!=(root[8]==0x13?2:1)||r[0x2085]||!root[6]||root[6]>32)return false;
     const auto mode=menu_native::read_mode(r,root[3]);if(!mode)return false;
     root[4]=static_cast<Word>(mode->index);
     RetailObjectHeap heap;if(!heap.bind_existing(r))return false;
-    const Word list=root[1];const auto ptr=heap.lock(list);if(!ptr||!near_room(r,*ptr,2))return false;
-    const Word low=r[*ptr],high=r[*ptr+1];root[0]=0;
-    if(!release_opening_object(router,r,low,high))return false;
+    const Word list=root[1],count=root[0];const auto ptr=heap.lock(list);if(!ptr||!near_room(r,*ptr,2u*count))return false;
+    root[0]=0;
+    for(unsigned i=0;i<count;++i)if(!release_opening_object(router,r,r[*ptr+2*i],r[*ptr+2*i+1]))return false;
     if(heap.unlock(list)==RetailObjectHeap::ReleaseResult::Missing||heap.erase(list)==RetailObjectHeap::ReleaseResult::Missing)return false;
     std::fill_n(r.begin()+0x201D,0x20,Word{0});std::fill_n(r.begin()+0x203D,0x14,Word{0});
     r[0x2051]=r[0x2085]=r[0x201A]=r[0x2053]=0;r[0x2086]=r[0x2087]=0xFFFF;

@@ -7,6 +7,7 @@
 #include <care/runtime/RetailOpeningEvents.hpp>
 #include <care/runtime/RetailOpeningTransition.hpp>
 #include <care/runtime/RetailColorStartup.hpp>
+#include <care/runtime/RetailColorMovement.hpp>
 #include <care/runtime/RetailMenuFlow.hpp>
 #include <care/runtime/RetailRawRegistry.hpp>
 #include <care/runtime/RetailObjectHeap.hpp>
@@ -61,18 +62,35 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
                     const std::array<Word,4> timer{o[12],o[13],delay,1};
                     const auto slot=invoke_value({0x026D55,timer});if(!slot||*slot>=50)return stop(0x026D55);
                     o[9]=static_cast<Word>(*slot);
-                    // Immediate AI movement is not yet admitted.
-                    return stop(0x01530E);
+                    if(!color_npc_01530E(*this,r,o,color_gravity))return stop(0x01530E);
                 }
-            }else if(target==0x014E43&&o[0]==0x17&&!o[14]&&!o[1]){
-                Word active=1;if(!advance_opening_animation_00F330(*this,r,o[11],active))return stop(0x00F330);o[1]=!active;
+            }else if(target==0x0153B7&&a[2]==0&&a[4]==0){
+                if(a[1]==2){if(!o[2]&&o[9]!=0xFFFF){const std::array<Word,3> cancel{o[12],o[13],o[9]};if(!invoke({0x026E30,cancel}))return stop(0x026E30);o[9]=0xFFFF;}}
+                else if(a[1]==3||a[1]==5||a[1]==6){if(!color_round_player_event(*this,r,o,a[1],color_gravity))return stop(0x0153B7);}
+                else return stop(target);
+            }else if(target==0x01530E&&a[2]==0&&a[1]==o[9]){
+                if(!color_npc_01530E(*this,r,o,color_gravity))return stop(0x01530E);
+            }else if(target==0x014E43){
+                if(!color_player_tick_014E43(*this,r,o))return stop(0x014E43);
+            }else if(target==0x014F51){
+                if(o[0]<0x19){
+                    Word direction=0xFFFF;switch(a[1]){case 1:direction=0;break;case 0x20:direction=1;break;case 2:direction=2;break;case 0x10:direction=3;break;}
+                    if(direction!=0xFFFF){o[7]=direction;bool moved=false;
+                        if(!r[0x35]){const auto m=color_try_move_014FE7(r,o,color_gravity);if(!m)return stop(0x014FE7);moved=*m;}
+                        if(moved||o[0]!=0x18){o[0]=moved?0x1D:0x18;if(!color_player_animation_015115(*this,r,o))return stop(0x015115);}
+                    }
+                }
+            }else if(target==0x0150FF){if(o[0]<0x19&&o[0]!=0x17){o[0]=0x17;if(!color_player_animation_015115(*this,r,o))return stop(0x015115);}}
+            else if(target==0x0155FE){const std::array<Word,4> cue{0x2164,0x7F,0x4F,0x8001};if(!invoke_value({0x0258EA,cue}))return stop(0x0258EA);
             }else return stop(target);
             ++native_invocations;return true;
         }
         if(desc==0xBC2F||desc==0xBE15){
             const auto object=heap.locked_words(handle,4);if(!object)return stop(target);auto o=*object;
             if(o[1]>=100)return stop(target);
-            if(desc==0xBC2F&&target==0x02B1B9){
+            if((desc==0xBC2F&&target==0x02B1A6)||(desc==0xBE15&&target==0x027435)){
+                if(!release_opening_object(*this,r,o[2],o[3]))return stop(0x021338);
+            }else if(desc==0xBC2F&&target==0x02B1B9){
                 if(a[1]>r[0x33])return stop(target);
                 o[0]=a[1];if(!sprite_animation_00EF45(r,o[1],r[0x21FD]&1,o[0])||!transfer_sprite_00DE9C(r,o[1]))return stop(0x02B1C9);
             }else if(desc==0xBE15&&target==0x027443){
@@ -103,13 +121,25 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
                 const Word cue=((r[0x3D2C]+r[0x3D2D])&1)?0xC017:0xC018;
                 const std::array<Word,4> reveal{cue,0x46,0x3F,1},prompt{0x2138,0x7F,0x4F,0x8001};
                 if(!invoke_value({0x0258EA,reveal})||!invoke_value({0x0258EA,prompt}))return stop(0x0258EA);
-            }else if(target==0x017F5A&&a[2]==0&&a[1]==o[4]&&o[14]==1&&o[13]<16&&!o[18]){
-                if(!color_page_position_01441F(r,1,r[0xDEA],static_cast<Word>(r[0xDEB]+9)))return stop(0x01441F);
+            }else if(target==0x017F5A&&a[2]==0&&a[1]==o[4]&&(o[14]==1||o[14]==2)&&o[13]<16&&!o[18]){
+                const bool reveal=o[14]==1;
+                if(!color_page_position_01441F(r,1,r[0xDEA],static_cast<Word>(r[0xDEB]+(reveal?9:-9))))return stop(0x01441F);
+                if(!reveal){if(r[0x42]>4)return stop(0x017F5A);for(unsigned i=0;i<r[0x42];++i){const Word sprite=r[0x3E + i];if(sprite>=100)return stop(0x00ED0F);r[0x65B+16u*sprite]+=9;if(!transfer_sprite_00DE9C(r,sprite))return stop(0x00ED0F);}}
                 if(++o[13]==16){
                     const std::array<Word,3> cancel{o[16],o[17],o[4]};if(!invoke({0x026E30,cancel}))return stop(0x026E30);o[4]=0xFFFF;
+                    if(!reveal){
+                        for(unsigned i=0;i<r[0x42];++i){const std::array<Word,7> reset{0x2034,r[0x36+2*i],r[0x37+2*i],6,0,0,0};if(!invoke({0x01C278,reset}))return stop(0x01C278);}
+                        if(!color_round_begin_0181DE(r))return stop(0x0181DE);
+                        o[14]=1;o[13]=0;
+                        const std::array<Word,4> timer{o[16],o[17],0x8C,1};const auto slot=invoke_value({0x026D55,timer});if(!slot||*slot>=50)return stop(0x026D55);o[4]=static_cast<Word>(*slot);
+                        const std::array<Word,4> cue{Word((r[0x3D2C]+r[0x3D2D])&1?0xC017:0xC018),0x46,0x3F,1};if(!invoke_value({0x0258EA,cue}))return stop(0x0258EA);
+                        for(unsigned i=0;i<4;++i){const std::array<Word,7> slide{0x2034,r[0xF+2*i],r[0x10+2*i],5,0,0,0};if(!invoke({0x01C278,slide}))return stop(0x01C278);}
+                        ++native_invocations;return true;
+                    }
                     menu_native::RandomPermutation rng{};rng.seed=r[0x2308];if(!rng.init(7))return stop(0x018406);
                     std::optional<Word> song;for(unsigned i=0;i<7;++i){song=rng.next();if(!song)return stop(0x018406);}
                     r[0x2308]=rng.seed;o[15]=r[0xBD4C+*song];
+                    if(r[0x2199]!=0xFFFF){if(!invoke({0x01C954,{}}))return stop(0x01C954);}
                     if(!start_opening_music_01C7D1(r,o[15],0x2D,0x3F))return stop(0x01C7D1);
                     const Word delay=static_cast<Word>(0x1388+(static_cast<Word>(r[0x3D2C]+r[0x3D2D])%0xDAC));
                     const std::array<Word,4> timer{o[16],o[17],delay,0};const auto slot=invoke_value({0x026D55,timer});
@@ -129,6 +159,31 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
                 const std::array<Word,7> score{0x2034,r[0xB],r[0xC],r[0x34],0,0,0};if(!invoke({0x01C278,score}))return stop(0x01C278);
                 const std::array<Word,4> deadline{o[16],o[17],3000,0};const auto dt=invoke_value({0x026D55,deadline});
                 if(!dt||*dt>=50)return stop(0x026D55);o[1]=static_cast<Word>(*dt);
+            }else if(target==0x017F5A&&a[2]==0&&a[1]==o[1]&&o[1]!=0xFFFF&&!o[18]){
+                o[1]=0xFFFF;
+                const std::array<Word,4> score_timer{o[16],o[17],0x1518,0},lock_timer{o[16],o[17],0x1068,0};
+                const auto st=invoke_value({0x026D55,score_timer}),lt=invoke_value({0x026D55,lock_timer});if(!st||!lt||*st>=50||*lt>=50)return stop(0x026D55);o[3]=static_cast<Word>(*st);o[6]=static_cast<Word>(*lt);
+                const std::array<Word,4> cue{0xC01F,0x46,0x3F,1};if(!invoke_value({0x0258EA,cue}))return stop(0x0258EA);
+            }else if(target==0x017F5A&&a[2]==0&&a[1]==o[6]&&o[6]!=0xFFFF&&!o[18]){
+                o[6]=0xFFFF;r[0x35]=1;
+            }else if(target==0x017F5A&&a[2]==0&&a[1]==o[3]&&o[3]!=0xFFFF&&!o[18]){
+                o[3]=0xFFFF;if(r[0x21FD]&2)return stop(0x018155);
+                for(unsigned i=1;i<4;++i){const std::array<Word,7> cancel{0x2034,r[0xF+2*i],r[0x10+2*i],2,0,0xA,0};if(!invoke({0x01C278,cancel}))return stop(0x01C278);}
+                r[0x42]=0;
+                for(unsigned i=0;i<4;++i){const std::array<Word,7> score{0x2034,r[0xF+2*i],r[0x10+2*i],3,0,0,0};if(!invoke({0x01C278,score}))return stop(0x01C278);}
+                const std::array<Word,4> timer{o[16],o[17],0xA8C,0};const auto slot=invoke_value({0x026D55,timer});if(!slot||*slot>=50)return stop(0x026D55);o[0]=static_cast<Word>(*slot);
+            }else if(target==0x017F5A&&a[2]==0&&a[1]==o[0]&&o[0]!=0xFFFF&&!o[18]){
+                o[0]=0xFFFF;if(r[0x34]==r[0x33]){
+                    const auto category=menu_native::color_rating_018469(r[0x21FD],r[0x43],r[0x44]);
+                    const std::array<Word,7> next{0x2003,r[0x2209],r[0x220A],menu_native::color_feedback_mode(category),0x0804,0x05DC,0};
+                    if(!invoke({0x01C278,next}))return stop(0x0295B9);
+                    ++native_invocations;return true;
+                }
+                o[14]=2;o[13]=0;
+                const std::array<Word,4> timer{o[16],o[17],0x8C,1};const auto slot=invoke_value({0x026D55,timer});if(!slot||*slot>=50)return stop(0x026D55);o[4]=static_cast<Word>(*slot);
+                const std::array<Word,7> blank{0x200F,r[9],r[0xA],10,0,0,0};if(!invoke({0x01C278,blank}))return stop(0x01C278);
+            }else if(target==0x017F5A&&a[2]==0&&a[1]==o[5]&&o[5]!=0xFFFF&&!o[18]){
+                const std::array<Word,1> resume{o[15]};if(!invoke({0x01C97B,resume}))return stop(0x01C97B);o[5]=0xFFFF;
             }else return stop(target);
             ++native_invocations;return true;
         }
@@ -384,7 +439,10 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
 // The original registered target and 01C278 queue still control dispatch.
 bool Router::post_menu_input(delegate::Word event,delegate::Word bits) noexcept {
     auto r=memory.ram;
-    if(!logical_video_waits||blocked_target||!startup::near_room(r,0x22D1)||!startup::generic_menu_mode(r[0x21FE])||r[0x22CD]!=0xB3A6)return false;
+    if(!logical_video_waits||blocked_target||!startup::near_room(r,0x22D1))return false;
+    const bool color=r[0x21FE]==0x13&&r[0x22CD]==0xB97C;
+    if(!color&&(!startup::generic_menu_mode(r[0x21FE])||r[0x22CD]!=0xB3A6))return false;
+    if(color&&event==0x2101)return false;
     if(event!=0x2105&&event!=0x2107&&event!=0x2101&&event!=0x2103)return false;
     if(event==0x2105){if(bits!=0x10&&bits!=0x20&&bits!=1&&bits!=2)return false;}
     else if(bits)return false;
@@ -456,7 +514,7 @@ bool Router::invoke_impl(delegate::Invocation request,
     if(logical_video_waits&&native_startup_tables&&request.args.empty()&&!value){
         auto r=memory.ram;
         if(request.target_word==0x01494E){
-            if(r[0x21FE]==0x13&&!startup::sync_color_pages(r))return false;
+            if(r[0x21FE]==0x13&&r[0x22D4]!=0xF0&&!startup::sync_color_pages(r))return false;
             if(!startup::opening_idle_video_01494E(r))return false;
             ++native_invocations;return true;
         }

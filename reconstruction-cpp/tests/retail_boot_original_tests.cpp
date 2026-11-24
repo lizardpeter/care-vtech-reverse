@@ -6,6 +6,7 @@
 #include <care/runtime/RetailRawRegistry.hpp>
 #include <care/runtime/RetailRootStartup.hpp>
 #include <care/runtime/RetailColorStartup.hpp>
+#include <care/runtime/RetailColorMovement.hpp>
 #include <care/runtime/RetailSceneChildStartup.hpp>
 #include <care/runtime/RetailObjectHeap.hpp>
 #include <care/runtime/RetailMenuSprites.hpp>
@@ -180,7 +181,7 @@ int main(int argc,char** argv){
     direct::State logical_memory{logical_object,logical_ram};
     care::audio::retail::State logical_audio{logical_ram,{},true};
     native::Router logical{logical_memory};logical.audio_effects=&logical_audio;
-    logical.native_startup_tables=true;logical.game_compatible_sysrom=true;logical.logical_video_waits=true;
+    logical.native_startup_tables=true;logical.game_compatible_sysrom=true;logical.logical_video_waits=true;logical.color_gravity=2;
     const auto booted=boot::probe_02B9A5<true>(logical,logical_ram);
     auto& l=logical_ram;
     CHECK(booted.reached_event_loop&&booted.completed_calls==11&&booted.blocked_target==0x0240CA);
@@ -329,11 +330,49 @@ int main(int argc,char** argv){
     const unsigned activation_wait=l[0x1F13+5u*waitslot+3];CHECK(activation_wait>=1250&&activation_wait<=2125);
     advance(activation_wait-1);CHECK(l[0x35]==1&&l[0x34]==0);
     CHECK(logical.advance_opening_clock(true));const auto activation=drain();
-    CHECK(activation.status==startup::StepStatus::Blocked&&logical.blocked_target==0x01530E);
+    CHECK(activation.status==startup::StepStatus::Idle&&!logical.blocked_target);
     CHECK(l[0x35]==0&&l[0x34]==1&&l[0x2232]&0x400);
     const auto target_id=startup::find_registry_key_02103D(l,l[9],l[0xA]);CHECK(target_id.ok&&target_id.value!=0xFFFF);
     const auto target_obj=live.lock(l[startup::record_at(target_id.value)+4]);CHECK(target_obj&&l[*target_obj]==l[8]);
     CHECK(live.unlock(l[startup::record_at(target_id.value)+4])!=RetailObjectHeap::ReleaseResult::Missing);
+    const auto player_id=startup::find_registry_key_02103D(l,l[0xF],l[0x10]);CHECK(player_id.ok&&player_id.value!=0xFFFF);
+    const Word ph=l[startup::record_at(player_id.value)+4];
+    auto player_state=[&](){const auto ptr=live.lock(ph);CHECK(ptr);std::array<Word,26> o{};std::copy_n(l.begin()+*ptr,26,o.begin());CHECK(live.unlock(ph)!=RetailObjectHeap::ReleaseResult::Missing);return o;};
+    const auto before_jump=player_state();CHECK(before_jump[5]==0xFFFF);
+
+    // Up enters the bottom row via the original wrap; down enters row zero.
+    const Word direction=l[0x27]==0xF?0x10:0x20;
+    CHECK(logical.post_menu_input(0x2105,direction));CHECK(drain().status==startup::StepStatus::Idle);
+    const auto jumping=player_state();CHECK(jumping[0]==0x1D&&jumping[5]<3&&jumping[15]==0x100);
+    CHECK(l[0x27+4*jumping[5]+jumping[6]]==0xF);
+    advance(320);const auto landed=player_state();CHECK(landed[0]==0x17&&landed[15]==0x101);
+    const unsigned sprite=0x655+16u*landed[11];CHECK(l[sprite+5]==jumping[21]&&l[sprite+6]==jumping[22]);
+    CHECK(logical.post_menu_input(0x2107));CHECK(drain().status==startup::StepStatus::Idle);
+    // Continue until round one locks and the original scoring event fires.
+    advance(1030);CHECK(l[0x35]==0);advance(450);CHECK(l[0x35]==1);
+    const auto before_score=player_state();const bool correct=before_score[5]<3&&l[0x1B+4*before_score[5]+before_score[6]]==l[8];
+    CHECK(correct);advance(300);CHECK(l[0x43]==1);
+    const auto after_score=player_state();CHECK(after_score[0]==(correct?0x1C:0x19)||(!correct&&after_score[0]==0x1B));
+    // Advance through the hide/reveal cycle and next target selection.
+    const Word old_target=l[8];
+    for(unsigned i=0;i<4000&&l[0x34]<2;++i){CHECK(logical.advance_opening_clock(i%4==0));CHECK(drain().status==startup::StepStatus::Idle);}
+    CHECK(l[0x34]==2&&l[0x35]==0&&l[8]!=old_target&&l[0x43]==unsigned(correct)&&live.valid_chain());
+    // Round two deliberately leaves player zero off-board; the original
+    // timer must not credit that player. Continue all six normal rounds.
+    unsigned current_round=2;Word last_target=l[8];
+    for(unsigned i=0;i<40000;++i){
+        const auto rp=live.lock(1);CHECK(rp);const Word next_mode=l[*rp+3],pending=l[*rp+2];CHECK(live.unlock(1)!=RetailObjectHeap::ReleaseResult::Missing);
+        if(pending==1&&next_mode==0x22){CHECK(l[0x34]==6&&l[0x43]==1);break;}
+        CHECK(logical.advance_opening_clock(i%4==0));CHECK(drain().status==startup::StepStatus::Idle);
+        if(l[0x34]>current_round){CHECK(l[0x34]==current_round+1&&l[8]!=last_target);current_round=l[0x34];last_target=l[8];}
+        CHECK(l[0x43]==1);
+    }
+    const auto feedback=live.lock(1);CHECK(feedback&&l[*feedback+2]==1&&l[*feedback+3]==0x22&&l[*feedback+5]==4&&l[*feedback+6]==8);CHECK(live.unlock(1)!=RetailObjectHeap::ReleaseResult::Missing);
+    CHECK(current_round==6&&l[0x34]==6&&l[0x43]==1&&l[0x35]==1&&live.valid_chain());
+    // The feedback transition must destroy all color owners and release the
+    // top-level spawn list before reaching the still-unimplemented scene.
+    for(unsigned i=0;i<1500&&l[0x1D05]!=1;++i){CHECK(logical.advance_opening_clock(i%4==0));CHECK(drain().status==startup::StepStatus::Idle);}
+    CHECK(l[0x1D05]==1&&l[0xD96]==0&&l[0xD97]==0&&live.valid_chain());
     CHECK(logical.external_invocations==0);
     std::cout<<"Opening-to-Color-Champion: "<<executed<<" completed handlers, "<<logical.native_invocations<<" native calls, "<<l[0x1408]<<" logical video counts, frontier 0x"<<std::hex<<logical.blocked_target<<std::dec<<"\n";
     std::cout<<"Original interrupt opcodes verified; native startup calls "<<router.native_invocations

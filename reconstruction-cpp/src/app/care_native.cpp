@@ -66,6 +66,7 @@ int main(int argc,char** argv){
     router.audio_effects=&audio;
     router.native_startup_tables=true;
     router.logical_video_waits=logical;
+    if(logical){router.color_gravity=2;std::cout<<"Color movement uses provisional gravity 2; retail setter caller unresolved.\n";}
     if(logical)std::cout<<"Using explicit logical video quanta (not hardware timing).\n";
     if(compatible){
         if(!care::runtime::startup::GameCompatibleSystemRom::install(ram))return 2;
