@@ -1,5 +1,6 @@
 #pragma once
 #include <care/runtime/RetailMenuSprites.hpp>
+#include <care/runtime/RetailFeedbackRecords.hpp>
 
 namespace care::runtime::menu_native {
 // 0x00F330 reads nine frame words before following the sprite pointer
@@ -93,6 +94,26 @@ inline std::optional<SpriteScene> init_sprite_scene(std::span<const Word> rom,
         if(!add(d[0],d[1],0x42)||!add(d[2],d[3],0x42))return std::nullopt;
     }
     return scene;
+}
+// Preview all serialized feedback objects with the original group 0x4B.
+// Dynamic 4443 visibility, B99C event gating and audio are not modeled.
+inline std::optional<SpriteScene> init_feedback_scene(std::span<const Word> rom,Word mode) noexcept {
+    const auto records=read_feedback_records(rom,mode);
+    const auto bg=plan_background(rom,mode);
+    if(!records||!bg)return std::nullopt;
+    const auto h=decode_resource_header(rom,bg->resource);if(!h)return std::nullopt;
+    const auto pair=h->segment_inputs[2];const auto base=far(pair[1],pair[0]);
+    if(!base||(*base&63)||(*base>>6)>0xFFFF)return std::nullopt;
+    SpriteScene scene{};scene.mode=mode;scene.segment=static_cast<Word>(*base>>6);
+    scene.camera_x=h->raw[2];scene.camera_y=h->raw[3];
+    for(unsigned i=0;i<records->count;++i){
+        const auto& r=records->entries[i];
+        const auto cursor=start_animation(rom,0x4B,r.animation,r.x,r.y);
+        if(!cursor||scene.count>=scene.objects.size())return std::nullopt;
+        scene.initial_animation[scene.count]=r.animation;scene.object_type[scene.count]=r.type;
+        scene.objects[scene.count++]=*cursor;
+    }
+    scene.serialized=scene.count;return scene;
 }
 // Original 0x260CB switch at 0xB697 and 0x262D0 tables at 0xB6B3 / 0xB6B8.
 // The five base animations identify their original selector slots. Each
