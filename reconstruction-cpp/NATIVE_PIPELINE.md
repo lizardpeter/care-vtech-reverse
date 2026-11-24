@@ -681,6 +681,54 @@ The prior menu/scene digest and selector tests still pass.
 The full original runtime, Windows build, audio/timer integration and
 independent retail-equivalence validation remain outstanding.
 
+### Color Champion automatic timeline and shared feedback previews
+
+RetailColorRules.hpp and RetailColorState.hpp separate the existing
+round logic from graphics. RetailColorTimeline.hpp adds a host-driven
+event sequence using delay literals verified in the original LOW ROM:
+0x183CC (140), 0x18389/90 (5000 + remainder 3500), 0x180B4 (3000),
+0x180EA (4200), 0x180D8 (5400), 0x1815F (2700), 0x18172 (5800),
+and 0x152F3/9 (1300 + remainder 600). Delay conversion follows
+0x026D55's shift-right-two and clamp. Movement is locked independently
+of the later judgement and next-round boundaries. NPC policy follows
+0x1530E's stop-on-match, randomized four-direction enumeration,
+reverse exclusion and reservation checks. The original ballistic
+motion, NPC event handles, music output, board retraction, and
+exact hardware tick period are not implemented by this controller.
+
+RetailFeedbackRecords.hpp decodes both serialized sections of modes
+0x21, 0x22, 0x23 and 0x26: 17, 14, 15 and 13 records respectively.
+All 59 original BC6B records resolve the group 0x4B frame-zero
+entries (constructor call at 0x29729). The proposed feedback
+renderer previews all serialized objects; conditional 4443
+visibility and B99C prompt/event timing are not established.
+Post-activity choice zero returns to the activity selector and
+choice one replays the known last activity, following the
+0x18B21..0x18B39 branch. The window now defaults to the timed
+diagnostic (M at the idle activity selects manual), and the
+provisional host scheduler unit is 4 ms, independent of key presses.
+The target is blank during reveal and the silent music-wait period.
+
+Verification in this turn: both original chip SHA-1/CRC32 values
+were independently checked against the local Drive copies.
+GCC 14.2 -std=c++26 -O2 -DNDEBUG -Wall -Wextra -Werror and
+ASan/UBSan builds passed both new standalone test programs.
+The timeline API test used a test double for 1,024 sessions and
+8,192 rounds, checked the ten literal words in LOW, and validated
+all 59 feedback records and their frame-zero sprite counts.
+The separate actual ColorRoundState/RandomPermutation integration
+test executed 1,024 sessions, 8,192 rounds, and 61,315 observed NPC
+movement changes without occupancy or score mismatches. It checks
+the movement lock and one-time settlement. All six tested headers
+and two test sources were checked by Git blob hashes against the
+repository; these are focused standalone builds, not a full checkout.
+The updated graphical MenuSession/X11 integration and new optional
+retail_timed_scene CTest have been committed but not yet compiled
+or run in this turn. The repository cannot be cloned from this
+working container; the connector was used for source changes.
+Do not claim the complete CTest gate or live feedback rendering
+has passed until the integrated build is executed.
+
 ## Batch scheduling
 
 A native coverage audit is generated first by
