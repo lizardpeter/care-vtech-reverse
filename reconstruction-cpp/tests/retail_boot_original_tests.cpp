@@ -5,6 +5,7 @@
 #include <care/runtime/RetailVideoStartup.hpp>
 #include <care/runtime/RetailRawRegistry.hpp>
 #include <care/runtime/RetailRootStartup.hpp>
+#include <care/runtime/RetailColorStartup.hpp>
 #include <care/runtime/RetailSceneChildStartup.hpp>
 #include <care/runtime/RetailObjectHeap.hpp>
 #include <care/runtime/RetailMenuSprites.hpp>
@@ -301,8 +302,40 @@ int main(int argc,char** argv){
     CHECK(logical.post_menu_input(0x2101));CHECK(drain().status==startup::StepStatus::Idle);
     const auto activity_root=live.lock(1);CHECK(activity_root&&l[*activity_root+3]==0x13);CHECK(live.unlock(1)!=RetailObjectHeap::ReleaseResult::Missing);
 
+    advance(100);
+    CHECK(logical.advance_opening_clock(true));
+    const auto color_step=drain();
+    CHECK(color_step.status==startup::StepStatus::Idle&&l[0x21FE]==0x13&&l[0x1D05]==9&&live.valid_chain());
+    CHECK(l[0x33]==6&&l[0x34]==0&&l[0x35]==1&&l[0x43]==0&&l[0x44]==0);
+    CHECK(l[0x140A]==1&&l[0x140B]==1&&l[0x22CD]==0xB97C&&l[0xD97]==6&&l[0xD96]==42);
+    const auto game=startup::find_registry_key_02103D(l,l[0xD],l[0xE]);CHECK(game.ok&&game.value!=0xFFFF);
+    const Word game_handle=l[startup::record_at(game.value)+4];
+    auto inspect_game=[&](unsigned reveals){const auto g=live.lock(game_handle);CHECK(g&&l[*g+13]==reveals&&l[*g+14]==1);CHECK(live.unlock(game_handle)!=RetailObjectHeap::ReleaseResult::Missing);};
+    inspect_game(0);
+    std::array<unsigned,4> counts{};
+    CHECK(l[8]<4);for(unsigned i=0;i<12;++i){CHECK(l[0x1B+i]<4);++counts[l[0x1B+i]];}
+    CHECK((counts==std::array<unsigned,4>{3,3,3,3}));
+    // Verify every reveal against the original periodic scheduler, board
+    // coordinates and palette. These quanta are logical, not real time.
+    for(unsigned i=1;i<=16;++i){
+        advance(35);inspect_game(i);CHECK(l[0xDEB]==i*9&&l[0x2817]==l[0xDEB]-l[0xDE7]);
+        CHECK(l[0x35]==1&&l[0x34]==0&&live.valid_chain());
+        for(unsigned c=0;c<12;++c){const auto p=0x2B00+menu_native::color_palette_index(c);const auto& palette=menu_native::ColorTriplets[l[0x1B+c]];CHECK(std::equal(palette.begin(),palette.end(),l.begin()+p));}
+    }
+    CHECK(l[0x2199]>=0x8013&&l[0x2199]<=0x801A&&l[0x2199]!=0x8017&&l[0x219A]==0x3F);
+    const auto g=live.lock(game_handle);CHECK(g&&l[*g+4]==0xFFFF&&l[*g+2]<50&&l[*g+15]==l[0x2199]);CHECK(live.unlock(game_handle)!=RetailObjectHeap::ReleaseResult::Missing);
+    CHECK(!logical.blocked_target);
+    const auto timer_game=live.lock(game_handle);CHECK(timer_game);const Word waitslot=l[*timer_game+2];CHECK(waitslot<50);CHECK(live.unlock(game_handle)!=RetailObjectHeap::ReleaseResult::Missing);
+    const unsigned activation_wait=l[0x1F13+5u*waitslot+3];CHECK(activation_wait>=1250&&activation_wait<=2125);
+    advance(activation_wait-1);CHECK(l[0x35]==1&&l[0x34]==0);
+    CHECK(logical.advance_opening_clock(true));const auto activation=drain();
+    CHECK(activation.status==startup::StepStatus::Blocked&&logical.blocked_target==0x01530E);
+    CHECK(l[0x35]==0&&l[0x34]==1&&l[0x2232]&0x400);
+    const auto target_id=startup::find_registry_key_02103D(l,l[9],l[0xA]);CHECK(target_id.ok&&target_id.value!=0xFFFF);
+    const auto target_obj=live.lock(l[startup::record_at(target_id.value)+4]);CHECK(target_obj&&l[*target_obj]==l[8]);
+    CHECK(live.unlock(l[startup::record_at(target_id.value)+4])!=RetailObjectHeap::ReleaseResult::Missing);
     CHECK(logical.external_invocations==0);
-    std::cout<<"Opening-to-menu: "<<executed<<" completed handlers, "<<logical.native_invocations<<" native calls, "<<l[0x1408]<<" logical video counts, frontier 0x"<<std::hex<<next_mode.blocked_target<<std::dec<<"\n";
+    std::cout<<"Opening-to-Color-Champion: "<<executed<<" completed handlers, "<<logical.native_invocations<<" native calls, "<<l[0x1408]<<" logical video counts, frontier 0x"<<std::hex<<logical.blocked_target<<std::dec<<"\n";
     std::cout<<"Original interrupt opcodes verified; native startup calls "<<router.native_invocations
              <<", external calls "<<router.external_invocations<<", constructor frontier 0x"<<std::hex<<result.blocked_target
              <<", registry entries "<<std::dec<<ram[0x1D05]<<"\n";

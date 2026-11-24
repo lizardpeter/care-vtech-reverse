@@ -8,6 +8,9 @@ namespace care::runtime::startup {
 inline constexpr bool generic_menu_mode(Word mode) noexcept {
     return mode==0x1D||mode==0x1A||mode==0x1C||mode==0x1B||mode==0x0F||mode==0x10||mode==0x11||mode==0x20;
 }
+inline constexpr bool admitted_scene_mode(Word mode) noexcept {
+    return !mode||generic_menu_mode(mode)||mode==0x13;
+}
 // 0294D8 -> 0160EE/016182/01610D: cold, empty settings-store path.
 // Existing saved records stop here; packed-record update and eviction are
 // not reconstructed. 0161B5 sums 150 words, skips 27B6 and includes 27B7.
@@ -150,9 +153,9 @@ inline std::optional<SceneEntry> scene_entry_00C3C6(std::span<Word> r,
 // 024F3F -> 01C7D1(8003,0028,7FF0,3). Cold, inactive music,
 // bank 1: 01C87C resolves the negative ID through 8:0BE5, and 00AD8B
 // selects the loaded resource tables. No sample playback is implied.
-inline bool start_opening_music_01C7D1(std::span<Word> r,Word id,Word gain) noexcept {
+inline bool start_opening_music_01C7D1(std::span<Word> r,Word id,Word gain,Word priority=0x7FF0) noexcept {
     using namespace menu_native;
-    if(!near_room(r,0x3405)||r[0x2178]!=1||(r[0x2232]&1)||r[0x2199]!=0xFFFF||(id!=0x8003&&id!=0x8006&&id!=0x8001)||!room(r,0x80BE5,2))return false;
+    if(!near_room(r,0x3405)||r[0x2178]!=1||(r[0x2232]&1)||r[0x2199]!=0xFFFF||(id!=0x8003&&id!=0x8006&&id!=0x8001&&!(id>=0x8013&&id<=0x801A&&id!=0x8017))||!room(r,0x80BE5,2))return false;
     const auto table=far(r[0x80BE6],r[0x80BE5]);
     const unsigned slot=2u*(id&0x7FFF);
     if(!table||!room(r,*table+slot,2))return false;
@@ -161,7 +164,7 @@ inline bool start_opening_music_01C7D1(std::span<Word> r,Word id,Word gain) noex
     for(unsigned i=0;i<4;++i){r[0x22E2+2*i]=0;r[0x22E3+2*i]=std::array<Word,4>{0x20B4,0x20C4,0x20E4,0x2123}[i];}
     r[0x225E]=std::min<Word>(gain,127);r[0x2232]|=0x201;
     r[0x2235]=r[0x2233]=segment;r[0x2236]=r[0x2234]=offset;
-    r[0x3404]=0x160;r[0x3405]=0xC000;r[0x2199]=id;r[0x219A]=0x7FF0;
+    r[0x3404]=0x160;r[0x3405]=0xC000;r[0x2199]=id;r[0x219A]=priority;
     return true;
 }
 // Cold C809 branch for the opening scene. Both page RAM tables are
@@ -170,13 +173,13 @@ inline bool start_opening_music_01C7D1(std::span<Word> r,Word id,Word gain) noex
 // rings are admitted by this path.
 inline bool finish_opening_pages_00C809(std::span<Word> r) noexcept {
     using namespace menu_native;
-    if(!near_room(r,0x3E03)||(r[0x2052]!=0&&!generic_menu_mode(r[0x2052]))||r[0x201A]||r[0x2085])return false;
+    if(!near_room(r,0x3E03)||!admitted_scene_mode(r[0x2052])||r[0x201A]||r[0x2085])return false;
     std::array<std::uint32_t,2> source{};
     for(unsigned i=0;i<2;++i){
         const auto p=0x201D+16*i,cam=0xDDE + 8*i;
         const auto src=far(r[0x2043+i],r[0x2041+i]);
-        if(!src||*src<0x8000||!room(r,*src,512)||r[p+6]!=16||r[p+7]!=16||r[p+8]!=16||r[p+9]!=32||
-           r[cam]||r[cam+1]||r[cam+4]||r[cam+5]||r[p]>=0x2800||512u>0x2800u-r[p])return false;
+        if(!src||*src<0x8000||!room(r,*src,512)||r[p+6]!=16||r[p+7]!=16||(r[p+8]<16||r[p+9]!=32)||
+           r[cam]||r[cam+1]||(r[0x2052]!=0x13&&(r[cam+4]||r[cam+5]))||r[p]>=0x2800||512u>0x2800u-r[p])return false;
         source[i]=*src;
     }
     // Explicit logical video clock quantum, not an original ISR or timing claim.
@@ -199,7 +202,7 @@ inline bool finish_opening_pages_00C809(std::span<Word> r) noexcept {
 // quanta. Each channel uses the original 5-bit formula and keeps bit 15.
 inline bool fade_in_00D7BF(std::span<Word> r,Word mode,Word speed) noexcept {
     using namespace menu_native;
-    if((mode!=0&&!generic_menu_mode(mode))||!near_room(r,0x2FFF)||!room(r,0xADA7+2u*mode,2))return false;
+    if(!admitted_scene_mode(mode)||!near_room(r,0x2FFF)||!room(r,0xADA7+2u*mode,2))return false;
     const auto palette=far(r[0xADA7+2u*mode],r[0xADA8+2u*mode]);
     if(!palette||!room(r,*palette+0x2C,256))return false;
     const unsigned step=32u/std::max<unsigned>(speed,1);if(!step)return false;

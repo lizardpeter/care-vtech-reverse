@@ -84,7 +84,7 @@ inline bool advance_opening_animation_00F330(RouterLike& router,std::span<Word> 
 // 01494E: the opening scene has a fixed camera and no scroll animation.
 // Only this fixed-camera path is admitted; other modes require 021550.
 inline bool opening_idle_video_01494E(std::span<Word> r) noexcept {
-    if(!near_room(r,0x2FFF)||(r[0x21FE]&&!generic_menu_mode(r[0x21FE]))||r[0x201B]!=0xFFFF||
+    if(!near_room(r,0x2FFF)||!admitted_scene_mode(r[0x21FE])||r[0x201B]!=0xFFFF||
        (r[0x22D4]!=0&&r[0x22D4]!=0xF0))return false;
     if(!r[0x22D4]&&(r[0xDE2]!=r[0x2029]||r[0xDE3]!=r[0x202A]||
        r[0xDEA]!=r[0x2039]||r[0xDEB]!=r[0x203A]))return false;

@@ -65,14 +65,19 @@ inline bool release_opening_object(RouterLike& router,std::span<Word> r,Word low
     unsigned i=found.value,p=record_at(i);const Word descriptor=r[p],handle=r[p+4];
     const auto key=std::uint32_t(low)|(std::uint32_t(high)<<16);
     const unsigned identity=(low&0x3FFu);
-    if((key>>10)!=descriptor||!identity||identity>512||(descriptor!=0xBC6B&&descriptor!=0xB99C&&descriptor!=0xBB92&&descriptor!=0xB4D4))return false;
+    if((key>>10)!=descriptor||!identity||identity>512||(descriptor!=0xBC6B&&descriptor!=0xB99C&&descriptor!=0xBB92&&descriptor!=0xB4D4&&descriptor!=0xB3A8))return false;
     const auto dtor=menu_native::target(r,r[descriptor+3]);
-    if(!dtor||*dtor!=(descriptor==0xBC6B?0x029789u:descriptor==0xB99C?0x028AE2u:descriptor==0xBB92?0x026CFCu:0x018744u))return false;
+    if(!dtor||*dtor!=(descriptor==0xBC6B?0x029789u:descriptor==0xB99C?0x028AE2u:descriptor==0xBB92?0x026CFCu:descriptor==0xB3A8?0x014DADu:0x018744u))return false;
     RetailObjectHeap heap;if(!heap.bind_existing(r))return false;
     const auto existing=heap.locked_payload(handle);
     const auto payload=existing?existing:heap.lock(handle);if(!payload)return false;
-    const auto o=heap.locked_words(handle,r[descriptor]);if(!o||(*o)[0]!=low||(*o)[1]!=high)return false;
-    if(descriptor==0xB4D4){
+    const auto o=heap.locked_words(handle,r[descriptor]);
+    const unsigned key_offset=descriptor==0xB3A8?12:0;
+    if(!o||o->size()<key_offset+2||(*o)[key_offset]!=low||(*o)[key_offset+1]!=high)return false;
+    if(descriptor==0xB3A8){
+        // Inactive variant has no timers or sprite yet. Active teardown remains separate.
+        if((*o)[9]!=0xFFFF||(*o)[10]!=0xFFFF||(*o)[11]!=0xFFFF)return false;
+    }else if(descriptor==0xB4D4){
         for(unsigned k=9;k<15;k+=2){const Word lo=(*o)[k],hi=(*o)[k+1];
             if(lo||hi){const auto child=find_registry_key_02103D(r,lo,hi);
                 if(!child.ok||child.value==0xFFFF||r[record_at(child.value)]!=0xBB92||!release_opening_object(router,r,lo,hi))return false;}}

@@ -46,9 +46,11 @@ int main(int argc,char** argv){
     }
     const bool zone_probe=run_opening&&argc>extra&&std::string_view(argv[extra])=="--zone-probe";
     if(zone_probe)++extra;
+    const bool color_probe=zone_probe&&argc>extra&&std::string_view(argv[extra])=="--color-probe";
+    if(color_probe)++extra;
     const bool snapshot=argc==extra+2&&std::string_view(argv[extra])=="--ram-out";
     if((argc!=extra&&!snapshot)||argc<3||std::string_view(argv[1])!="--boot-probe"){
-        std::cerr<<"Usage: care_native --boot-probe <verified logical cartridge image> [--compatible-system [--logical-video [--opening-quanta N [--zone-probe]]]] [--ram-out snapshot.bin]\n"
+        std::cerr<<"Usage: care_native --boot-probe <verified logical cartridge image> [--compatible-system [--logical-video [--opening-quanta N [--zone-probe [--color-probe]]]]] [--ram-out snapshot.bin]\n"
                  <<"Diagnostic native startup only; not yet a playable game.\n";
         return 2;
     }
@@ -105,6 +107,11 @@ int main(int argc,char** argv){
             idle=idle&&ram[0x21FE]==0x1B;
             for(unsigned i=0;i<3&&idle;++i)idle=input(0x2105,2)&&input(0x2107);
             std::cout<<(idle?"Learning Zone selector reached; Color Champion highlighted.\n":"Learning Zone diagnostic incomplete.\n");
+            if(color_probe){
+                idle=idle&&input(0x2101)&&wait()&&ram[0x21FE]==0x13;
+                for(unsigned i=0;i<560&&idle;++i){if(!router.advance_opening_clock(i%4==0))idle=false;else{++ticks;idle=drain();}}
+                std::cout<<(idle?"Color Champion first board reveal complete.\n":"Color Champion diagnostic incomplete.\n");
+            }
         }
         std::cout<<std::dec<<"Logical timer quanta: "<<ticks<<"\nCompleted event handlers: "<<handlers
                  <<"\nTotal native router calls: "<<router.native_invocations<<"\nTotal external router calls: "<<router.external_invocations
