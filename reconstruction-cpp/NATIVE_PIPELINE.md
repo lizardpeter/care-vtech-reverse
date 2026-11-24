@@ -11,6 +11,7 @@ can substitute for this gate.
 ```bash
 python tools/test_native_batch_planner.py
 python tools/test_native_pipeline.py
+python tools/test_native_source_registry.py
 python tools/run_native_pipeline.py --configuration Release --parallel 8
 ```
 
@@ -169,6 +170,67 @@ event-ring fill/wrap/full test. The expanded native-router tests are
 checked in but the full integrated CMake/CTest gate and original hardware
 replay have not been run.
 
+### Native audio playback, lifecycle and special-resource sequences
+
+The opt-in `care::audio::retail::State::native_registers` path now
+connects the scheduler at 0x0258EA to 0x01C578's physical allocator,
+0x00A572's sample start, 0x00A5B6's SPG2xx register configuration,
+and the existing source-backed bank and staging-buffer routines.
+The legacy external playback callbacks remain available but are not
+used in this mode. The native implementation requires a mapped logical
+word space, including the channel mask table and original sample banks.
+
+| Original word address | Implemented behavior |
+| --- | --- |
+| 0x00A572 | Select channel and sample pointer, calculate gain, load 20-word header, configure channel |
+| 0x00A5B6 | Write format flags, sample address, envelope and phase registers |
+| 0x01C578 | Candidate full allocator: validate descriptor, choose/free/replace slot, resolve sample, start |
+| 0x01C442 | Initialize audio hardware and clear physical slots and selected handle |
+| 0x01C496 | Stop all physical effects and release selected handle |
+| 0x01C68A | Signed 0..127 gain clamp on all matching physical voices |
+| 0x025A33 | Advance all four special-resource sequences, including completion, signed states, -2 skip and -1 termination |
+
+The descriptor decoder resolves both 0x4000..0x7FFF and
+0xC000..0xFFFE ranges through the original nested tables, with an
+explicit segment-8 fixed table for the high range when selected.
+0xFFFF is reserved. The gain multiplication in 0x00A7B1 truncates
+before shifting, matching the original 16-bit calculation.
+The phase expression is a literal translation of Ghidra's packed
+integer operations; it still requires hardware trace comparison.
+The sequence routine preserves the signed FFF4 state written by
+the -2 command rather than guessing that it is a positive delay.
+Native replacement propagates the old physical voice ID and clears
+the first matching logical sequence. The high-resource cancellation
+loop commits earlier cancellations before later priority checks.
+
+Focused regression binaries built and passed with GCC 14.2 C++26
+Release and ASan/UBSan for the sample-playback and sequence suites.
+The playback suite exercises all 65,536 descriptor values, all 65,536
+sample-rate words, 16 channel indices, four format-flag combinations,
+cross-bank headers, priority replacement, and callback-free start/stop.
+The sequence suite additionally checks original initialization,
+multi-match gain updates across all 16 channels, signed countdowns,
+sample-chain advancement and termination, replacement invalidation,
+shutdown, and invalid host memory or arity.
+
+This is a native logical register model, **not** a PCM synthesizer,
+an interrupt timing implementation, or hardware replay. 0x01C578 has
+a warning in the original decompilation, so its candidate source is
+reported separately and not promoted to completed native-source coverage.
+Physical completion is supplied by the modeled hardware status register;
+it is not fabricated by the scheduler. Full CMake/CTest remains
+unverified until the integrated gate runs successfully.
+
+### Definition-only coverage inventory
+
+`tools/native_source_registry.py` is shared by the source audit and
+Ghidra generator. It distinguishes actual function definitions from
+calls, declarations, comments and forwarding-only bodies, and explicitly
+registers descriptive original-address symbols in the new audio files.
+Partial candidates are reserved against duplicate generation, but the
+audit records their module separately and leaves them unresolved.
+No source count is interpreted as compiled or hardware-verified coverage.
+
 ## Batch scheduling
 
 A native coverage audit is generated first by
@@ -223,6 +285,6 @@ SPG2xx graphics, original sound playback, and activity object handlers.
 Merge only after the same full native gate passes, or clearly identify any
 upstream infrastructure blocker and retain partial verification status.
 
-Near-term high-value integration targets remain full source-bank/segment
-translation for `0x01C578`, physical audio start via `0x00A572` and
-`0x00A5B6`, and end-to-end menu/activity execution.
+Near-term high-value targets are original ABI and MMIO trace validation of
+the newly connected sample path, music resource and sequencer decoding,
+actual PCM output, and end-to-end menu/activity execution.
