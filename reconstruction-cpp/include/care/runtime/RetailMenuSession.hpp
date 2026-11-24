@@ -1,0 +1,105 @@
+#pragma once
+#include <care/runtime/RetailMenuFlow.hpp>
+#include <care/runtime/RetailAnimation.hpp>
+#include <care/runtime/RetailCameraScene.hpp>
+#include <care/graphics/RetailBoundRenderer.hpp>
+#include <fstream>
+#include <vector>
+
+namespace care::runtime::menu_native {
+enum class SceneKind {Menu, AdventureSelector, NewGame, ColorChampionPrefix, ActivityBackground};
+// Direct-entry native session. The original dispatcher, audio, save backend
+// and full gameplay controllers are not invoked. Unsupported activity
+// objects are explicitly labeled as background-only, never as playable.
+struct MenuSession {
+    std::vector<std::uint8_t> bytes;
+    std::vector<Word> rom,ram=std::vector<Word>(0x8000);
+    std::array<Word,15> object{};
+    std::array<Word,19> color_object{};
+    MenuFlowState state{.settings=4};
+    std::optional<Config> config{};
+    std::optional<SpriteScene> sprites{};
+    Word mode{0x1D},selection{};
+    SceneKind kind{SceneKind::Menu};
+    graphics::SpgLogicalFrameResult frame{};
+    bool preview{};
+    bool open(const char* path){
+        std::ifstream in(path,std::ios::binary|std::ios::ate);
+        if(!in)return false;
+        const auto size=in.tellg();if(size!=0x600000&&size!=0x800000)return false;
+        in.seekg(0);bytes.resize(static_cast<std::size_t>(size));
+        if(!in.read(reinterpret_cast<char*>(bytes.data()),static_cast<std::streamsize>(bytes.size())))return false;
+        rom.resize(bytes.size()/2);
+        for(std::size_t i=0;i<rom.size();++i)rom[i]=static_cast<Word>(bytes[2*i]|(std::uint16_t(bytes[2*i+1])<<8));
+        return enter(0x1D);
+    }
+    bool enter(Word next){
+        const auto c=config_for_mode(rom,next);
+        std::array<Word,15> o{};
+        Word index=0;
+        auto new_kind=SceneKind::ActivityBackground;
+        if(c){
+            const auto initial=initial_menu_selection(next,*c,state);
+            if(!initial||!construct_0186EE(o,0,0,static_cast<Word>(c->address>>16),static_cast<Word>(c->address),*c))return false;
+            index=*initial;o[4]=index;new_kind=SceneKind::Menu;
+        }else if(next==5){index=static_cast<Word>((state.cursor_flags>>4)&7);if(index>4)return false;new_kind=SceneKind::AdventureSelector;}
+        else if(next==0x1F)new_kind=SceneKind::NewGame;
+        else if(next==0x13)new_kind=SceneKind::ColorChampionPrefix;
+        else if(!((next>=6&&next<=0xE)||(next>=0x12&&next<=0x19)))return false;
+        std::optional<SpriteScene> visual;
+        if(new_kind!=SceneKind::ActivityBackground){
+            visual=init_sprite_scene(rom,next,c?&*c:nullptr,index);
+            if(!visual)return false;
+        }
+        config=c;object=o;mode=next;selection=index;kind=new_kind;sprites=visual;
+        return render();
+    }
+    bool render(){
+        std::fill(ram.begin(),ram.end(),Word{0});
+        if(!load_camera_background(ram,rom,mode))return false;
+        if(sprites&&!compose_sprite_scene(ram,rom,*sprites,config?&*config:nullptr,selection))return false;
+        if(kind==SceneKind::ColorChampionPrefix&&!color_champion_init_prefix(ram,color_object,0,0,state.settings,0))return false;
+        for(std::size_t i=0;i<ram.size();++i){bytes[2*i]=static_cast<std::uint8_t>(ram[i]);bytes[2*i+1]=static_cast<std::uint8_t>(ram[i]>>8);}
+        const auto binding=graphics::retail::bind_frame(ram);
+        if(!binding.ok())return false;
+        frame=graphics::retail::render_bound_frame(binding,bytes);
+        return frame.ok();
+    }
+    bool direction(Word bits){
+        if(kind==SceneKind::AdventureSelector){selection=adventure_direction(selection,bits);return true;}
+        if(!config)return true;
+        if(!release_018B53(object))return false;
+        const auto r=direction_018B5C(object,bits);
+        if(!r.ok)return false;
+        if(!r.changed)return true;
+        selection=object[4];
+        // 0x2034 child reposition effects represented directly as the two
+        // existing sprite origins. Keep unrelated animation cursors alive.
+        if(!sprites||sprites->count<2)return false;
+        auto& a=sprites->objects[sprites->count-2];auto& b=sprites->objects[sprites->count-1];
+        const auto& d=config->choices[selection].display;
+        a.x=d[0];a.y=d[1];b.x=d[2];b.y=d[3];
+        return render();
+    }
+    bool confirm(unsigned selector=0){
+        MenuTransition t{};
+        if(kind==SceneKind::NewGame)t=confirm_new_game_transition(state);
+        else if(kind==SceneKind::AdventureSelector)t=adventure_confirm(selection,state,(selector&1)!=0);
+        else if(config)t=confirm_menu(mode,*config,selection,state,selector);
+        else return true; // explicitly stop before activity gameplay
+        if(!t.ok)return false;
+        return enter(t.mode);
+    }
+    bool back(){
+        if(config){if(config->back==0xFFFF)return true;return enter(config->back);}
+        if(kind==SceneKind::NewGame)return confirm(); // original B99C exit confirms new-game setup
+        if(kind==SceneKind::AdventureSelector)return enter(0x1D);
+        // Host diagnostic return only, not a recovered activity-exit event.
+        return enter(mode>=0x12&&mode<=0x19?0x1B:5);
+    }
+    bool tick(unsigned ticks){
+        if(!preview||!sprites)return true;
+        return advance_sprite_scene(rom,*sprites,ticks)&&render();
+    }
+};
+} // namespace care::runtime::menu_native
