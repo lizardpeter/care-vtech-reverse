@@ -1,4 +1,5 @@
 #include <care/runtime/RetailNativeRouter.hpp>
+#include <care/runtime/RetailStartupTables.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
 #include <care/runtime/RetailMassBatch.hpp>
 #include <care/runtime/RetailLinkedPrimitives.hpp>
@@ -59,6 +60,14 @@ bool Router::invoke_impl(delegate::Invocation request,
                          std::uint32_t* value) noexcept {
     auto native = direct::functions();
     const auto target = request.target_word;
+    if(native_startup_tables&&(target==0x0287E3||target==0x0287F0)){
+        if(value||!request.args.empty())return false;
+        const auto result=target==0x0287E3
+            ?startup::apply_startup_pairs_0287E3(memory.ram)
+            :startup::apply_startup_blocks_0287F0(memory.ram);
+        if(result.ok)++native_invocations;
+        return result.ok;
+    }
     auto found = std::lower_bound(native.begin(),native.end(),target,
         [](const direct::Entry& entry, std::uint32_t target_word) noexcept {
             return entry.original_word_address < target_word;
