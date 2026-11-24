@@ -30,6 +30,16 @@ PARTIAL = {
     },
 }
 PARTIAL_HEADERS = {
+    'include/care/runtime/RetailMenuNative.hpp': {
+        'construct_0186EE': '0186EE',
+        'enter_selection_01877B': '01877B',
+        'direction_018B5C': '018B5C',
+    },
+    'include/care/runtime/RetailModeResourcePrefix.hpp': {
+        'root_after_settings_024D27': '024D27',
+        'read_mode_index': '024EBD',
+        'apply_resource_prefix_00C021': '00C021',
+    },
     'include/care/runtime/RetailRawRegistry.hpp': {
         'reserve_identity_023CC1': '023CC1',
         'find_registry_key_02103D': '02103D',
