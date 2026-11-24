@@ -34,7 +34,9 @@ Result fn_00A792(State& s,Args) noexcept {
 }
 Result fn_00A7B1(State& s,Args) noexcept {
     if(!range(s,0x223b)||!range(s,0x223d,2))return {};
-    const std::uint32_t product=static_cast<std::uint32_t>(s.ram[0x223d])*2u*s.ram[0x223e]*2u;
+    // The original casts the product to a 16-bit uint BEFORE shifting.
+    const Word product=static_cast<Word>(
+        static_cast<std::uint32_t>(s.ram[0x223d])*2u*s.ram[0x223e]*2u);
     return done(static_cast<Word>((product>>9)|(static_cast<std::uint32_t>(s.ram[0x223b])<<8)));
 }
 Result fn_00AC0E(State& s,Args) noexcept {
