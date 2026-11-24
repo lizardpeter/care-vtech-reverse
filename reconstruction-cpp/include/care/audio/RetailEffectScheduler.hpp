@@ -58,6 +58,13 @@ struct AllocationChoice final {
 [[nodiscard]] Result allocate_physical_01C578(State&,Word descriptor,Word volume,
                                               Word priority,Word policy) noexcept;
 
+// Original connected initialization, shutdown, per-voice gain and
+// special-sequence tick. No host callback is needed in native mode.
+[[nodiscard]] Result initialize_audio_01C442(State&) noexcept;
+[[nodiscard]] Result shutdown_audio_01C496(State&) noexcept;
+[[nodiscard]] Result set_voice_volume_01C68A(State&,Word voice,Word volume) noexcept;
+[[nodiscard]] Result tick_sequences_025A33(State&) noexcept;
+
 // Address-specific Ghidra-derived implementations with explicit host bounds.
 [[nodiscard]] bool reset_0258C6(State&) noexcept;
 [[nodiscard]] Result active_025B1F(State&, Word voice) noexcept;
