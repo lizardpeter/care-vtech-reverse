@@ -48,6 +48,7 @@ def signature(addr, text):
             if not match or int(match[2])!=i or i>4:
                 raise ValueError('Non-scalar parameter ABI')
             types.append(match[1])
+    if 'bool' in types:raise ValueError('Boolean parameter ABI not normalized')
     return m[1],types,body.rsplit('}',1)[0]
 
 def split_args(s):
@@ -78,8 +79,26 @@ def compile_calls(addr, text, bindings):
         # relational RAM comparisons, multiplication, division and shifts.
         if re.search(r'[*%/]|<<|>>',s):
             raise ValueError('Unproven arithmetic in call body')
-        if re.search(r'DAT_[0-9a-fA-F]{6}',s) and re.search(r'(?<![<>=!])[<>](?![=<])',s):
-            raise ValueError('Ambiguous RAM comparison')
+        comparison=re.search(r'==|!=|<=|>=|(?<![<>=!])[<>](?![=<])',s)
+        if comparison:
+            if re.search(r'(?<![<>=!])[<>](?![=<])',s) and 'DAT_' in s:
+                raise ValueError('Ambiguous RAM comparison')
+            # The host has 32-bit int promotions. Do not silently compare
+            # a signed 16-bit value or -1 against an unsigned RAM word.
+            signed=any(t=='int' and re.search(r'\b'+re.escape(v)+r'\b',s)
+                       for v,t in locals_.items()) or any(
+                t=='int' and re.search(r'\bparam_'+str(i+1)+r'\b',s)
+                for i,t in enumerate(params))
+            unsigned=('DAT_' in s or any(t in ('uint','undefined2') and
+                re.search(r'\b'+re.escape(v)+r'\b',s) for v,t in locals_.items())
+                or any(t in ('uint','undefined2') and
+                re.search(r'\bparam_'+str(i+1)+r'\b',s) for i,t in enumerate(params)))
+            if (signed and unsigned) or (unsigned and '-' in s):
+                raise ValueError('Mixed signed word comparison')
+            if signed and any(int(n,0)>0x7FFF for n in re.findall(r'\b(?:0x[0-9a-fA-F]+|[0-9]+)\b',s)):
+                raise ValueError('Signed comparison to high word literal')
+            if '+' in s or re.search(r'\w\s*-',s):
+                raise ValueError('Unproven intermediate word wrapping')
         if any(v not in assigned for v in locals_ if re.search(r'\b'+re.escape(v)+r'\b',s)):
             raise ValueError('Read before definite assignment')
         val, addresses=convert_expr(s,locals_,params);refs.update(addresses)
