@@ -153,12 +153,13 @@ static Result fn_026D55(State& s,Args a) noexcept {
     s.ram[base+2]=s.ram[0x200F];
     s.ram[base+4]=0xFFFF;
     s.ram[0x200F]=head;
-    s.ram[0x200E]=50;
-    for(Word i=0;i<50;++i){
-        const Word candidate=static_cast<Word>((head+1U+i)%50U);
-        if(!s.ram[0x1F13+candidate*5]&&!s.ram[0x1F14+candidate*5]){
-            s.ram[0x1F12]=candidate;break;
-        }
+    // The original for-loop exposes its induction variable in RAM.
+    // Advance the head before testing the slot and do not increment the
+    // counter on a break. The starting slot remains free until the writes below.
+    for(s.ram[0x200E]=0;s.ram[0x200E]<50;++s.ram[0x200E]){
+        const Word candidate=static_cast<Word>((s.ram[0x1F12]+1U)%50U);
+        s.ram[0x1F12]=candidate;
+        if(!s.ram[0x1F13+candidate*5]&&!s.ram[0x1F14+candidate*5])break;
     }
     s.ram[0x3D21]=u16(s.ram[0x3D21]&~2U);
     s.ram[base]=a[0];s.ram[base+1]=a[1];
