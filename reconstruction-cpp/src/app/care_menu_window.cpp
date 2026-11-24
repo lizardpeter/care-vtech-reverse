@@ -1,4 +1,4 @@
-#include <care/runtime/RetailMenuSprites.hpp>
+#include <care/runtime/RetailMenuSession.hpp>
 #include <care/graphics/RetailBoundRenderer.hpp>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -9,67 +9,38 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <chrono>
+#include <poll.h>
+#include <cerrno>
 
 namespace mn=care::runtime::menu_native;
 namespace cg=care::graphics;
 namespace {
-struct Session {
-    std::vector<std::uint8_t> bytes;
-    std::vector<mn::Word> rom,ram=std::vector<mn::Word>(0x8000);
-    std::array<mn::Word,15> object{};
-    mn::Config config{};
-    mn::Word mode{0x1D},settings{},flags{};
-    cg::SpgLogicalFrameResult frame{};
-    bool open(const char* path){
-        std::ifstream in(path,std::ios::binary|std::ios::ate);
-        if(!in)return false;
-        const auto size=in.tellg();if(size!=0x600000&&size!=0x800000)return false;
-        in.seekg(0);bytes.resize(static_cast<std::size_t>(size));
-        if(!in.read(reinterpret_cast<char*>(bytes.data()),static_cast<std::streamsize>(bytes.size())))return false;
-        rom.resize(bytes.size()/2);
-        for(std::size_t i=0;i<rom.size();++i)rom[i]=static_cast<mn::Word>(bytes[2*i]|(std::uint16_t(bytes[2*i+1])<<8));
-        return enter(0x1D);
+using Session=mn::MenuSession;
+std::string title(const Session& s){
+    std::string name="Care Bears - Native menu reconstruction";
+    if(s.kind==mn::SceneKind::ActivityBackground)name+=" [activity background only]";
+    else if(s.kind==mn::SceneKind::ColorChampionPrefix)name+=" [Color Champion constructor prefix]";
+    else if(s.kind==mn::SceneKind::AdventureSelector||s.mode==0x1B)name+=" [selection indicator pending: "+std::to_string(s.selection)+"]";
+    if(s.preview)name+=" [animation preview]";
+    return name;
+}
+void report(const Session& s){
+    std::cout<<"Mode 0x"<<std::hex<<s.mode<<std::dec<<" selection "<<s.selection
+             <<" settings 0x"<<std::hex<<s.state.settings<<std::dec<<std::endl;
+}
+bool key(Session& s,KeySym key){
+    switch(key){
+    case XK_Up:return s.direction(0x10);case XK_Down:return s.direction(0x20);
+    case XK_Left:return s.direction(1);case XK_Right:return s.direction(2);
+    case XK_s:s.state.settings^=0x100;return true;
+    case XK_p:s.preview=!s.preview;return true;
+    case XK_c:s.state.player_count_available=!s.state.player_count_available;return true;
+    case XK_BackSpace:return s.back();
+    case XK_Return:return s.confirm(); // deterministic selector input; original RNG not wired
+    default:return true;
     }
-    bool enter(mn::Word next){
-        const auto c=mn::config_for_mode(rom,next);
-        if(!c)return false;
-        std::array<mn::Word,15> o{};
-        if(!mn::construct_0186EE(o,0,0,static_cast<mn::Word>(c->address>>16),static_cast<mn::Word>(c->address),*c)||
-           !mn::enter_selection_01877B(o,next,0))return false;
-        config=*c;object=o;mode=next;return render();
-    }
-    bool render(){
-        if(!mn::load_background(ram,rom,mode)||!mn::load_menu_sprites(ram,rom,mode,config,object[4]))return false;
-        for(std::size_t i=0;i<ram.size();++i){bytes[2*i]=static_cast<std::uint8_t>(ram[i]);bytes[2*i+1]=static_cast<std::uint8_t>(ram[i]>>8);}
-        const auto binding=cg::retail::bind_frame(ram);
-        if(!binding.ok())return false;
-        frame=cg::retail::render_bound_frame(binding,bytes);
-        if(!frame.ok())return false;
-        std::cout<<"Mode 0x"<<std::hex<<mode<<std::dec<<" selection "<<object[4]<<std::endl;
-        return true;
-    }
-    bool key(KeySym key){
-        mn::Word bits=0;
-        switch(key){
-        case XK_Up:bits=0x10;break;case XK_Down:bits=0x20;break;
-        case XK_Left:bits=1;break;case XK_Right:bits=2;break;
-        case XK_s:settings^=0x100;std::cout<<"Diagnostic saved-progress bit: "<<bool(settings&0x100)<<std::endl;return true;
-        case XK_BackSpace:return mode==0x1D?true:enter(0x1D);
-        case XK_Return:{
-            if(mode!=0x1D){std::cout<<"Submenu confirmation not yet connected to gameplay.\n";return true;}
-            const auto next=mn::confirm_main(object,config,settings,flags,0);
-            if(!next.ok||next.blocked)return false;
-            flags=next.cursor_flags;return enter(next.target);
-        }
-        default:return true;
-        }
-        // Each host key press is a bounded press/release pair. Original
-        // controller polling and temporal repeat are still unresolved.
-        if(!mn::release_018B53(object))return false;
-        const auto result=mn::direction_018B5C(object,bits);
-        return result.ok&&(!result.changed||render());
-    }
-};
+}
 void paint(Display* display,Window window,GC gc,XImage* image,const Session& s){
     // Original camera's 320x240 visible area, from 320x256 logical frame.
     for(unsigned y=0;y<240;++y)for(unsigned x=0;x<320;++x){
@@ -98,16 +69,34 @@ int main(int argc,char** argv){
     image->data=static_cast<char*>(std::calloc(static_cast<std::size_t>(image->bytes_per_line),480));
     if(!image->data){XDestroyImage(image);XFreeGC(display,gc);XDestroyWindow(display,window);XCloseDisplay(display);return 2;}
     XMapWindow(display,window);
-    std::cout<<"Arrow keys select, Enter enters reconstructed destination, Backspace returns, S toggles diagnostic saved bit, Escape exits.\n"<<std::flush;
+    std::cout<<"Arrows/Enter navigate; Backspace returns; S toggles saved bit; C toggles player-count capability; P previews animations; Escape exits.\n";
+    report(s);
     bool running=true;int status=0;
+    using Clock=std::chrono::steady_clock;
+    constexpr auto interval=std::chrono::milliseconds(17); // explicit preview clock, not verified retail timing
+    auto next=Clock::now()+interval;
     while(running){
+        if(!XPending(display)){
+            pollfd fd{ConnectionNumber(display),POLLIN,0};
+            const auto wait=s.preview?std::max<long long>(0,std::chrono::duration_cast<std::chrono::milliseconds>(next-Clock::now()).count()): -1;
+            const int ready=poll(&fd,1,static_cast<int>(wait));
+            if(ready<0){if(errno==EINTR)continue;status=2;break;}
+            if(ready>0&&(fd.revents&(POLLERR|POLLHUP|POLLNVAL))){status=2;break;}
+            if(!XPending(display)){
+                if(s.preview&&Clock::now()>=next){
+                    if(!s.tick(1)){status=3;break;}
+                    paint(display,window,gc,image,s);next=Clock::now()+interval;
+                }
+                continue;
+            }
+        }
         XEvent event{};XNextEvent(display,&event);
         if(event.type==Expose&&event.xexpose.count==0)paint(display,window,gc,image,s);
         else if(event.type==KeyPress){
-            const auto key=XLookupKeysym(&event.xkey,0);
-            if(key==XK_Escape)running=false;
-            else if(!s.key(key)){status=3;running=false;}
-            else paint(display,window,gc,image,s);
+            const auto sym=XLookupKeysym(&event.xkey,0);
+            if(sym==XK_Escape)running=false;
+            else if(!key(s,sym)){status=3;running=false;}
+            else {report(s);const auto name=title(s);XStoreName(display,window,name.c_str());paint(display,window,gc,image,s);next=Clock::now()+interval;}
         }else if(event.type==ClientMessage&&static_cast<Atom>(event.xclient.data.l[0])==close)running=false;
         else if(event.type==DestroyNotify){window=0;running=false;}
     }
