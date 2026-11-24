@@ -423,6 +423,74 @@ The locally compiled source hashes match the committed blobs.
 The full native runtime executable and original ROM boot are still
 unverified. The previous full CI job failed without step logs.
 
+### Native frame export and scene-memory transfer
+
+The native graphics renderer now consumes the same logical word RAM layout
+as the startup/event router. RetailFrameBinding.hpp binds PPU state
+(0x2810..0x2822, 0x282A, 0x2842), the enabled pages' near tile and packed
+attribute maps, the full 256-word palette and 1,024-word sprite RAM.
+RetailBoundRenderer.hpp hands those views to the existing frame renderer
+without fabricating a missing layer or an initialized scene. The binding
+rejects missing RAM, unsupported row-scroll mapping, maps outside ordinary
+near RAM and a snapshot with no enabled layer. The renderer continues to
+reject unsupported bitmap, compression, HiColor and out-of-bounds graphics.
+
+The new `care_frame_probe` executable loads a verified assembled 6/8 MiB
+cartridge image and a separate 64 KiB snapshot of logical addresses
+0x0000..0x7FFF (little-endian words). It overlays snapshot bytes on the
+reserved low ROM window so RAM-resident tiles use current runtime memory.
+It renders a 320x256 logical PPM image (transparent pixels become black),
+not a TV crop or a claim of full hardware color/timing equivalence. It
+refuses to overwrite an existing file and does not produce an image on a
+binding or renderer error.
+
+The independent diagnostics configuration bypasses the unfinished runtime
+library and Ghidra code-generation gate:
+
+```bash
+cmake -S reconstruction-cpp -B build/diagnostics -DCARE_DIAGNOSTICS_ONLY=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build/diagnostics --parallel
+ctest --test-dir build/diagnostics --output-on-failure
+build/diagnostics/care_menu_probe build/care.bin
+build/diagnostics/care_frame_probe build/care.bin snapshot.bin frame.ppm
+```
+
+The full-runtime configuration (default) also builds both independent
+diagnostics, plus the original startup probe. That startup probe now
+accepts `--ram-out snapshot.bin` to export its real near RAM even on a
+failed startup prefix. A snapshot before successful scene loading may
+not be renderable; the snapshot option does not change the boot result.
+
+RetailSceneTransfer.hpp implements the geometry-only subset of 0x00C021
+for both pages, including tile-grid dimensions and the four PPU map
+address writes; 0x00C809's camera/scroll prefix; 0x00BF93's sequential
+far-to-near copy with offset carry; and a normalized 0x00C982 wrapped
+rectangle transfer. The latter requires explicit source/destination
+extents and origins rather than guessing the original implicit DMA
+registers. The quotient/remainder model for 0x02B93D still needs the
+instruction-level carry-boundary comparison. None of these candidates
+claims that the full original loader has run. In particular, resolve
+0x02BA5D graphics-segment arguments, the original table offsets and
+DMA register bindings, and 0x00C809's initial palette source before
+claiming the original main-menu frame has been produced.
+
+Local verification: GCC 14.2 C++26 optimized and ASan/UBSan builds
+passed 720,896 quotient/remainder inputs, 13,440 wrapped-map rectangle
+cases, all 65,536 frame-binding attribute words, and two complete
+81,920-pixel synthetic frames (two pages plus transparent overlay and
+sprite, then RAM-resident graphics). Five invalid/unsupported snapshots
+were rejected without generating an image. The independent CMake 3.31.6
+configuration was exercised on a local staged source set with all
+five CTest tests passing (-Wall -Wextra -Werror). New source/test blobs
+and existing menu probe/test blobs match the repository hashes. The
+12 existing renderer headers were staged as a whitespace/comment-
+normalized dependency bundle; all normalized contents match the
+committed renderer (31,553 normalized characters, FNV-1a64
+a203faae67a1faab after the explicit sprite-coordinate narrowing fix).
+This is a focused build, not a complete repository checkout or the full
+native library gate. Retail image and original scene snapshot validation
+remain outstanding; the ROM is intentionally not committed.
+
 ## Batch scheduling
 
 A native coverage audit is generated first by
