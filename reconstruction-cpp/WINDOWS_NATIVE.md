@@ -12,7 +12,7 @@ cmake --build build/windows --parallel
 ctest --test-dir build/windows --output-on-failure
 ```
 
-For optional real-cartridge tests, configure with `-DCARE_RETAIL_ROM=C:/path/to/care.bin`. The Windows self-test checks actual offscreen GDI blitting without requiring the original ROM or a sound device. It does not demonstrate gameplay or audible WASAPI playback.
+For optional real-cartridge tests, configure with `-DCARE_RETAIL_ROM=C:/path/to/care.bin`. The Windows self-test checks all 384,000 pixels of the actual GDI draw path at 2x scaling with black letterbox bars without requiring the original ROM or a sound device. With `CARE_RETAIL_ROM` configured, CTest also runs `care_menu_windows.exe --rom-self-test <assembled ROM>`: it creates a hidden Win32 window, drives its actual keyboard-message procedure through the menus, completes six timed Color Champion rounds, checks real rendered frames and in-memory reconstructed PCM, and tests replay. This deterministic test does not exercise physical WASAPI playback or hardware clock calibration.
 
 ## Run
 
@@ -30,4 +30,4 @@ The frontend uses Win32 keyboard/window events, GDI for a 4:3 nearest-neighbor f
 
 ## Validation boundary
 
-On Linux, all 14 diagnostic tests passed using the verified cartridge, including the shared host adapter's exhaustive 65,536 RGB555 conversions, bounds checks, and real-ROM six-round Color Champion gameplay and replay. The Windows-specific source has not yet been compiled or executed locally because the Windows compiler/SDK is unavailable. Windows build and GDI self-test are configured in CI; actual ROM-backed gameplay and physical audio output on Windows require separate testing.
+On Linux, all 14 diagnostic tests passed using the verified cartridge, including the shared host adapter's exhaustive 65,536 RGB555 conversions, bounds checks, and real-ROM six-round Color Champion gameplay and replay. The Windows-specific source has not yet been compiled or executed locally because the Windows compiler/SDK is unavailable. Windows build, GDI self-test and optional ROM-backed integration test are configured; their execution on Windows remains unverified. Physical audio output and wall-clock gameplay also require separate testing.
