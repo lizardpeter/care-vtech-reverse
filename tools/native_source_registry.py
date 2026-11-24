@@ -30,6 +30,19 @@ PARTIAL = {
     },
 }
 PARTIAL_HEADERS = {
+    'include/care/runtime/RetailStartupCore.hpp': {
+        'fill_01750B': '01750B',
+        'clear_queue_01BD3D': '01BD3D',
+        'clear_aux_023CAD': '023CAD',
+        'reset_registry_020F26': '020F26',
+        'reset_records_00DD30': '00DD30',
+        'dequeue_01C1FE': '01C1FE',
+        'controller_defaults_00AB7D': '00AB7D',
+    },
+    'include/care/runtime/RetailStartupProgress.hpp': {
+        'controller_start_01D785': '01D785',
+        'runtime_start_02405D': '02405D',
+    },
     'include/care/runtime/RetailStartupTables.hpp': {
         'apply_startup_pairs_0287E3': '0287E3',
         'apply_startup_blocks_0287F0': '0287F0',
