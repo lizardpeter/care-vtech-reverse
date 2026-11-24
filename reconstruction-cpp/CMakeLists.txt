@@ -7,6 +7,28 @@ set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# Header-only diagnostics can build even while the original-call generator
+# and the complete runtime library are being reconstructed.
+option(CARE_DIAGNOSTICS_ONLY "Build only independent native diagnostics" OFF)
+include(CTest)
+add_executable(care_menu_probe src/app/care_menu_probe.cpp)
+target_include_directories(care_menu_probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+add_executable(care_frame_probe src/app/care_frame_probe.cpp)
+target_include_directories(care_frame_probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+
+if(BUILD_TESTING)
+  foreach(test IN ITEMS retail_menu_native_tests retail_scene_transfer_tests retail_frame_binding_tests)
+    add_executable(${test} tests/${test}.cpp)
+    target_include_directories(${test} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    add_test(NAME ${test} COMMAND ${test})
+  endforeach()
+  add_test(NAME retail_native_menu_probe_cli COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../tools/test_native_menu_probe.py" "$<TARGET_FILE:care_menu_probe>")
+  add_test(NAME retail_native_frame_probe_cli COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../tools/test_native_frame_probe.py" "$<TARGET_FILE:care_frame_probe>")
+endif()
+if(CARE_DIAGNOSTICS_ONLY)
+  return()
+endif()
+
 add_library(care_runtime STATIC
   src/graphics/RetailGraphicsServices.cpp
   src/audio/RetailEffectScheduler.cpp
@@ -61,18 +83,10 @@ message(STATUS "${CARE_GHIDRA_GENERATE_LOG}")
 target_sources(care_runtime PRIVATE "${CARE_GHIDRA_GENERATED}/RetailBulkReconstruction.cpp")
 target_include_directories(care_runtime PUBLIC "${CARE_GHIDRA_GENERATED}/include")
 
-add_executable(care_menu_probe src/app/care_menu_probe.cpp)
-target_include_directories(care_menu_probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-
 add_executable(care_native src/app/care_native.cpp)
 target_link_libraries(care_native PRIVATE care_runtime)
 
-include(CTest)
 if(BUILD_TESTING)
-  add_executable(retail_menu_native_tests tests/retail_menu_native_tests.cpp)
-  target_include_directories(retail_menu_native_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-  add_test(NAME retail_menu_native_tests COMMAND retail_menu_native_tests)
-  add_test(NAME retail_native_menu_probe_cli COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../tools/test_native_menu_probe.py" "$<TARGET_FILE:care_menu_probe>")
   add_test(NAME ghidra_call_compiler_tests
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../tools/test_ghidra_call_compiler.py")
   add_executable(retail_native_startup_router_tests tests/retail_native_startup_router_tests.cpp)
