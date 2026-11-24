@@ -1,0 +1,57 @@
+name: Care native Windows x64 diagnostic
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'reconstruction-cpp/**'
+      - 'tools/test_native_*'
+      - 'tools/build_rom.py'
+      - '.github/workflows/care-windows-native.yml'
+  pull_request:
+    paths:
+      - 'reconstruction-cpp/**'
+      - 'tools/test_native_*'
+      - 'tools/build_rom.py'
+      - '.github/workflows/care-windows-native.yml'
+permissions:
+  contents: read
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+      - name: Build C++26 native frontend and diagnostics
+        shell: msys2 {0}
+        run: |
+          cmake -S reconstruction-cpp -B build/windows -G Ninja -DCARE_DIAGNOSTICS_ONLY=ON -DCARE_WINDOWS_MENU_WINDOW=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/windows --parallel 2
+      - name: Run synthetic diagnostics and offscreen GDI self-test
+        shell: msys2 {0}
+        run: ctest --test-dir build/windows --output-on-failure
+      - name: Check executable architecture and imports
+        shell: msys2 {0}
+        run: |
+          objdump -f build/windows/care_menu_windows.exe | tee windows-architecture.txt
+          grep -q 'i386:x86-64' windows-architecture.txt
+          objdump -p build/windows/care_menu_windows.exe | grep 'DLL Name:' | tee windows-imports.txt
+          if grep -Ei 'SDL|vulkan|libgcc|libstdc\+\+|libwinpthread' windows-imports.txt; then exit 1; fi
+      - name: Package native diagnostic without cartridge data
+        shell: msys2 {0}
+        run: |
+          mkdir -p windows-dist
+          cp build/windows/care_menu_windows.exe tools/build_rom.py reconstruction-cpp/WINDOWS_NATIVE.md windows-imports.txt windows-dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: care-native-windows-x64
+          path: windows-dist/
+          if-no-files-found: error

@@ -5,6 +5,7 @@
 #include <care/runtime/RetailColorSession.hpp>
 #include <care/runtime/RetailColorTimeline.hpp>
 #include <care/graphics/RetailBoundRenderer.hpp>
+#include <filesystem>
 #include <fstream>
 #include <vector>
 
@@ -28,7 +29,7 @@ struct MenuSession {
     SceneKind kind{SceneKind::Menu};
     graphics::SpgLogicalFrameResult frame{};
     bool preview{};
-    bool open(const char* path){
+    bool open(const std::filesystem::path& path){
         std::ifstream in(path,std::ios::binary|std::ios::ate);
         if(!in)return false;
         const auto size=in.tellg();if(size!=0x600000&&size!=0x800000)return false;
