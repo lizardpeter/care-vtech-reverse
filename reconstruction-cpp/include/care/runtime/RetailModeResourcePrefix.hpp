@@ -53,4 +53,25 @@ inline bool apply_resource_prefix_00C021(std::span<Word> ram,Word mode,
     ram[0x2023]=h.first.tile_width;ram[0x2024]=h.first.tile_height;
     return true;
 }
+// 0x024EBD reads by table INDEX, not public mode ID. The table is a
+// permutation, so a direct mode*10 lookup is not the original behavior.
+inline std::optional<ModeRecord> read_mode_index(std::span<const Word> rom,
+                                                unsigned index) noexcept {
+    if(index>=ModeCount||!room(rom,ModeTable,ModeCount*ModeWords))return std::nullopt;
+    const auto m=read_mode(rom,rom[ModeTable+index*ModeWords]);
+    if(!m||m->index!=index)return std::nullopt;
+    return m;
+}
+// Original root constructor 0x024D27 after 0x0294D8 settings initialization.
+// This deliberately does not invoke that unresolved settings service or
+// assert that root creation, key assignment or mode loading succeeded.
+inline std::optional<ModeRecord> root_after_settings_024D27(
+    std::span<Word> ram,std::span<Word> object,Word arg0,Word arg1) noexcept {
+    if(object.size()<10||!room(ram,0x220A))return std::nullopt;
+    const auto first=read_mode_index(ram,0);
+    if(!first)return std::nullopt;
+    object[0]=0;object[4]=0;object[5]=8;object[6]=8;
+    ram[0x2209]=arg0;ram[0x220A]=arg1;object[8]=0xFFFF;
+    return first; // next original call 0x024EBD
+}
 } // namespace care::runtime::menu_native
