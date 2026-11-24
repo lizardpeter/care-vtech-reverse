@@ -21,7 +21,7 @@ static bool external(void* ptr,Invocation call)noexcept {
 
 int main() {
     std::array<Word,64> object{};
-    std::vector<Word> ram(0x10000);
+    std::vector<Word> ram(0x400000);
     care::runtime::direct::State memory{object,ram};
     External seen{};
     care::runtime::native::Router router{memory,&seen,&external};
@@ -187,18 +187,27 @@ int main() {
     const std::array<Word,1> mute_channel{2};
     REQUIRE(router.invoke(Invocation{0x00A5A2,mute_channel}));
     REQUIRE(ram[0x3400]==0xFF0F);
-    ram[0x2257]=0x1400;
-    for(Word i=0;i<20;++i)ram[0x1400+i]=static_cast<Word>(0x80+i);
+    ram[0x2256]=2;ram[0x2257]=0x1400;
+    for(Word i=0;i<20;++i)ram[0x21400+i]=static_cast<Word>(0x80+i);
     REQUIRE(router.invoke(Invocation{0x00A7CC,{}}));
     REQUIRE(ram[0x2242]==0x80&&ram[0x2255]==0x93);
     constexpr auto base_at=static_cast<Word>(8u-0x40u);
-    ram[base_at]=0x1000;
-    ram[0x1004]=0x1800;
-    ram[0x1800+2*5]=0xA123;ram[0x1800+2*5+1]=0xB456;
+    ram[base_at]=0x1000;ram[base_at+1]=8;
+    ram[0x81004]=0x1800;ram[0x81005]=3;
+    ram[0x31800+2*5]=0xA123;ram[0x31800+2*5+1]=0xB456;
     const std::array<Word,3> nested_sample{5,0x2100,0x2101};
     REQUIRE(router.invoke(Invocation{0x0269DF,nested_sample}));
     REQUIRE(ram[0x2101]==0xA123 && ram[0x2100]==0xB456);
     REQUIRE(!router.invoke(Invocation{0x0269DF,mute_channel}));
+    ram[0x1FFFE]=0x11;ram[0x1FFFF]=0x22;
+    ram[0x20000]=0x33;ram[0x20001]=0x44;
+    const std::array<Word,4> far_copy{0x3100,1,0xFFFE,4};
+    REQUIRE(router.invoke(Invocation{0x0174C7,far_copy}));
+    REQUIRE(ram[0x3100]==0x11&&ram[0x3103]==0x44);
+    const std::array<Word,4> inclusive_copy{0xFFFE,1,0x3200,3};
+    REQUIRE(router.invoke(Invocation{0x025D29,inclusive_copy}));
+    REQUIRE(ram[0x3200]==0x11&&ram[0x3203]==0x44);
+    REQUIRE(!router.invoke(Invocation{0x025D29,mute_channel}));
     REQUIRE(seen.targets.empty());
 
     seen.accept=false;seen.targets.clear();
