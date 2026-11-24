@@ -13,6 +13,8 @@ option(CARE_DIAGNOSTICS_ONLY "Build only independent native diagnostics" OFF)
 include(CTest)
 add_executable(care_menu_probe src/app/care_menu_probe.cpp)
 target_include_directories(care_menu_probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+add_executable(care_scene_probe src/app/care_scene_probe.cpp)
+target_include_directories(care_scene_probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 add_executable(care_frame_probe src/app/care_frame_probe.cpp)
 target_include_directories(care_frame_probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
