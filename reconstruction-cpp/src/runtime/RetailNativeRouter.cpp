@@ -1,5 +1,6 @@
 #include <care/runtime/RetailNativeRouter.hpp>
 #include <care/runtime/RetailStartupTables.hpp>
+#include <care/runtime/RetailStartupCore.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
 #include <care/runtime/RetailMassBatch.hpp>
 #include <care/runtime/RetailLinkedPrimitives.hpp>
@@ -32,7 +33,7 @@ std::optional<std::uint32_t> Router::invoke_value(
         Signature{0x00A655,0},Signature{0x00A77F,1},Signature{0x00A7B1,0},
         Signature{0x00ACB3,0},
         Signature{0x01A60E,2},Signature{0x01A68C,0},
-        Signature{0x01C442,0},Signature{0x01C578,4},Signature{0x01C709,0},Signature{0x01C774,1},
+        Signature{0x01C1FE,2},Signature{0x01C578,4},Signature{0x01C709,0},Signature{0x01C774,1},
         Signature{0x01C8E0,1},Signature{0x01C904,3},
         Signature{0x01C93E,1},Signature{0x01C98E,0},
         Signature{0x0255B0,3},Signature{0x0258EA,4},Signature{0x025B1F,1},
@@ -60,6 +61,41 @@ bool Router::invoke_impl(delegate::Invocation request,
                          std::uint32_t* value) noexcept {
     auto native = direct::functions();
     const auto target = request.target_word;
+    if(native_startup_tables){
+        using namespace startup;
+        auto r=memory.ram;
+        CoreResult result{};
+        switch(target){
+        case 0x01750B:
+            if(value||request.args.size()!=3)return false;
+            result=fill_01750B(r,request.args[0],request.args[1],request.args[2]);break;
+        case 0x01BD3D:
+            if(value||request.args.size()!=1)return false;
+            result=clear_queue_01BD3D(r,request.args[0]);break;
+        case 0x023CAD:
+            if(value||!request.args.empty())return false;
+            result=clear_aux_023CAD(r);break;
+        case 0x020F26:
+            if(value||!request.args.empty())return false;
+            result=reset_registry_020F26(r);break;
+        case 0x00DD30:
+            if(value||!request.args.empty())return false;
+            result=reset_records_00DD30(r);break;
+        case 0x01C1FE:
+            if(request.args.size()!=2)return false;
+            result=dequeue_01C1FE(r,request.args[0],request.args[1]);break;
+        case 0x00AB7D:
+            if(value||!request.args.empty())return false;
+            result=controller_defaults_00AB7D(r);break;
+        default:goto after_startup_core;
+        }
+        if(result.ok){
+            ++native_invocations;
+            if(value)*value=result.value;
+        }
+        return result.ok;
+    }
+after_startup_core:
     if(native_startup_tables&&(target==0x0287E3||target==0x0287F0)){
         if(value||!request.args.empty())return false;
         const auto result=target==0x0287E3
