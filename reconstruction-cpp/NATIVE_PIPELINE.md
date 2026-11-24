@@ -628,6 +628,59 @@ keys and Enter; Backspace follows menu config or returns from the
 activity diagnostic. C toggles the player-count capability, S the
 in-memory Continue bit, P the animation preview. No ROM is committed.
 
+### Color Champion: native interactive round-step diagnostic
+
+The verified retail mode 0x13 now exposes its actual 12-cell color
+board, target-word sprite and round-meter sprite. RetailColorChampion.hpp
+recovers the 0x18271 palette switch (six original RGB555 triplets),
+0x27453 target palette (yellow uses 0x7FE6), 0x181DE/0x1821B
+nonrepeating target and balanced board assignment, 0x14FE7 grid
+reservation/wrap, 0x1541F correct-color scoring prefix, and 0x18469
+feedback thresholds. The 0x153B7 Ghidra output omits the correct-color
+scoring branch; the original instruction branch and switch table
+0xB96B were examined instead. The raw 0x17F5A timer branch reveals
+the second page with sixteen nine-pixel vertical scroll steps.
+
+RetailRandomPermutation.hpp transcribes the 0x271C0 LFSR step,
+0x27370 initialization, 0x2720A traversal, and bounded 0x272F6
+unique-index selection. The hardware seed is an explicit host input
+and the iterator is deliberately limited to one count-sized batch:
+the restart-after-exhaustion behavior is not claimed. Exhaustive
+permutation invariants do not constitute a retail CPU trace comparison.
+
+RetailColorSession.hpp connects these pieces to original sprite groups
+0x34 (characters), 0x35 (BE15 target), and 0x36 (BC2F round meter).
+Easy has six rounds and three cells per each of four colors; Difficult
+has ten rounds and two cells per each of six colors. The host harness
+provides reveal and settle events, and uses grid destinations directly,
+rather than pretending the original B9D8/ballistic movement/audio/NPC
+scheduler is complete. The original result category resolves a feedback
+mode ID, but does not yet dispatch the feedback scene. Scores are
+in-memory. No original CPU instructions execute.
+
+In care_menu_window, navigate Learning Zone -> difficulty ->
+Color Champion. Enter begins the round-step diagnostic, arrow keys
+move player one, IJKL move player two when enabled, Enter settles
+the round and another Enter advances it, G restarts, Backspace
+returns. The sixteen reveal events use the explicit host preview
+clock. Other characters are not autonomous yet. This is an interactive
+gameplay diagnostic, not a retail-equivalent complete minigame.
+
+The locally staged diagnostics-only CMake build passed 8/8 CTest
+suites with the verified ROM, including the new retail_color_champion
+test. Focused optimized and ASan/UBSan runs before the final palette
+correction passed 327,680 seeded permutations, 262,144 generated
+rounds, every grid origin/direction, collision reservation, feedback
+thresholds, and 32 rendered rounds covering both difficulty and
+player-count settings. The final yellow palette correction was
+retested against all six original target palette pairs and the
+complete eight-suite CTest gate. A live X11 key-event test reached
+the actual Color Champion scene from the main menu, moved to a
+matching tile, awarded a point, and generated the next board.
+The prior menu/scene digest and selector tests still pass.
+The full original runtime, Windows build, audio/timer integration and
+independent retail-equivalence validation remain outstanding.
+
 ## Batch scheduling
 
 A native coverage audit is generated first by
