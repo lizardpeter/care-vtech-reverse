@@ -7,6 +7,7 @@ namespace care::runtime::menu_native {
 // the source tilemap. This does not model camera motion, object culling or
 // the original dynamic DMA updates.
 inline unsigned camera_origin(unsigned position,unsigned extent,unsigned window,unsigned unit) noexcept {
+    if(!unit)return 0;
     const auto aligned=position/unit*unit;
     if(aligned+window<=extent)return aligned;
     if(extent<=window)return 0;
