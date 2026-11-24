@@ -61,8 +61,15 @@ message(STATUS "${CARE_GHIDRA_GENERATE_LOG}")
 target_sources(care_runtime PRIVATE "${CARE_GHIDRA_GENERATED}/RetailBulkReconstruction.cpp")
 target_include_directories(care_runtime PUBLIC "${CARE_GHIDRA_GENERATED}/include")
 
+add_executable(care_native src/app/care_native.cpp)
+target_link_libraries(care_native PRIVATE care_runtime)
+
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(retail_boot_probe_tests tests/retail_boot_probe_tests.cpp)
+  target_link_libraries(retail_boot_probe_tests PRIVATE care_runtime)
+  add_test(NAME retail_boot_probe_tests COMMAND retail_boot_probe_tests)
+
   add_executable(retail_effect_scheduler_tests tests/retail_effect_scheduler_tests.cpp)
   target_link_libraries(retail_effect_scheduler_tests PRIVATE care_runtime)
   add_test(NAME retail_effect_scheduler_tests COMMAND retail_effect_scheduler_tests)
