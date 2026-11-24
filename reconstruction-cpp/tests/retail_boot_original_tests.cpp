@@ -1,5 +1,8 @@
 #include <care/runtime/RetailBootProbe.hpp>
 #include <care/runtime/RetailNativeRouter.hpp>
+#include <care/runtime/RetailSystemRom.hpp>
+#include <care/runtime/RetailVideoStartup.hpp>
+#include <care/runtime/RetailRawRegistry.hpp>
 #include <array>
 #include <fstream>
 #include <iostream>
@@ -19,17 +22,41 @@ int main(int argc,char** argv){
     // Original interrupt-control instructions lost in Ghidra's pseudocode.
     CHECK(ram[0x25C3D]==0xF143&&ram[0x25C3F]==0xF140);
     CHECK(ram[0x25C41]==0xF141&&ram[0x25C43]==0xF142&&ram[0x25C9F]==0xF140);
+    CHECK(startup::GameCompatibleSystemRom::install(ram));
+    CHECK(startup::GameCompatibleSystemRom::compatible(ram));
     std::array<Word,256> object{};
     direct::State memory{object,ram};care::audio::retail::State audio{ram,{},true};
-    native::Router router{memory};router.audio_effects=&audio;router.native_startup_tables=true;
+    native::Router router{memory};router.audio_effects=&audio;router.native_startup_tables=true;router.game_compatible_sysrom=true;
     const auto result=boot::probe_02B9A5<true>(router,ram);
-    // A regression floor, not a requirement to remain stuck at this target.
-    CHECK(result.completed_calls>=9&&result.completed_nested_calls>=13);
-    CHECK(router.native_invocations>=22&&router.external_invocations==0);
-    if(result.blocked_target==0x0156BC){
-        CHECK(result.blocked_parent==0x02405D&&!result.reached_event_loop);
-        CHECK(router.interrupts.accepted==startup::InterruptMask::Both&&ram[0x220B]==0x11);
-    }
+    // The probe stops at the unbounded event-loop entry, not after dispatch.
+    CHECK(result.completed_calls>=10&&result.completed_nested_calls>=17);
+    CHECK(router.native_invocations>=32&&router.external_invocations==0);
+    CHECK(result.blocked_target==0x0240CA);
+    CHECK(result.blocked_parent==0x02B9A5&&result.reached_event_loop);
+    CHECK(router.interrupts.accepted==startup::InterruptMask::Both&&ram[0x220B]==0x11);
+    CHECK(ram[0x001A]==0&&ram[0x0009]==0xFFFF&&ram[0x0008]==0);
+    CHECK(ram[0x0013]==0&&ram[0x0014]==0x31&&ram[0x0015]==0&&ram[0x0016]==0x31);
+    CHECK(ram[0x2900]==0&&ram[0x29FF]==0);
+    CHECK(ram[0x2C00]==0&&ram[0x2C01]==0x0100&&ram[0x2C02]==0x0100&&ram[0x2C03]==0x000C);
+    CHECK(ram[0x2EFF]==0x000C);
+    CHECK(ram[0x0944]==0x1298&&ram[0x1298]==0x9A90);
+    CHECK(ram[0x1109]==0x0F08&&ram[0x0F08]==0xFFFF);
+    CHECK(ram[0x1108]==0x1118&&ram[0x1118]==0x9A90);
+    CHECK(ram[0x2B00]==0x7FFF&&ram[0x2BFF]==0x7FFF);
+    CHECK(ram[0x2814]==0x0E08&&ram[0x281A]==0x0019);
+    CHECK(ram[0x2816]==0&&ram[0x2817]==0&&ram[0x2818]==0&&ram[0x2819]==0x000E);
+    CHECK((ram[0x3D20]&0x0006)==0&&ram[0x3D0B]==(ram[0x3D0C]&0xFFBF));
+    CHECK(ram[0x2178]==1&&ram[0x2207]==0x31&&ram[0x2208]==0);
+    CHECK(ram[0x20B4]==0&&ram[0x20C4]==0&&ram[0x20E4]==0xFFFF&&ram[0x2123]==0x0022);
+    CHECK(ram[0x20B1]==0x000D&&ram[0x20B2]==0&&ram[0x20B3]==0);
+    CHECK(ram[0x3E00]==0x0C67&&ram[0x3E01]==8&&ram[0x3E02]==0&&ram[0x3E03]==0x2133);
+    CHECK(ram[0x3D2F]==0);
+    CHECK(ram[0x1D05]==1&&ram[0x1D11]==0xBB62&&ram[0x1D12]==0);
+    CHECK(ram[0x1D13]==0xCC02&&ram[0x1D14]==0x003D);
+    CHECK(ram[0x1D15]>0&&ram[0x1D15]<256&&startup::valid_registry(ram));
+    CHECK(ram[0x1F0D]==0xCC02&&ram[0x1F0E]==0x003D&&ram[0x1F0F]==ram[0x1D15]);
+    CHECK(ram[0x1412]==1&&(ram[0x1A23]&0x4000)!=0);
     std::cout<<"Original interrupt opcodes verified; native startup calls "<<router.native_invocations
-             <<", external calls "<<router.external_invocations<<", frontier 0x"<<std::hex<<result.blocked_target<<"\n";
+             <<", external calls "<<router.external_invocations<<", event-loop entry 0x"<<std::hex<<result.blocked_target
+             <<", registry entries "<<std::dec<<ram[0x1D05]<<"\n";
 }

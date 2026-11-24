@@ -26,6 +26,8 @@ struct Router final {
     // Experimental source-backed startup table replay; opt-in until the
     // segmented destination interpretation is confirmed against retail.
     bool native_startup_tables{};
+    // Explicitly opt into the non-original, game-compatible CSB3 dummy-ROM profile.
+    bool game_compatible_sysrom{};
     startup::InterruptControl interrupts{};
 
     [[nodiscard]] bool invoke(delegate::Invocation request) noexcept;

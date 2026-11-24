@@ -1,6 +1,7 @@
 #include <care/runtime/RetailNativeRouter.hpp>
 #include <care/runtime/RetailStartupTables.hpp>
 #include <care/runtime/RetailStartupCore.hpp>
+#include <care/runtime/RetailVideoStartup.hpp>
 #include <care/runtime/RetailRawRegistry.hpp>
 #include <care/runtime/RetailObjectHeap.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
@@ -32,7 +33,7 @@ std::optional<std::uint32_t> Router::invoke_value(
     // host-side completion status is not an original return register.
     if(!native_startup_tables){
         switch(request.target_word){
-        case 0x01C1FE:case 0x02103D:case 0x02111E:case 0x0211FF:case 0x0212AC:
+        case 0x01C1FE:case 0x02103D:case 0x02111E:case 0x0211FF:case 0x0212AC:case 0x0212CC:
         case 0x023CC1:case 0x023D5C:case 0x023DC4:case 0x023E46:
         case 0x023E9B:case 0x023FBF:case 0x023FE6:case 0x024001:
             return std::nullopt;
@@ -47,7 +48,7 @@ std::optional<std::uint32_t> Router::invoke_value(
         Signature{0x01C1FE,2},Signature{0x01C578,4},Signature{0x01C709,0},Signature{0x01C774,1},
         Signature{0x01C8E0,1},Signature{0x01C904,3},
         Signature{0x01C93E,1},Signature{0x01C98E,0},
-        Signature{0x02103D,2},Signature{0x02111E,1},Signature{0x0211FF,0},Signature{0x0212AC,0},
+        Signature{0x02103D,2},Signature{0x02111E,1},Signature{0x0211FF,0},Signature{0x0212AC,0},Signature{0x0212CC,3},
         Signature{0x023CC1,0},Signature{0x023D5C,0},Signature{0x023DC4,1},Signature{0x023E46,1},
         Signature{0x023E9B,1},Signature{0x023FBF,0},Signature{0x023FE6,0},
         Signature{0x024001,0},Signature{0x0255B0,3},Signature{0x0258EA,4},Signature{0x025B1F,1},
@@ -133,9 +134,74 @@ bool Router::invoke_impl(delegate::Invocation request,
         case 0x0212AC:
             if(!request.args.empty()||!valid_registry(r))return false;
             result={true,r[0x1D06]<r[RegistryCount]?r[record_at(r[0x1D06])+4]:Word{0}};break;
+        case 0x0212CC: {
+            // The only currently admitted call is the original boot root
+            // registration 0212CC(BB62,0,0) from 02B9A5.
+            if(request.args.size()!=3||request.args[1]!=0||request.args[2]!=0)return false;
+            const Word descriptor=request.args[0];
+            if(descriptor<0xB000||descriptor>=0xC000||!near_room(r,descriptor,4)||
+               r[descriptor]==0||r[descriptor]>0x100||r[descriptor+1]>32)return false;
+            const auto identity=invoke_value(delegate::Invocation{0x023CC1,{}});
+            if(!identity||*identity==0||*identity>0xFFFF)return false;
+            const auto allocation=invoke_value(delegate::Invocation{0x023DC4,
+                std::span<const Word>(&r[descriptor],1)});
+            if(!allocation||*allocation==0||*allocation>0x00FF)return false;
+            // 020F58 passes 0x0F73 and a ten-bit left shift to 02BA83;
+            // the reserved identity is ORed into its low word.
+            const std::uint32_t key=(0x00000F73u<<10)|static_cast<Word>(*identity);
+            const Word key_low=static_cast<Word>(key);
+            const Word key_high=static_cast<Word>(key>>16);
+            const unsigned count=r[RegistryCount];
+            if(count>=RegistryCapacity||!near_room(r,record_at(count),5))return false;
+            unsigned insertion=0;
+            while(insertion<count&&key_at(r,insertion)<key)++insertion;
+            for(unsigned i=count;i>insertion;--i)
+                std::copy_n(r.begin()+record_at(i-1),5,r.begin()+record_at(i));
+            const auto record=record_at(insertion);
+            r[record]=descriptor;r[record+1]=0;r[record+2]=key_low;
+            r[record+3]=key_high;r[record+4]=static_cast<Word>(*allocation);
+            r[RegistryCount]=static_cast<Word>(count+1);
+            r[0x1F05]=static_cast<Word>(insertion);
+            r[0x1F06]=static_cast<Word>(count);
+            r[0x1F07]=0;r[0x1F09]=descriptor;r[0x1F0B]=descriptor;r[0x1F0C]=0;
+            r[0x1F0D]=key_low;r[0x1F0E]=key_high;
+            r[0x1F0F]=static_cast<Word>(*allocation);r[0x1F10]=0;
+            const std::uint32_t callback=std::uint32_t(r[descriptor+2])|
+                (std::uint32_t(r[descriptor+3])<<16);
+            if(callback!=0){
+                const auto existing=invoke_value(delegate::Invocation{0x023E9B,
+                    std::span<const Word>(&r[record+4],1)});
+                if(!existing)return false;
+                if(*existing==0){
+                    const auto locked=invoke_value(delegate::Invocation{0x023E46,
+                        std::span<const Word>(&r[record+4],1)});
+                    if(!locked)return false;
+                    if(*locked!=0&&!invoke(delegate::Invocation{0x023E69,
+                        std::span<const Word>(&r[record+4],1)}))return false;
+                }
+            }
+            if(!valid_registry(r))return false;
+            if(value)*value=key;
+            ++native_invocations;return true;
+        }
         case 0x00AB7D:
             if(value||!request.args.empty())return false;
             result=controller_defaults_00AB7D(r);break;
+        case 0x0156BC: {
+            if(value||request.args.size()!=2||!game_compatible_sysrom)return false;
+            const auto video=initialize_video_0156BC(r,request.args[0],request.args[1]);
+            if(!video.ok)return false;
+            ++native_invocations;return true;
+        }
+        case 0x015980:
+            if(value||!request.args.empty()||!game_compatible_sysrom)return false;
+            result=initialize_video_015980(r);break;
+        case 0x0157B5:
+            if(value||!request.args.empty())return false;
+            result=finish_video_startup_0157B5(r);break;
+        case 0x01C478:
+            if(value||request.args.size()!=1||!game_compatible_sysrom)return false;
+            result=initialize_video_bank_01C478(r,request.args[0]);break;
         default:goto after_startup_core;
         }
         if(result.ok){
