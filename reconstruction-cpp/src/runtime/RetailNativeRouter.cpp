@@ -18,6 +18,37 @@ namespace {
 }
 
 bool Router::invoke(delegate::Invocation request) noexcept {
+    return invoke_impl(request,nullptr);
+}
+
+std::optional<std::uint32_t> Router::invoke_value(
+    delegate::Invocation request) noexcept {
+    // Only corpus-backed original result signatures with a known native
+    // argument mapping are admitted. In particular, a void function's
+    // host-side completion status is not an original return register.
+    struct Signature {std::uint32_t address;std::size_t arity;};
+    static constexpr std::array signatures{
+        Signature{0x00A655,0},Signature{0x00ACB3,0},
+        Signature{0x01A60E,2},Signature{0x01A68C,0},
+        Signature{0x01C8E0,1},Signature{0x01C904,3},
+        Signature{0x01C93E,1},Signature{0x01C98E,0},
+        Signature{0x0255B0,3},Signature{0x026D55,4},
+        Signature{0x026DF6,3},Signature{0x026E62,0},
+        Signature{0x02A4EB,0},Signature{0x02B8A3,0},
+    };
+    const auto it=std::lower_bound(signatures.begin(),signatures.end(),
+        request.target_word,[](const Signature& item,std::uint32_t word){
+            return item.address<word;
+        });
+    if(it==signatures.end()||it->address!=request.target_word||
+       it->arity!=request.args.size())return std::nullopt;
+    std::uint32_t value{};
+    if(!invoke_impl(request,&value))return std::nullopt;
+    return value;
+}
+
+bool Router::invoke_impl(delegate::Invocation request,
+                         std::uint32_t* value) noexcept {
     auto native = direct::functions();
     const auto target = request.target_word;
     auto found = std::lower_bound(native.begin(),native.end(),target,
@@ -29,7 +60,10 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         direct::Args copied{};
         std::copy(request.args.begin(),request.args.end(),copied.begin());
         const auto result = found->implementation(memory,copied);
-        if (result.ok) ++native_invocations;
+        if(result.ok){
+            ++native_invocations;
+            if(value)*value=result.value;
+        }
         return result.ok;
     }
     // Use the real original-address sound scheduler when a playback backend
@@ -42,7 +76,10 @@ bool Router::invoke(delegate::Invocation request) noexcept {
          target == 0x0258C6)) {
         const auto result = care::audio::retail::dispatch(
             target, *audio_effects, request.args);
-        if (result.ok) ++native_invocations;
+        if(result.ok){
+            ++native_invocations;
+            if(value)*value=result.value;
+        }
         return result.ok;
     }
     auto leaves=leaf::functions();
@@ -55,7 +92,10 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         leaf::Args copied{};
         std::copy(request.args.begin(),request.args.end(),copied.begin());
         auto result=entry->implementation(memory,copied);
-        if(result.ok)++native_invocations;
+        if(result.ok){
+            ++native_invocations;
+            if(value)*value=result.value;
+        }
         return result.ok;
     }
     auto mass_entries=mass::functions();
@@ -67,7 +107,10 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         std::copy(request.args.begin(),request.args.end(),arguments.begin());
         mass::State state{memory.ram};
         const auto result=mass_entry->implementation(state,arguments);
-        if(result.ok)++native_invocations;
+        if(result.ok){
+            ++native_invocations;
+            if(value)*value=result.value;
+        }
         return result.ok;
     }
     auto simple_entries=bulk::functions();
@@ -79,7 +122,10 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         std::copy(request.args.begin(),request.args.end(),arguments.begin());
         bulk::State state{memory.object,memory.ram};
         const auto result=simple_entry->implementation(state,arguments);
-        if(result.ok)++native_invocations;
+        if(result.ok){
+            ++native_invocations;
+            if(value)*value=result.value;
+        }
         return result.ok;
     }
     // Last-chance dedicated linked primitives; keep existing native batches
@@ -93,7 +139,10 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         std::copy(request.args.begin(),request.args.end(),arguments.begin());
         linked::State state{memory.ram};
         const auto result=linked_it->function(state,arguments);
-        if(result.ok)++native_invocations;
+        if(result.ok){
+            ++native_invocations;
+            if(value)*value=result.value;
+        }
         return result.ok;
     }
     // Source-backed functions not already covered by earlier native batches.
@@ -106,7 +155,10 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         std::copy(request.args.begin(),request.args.end(),a.begin());
         evidence::State state{memory.object,memory.ram};
         const auto result=evidence_it->implementation(state,a);
-        if(result.ok)++native_invocations;
+        if(result.ok){
+            ++native_invocations;
+            if(value)*value=result.value;
+        }
         return result.ok;
     }
     // Dedicated ABI for original functions taking up to eight words.
@@ -123,7 +175,10 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         std::copy(request.args.begin(),request.args.end(),args.begin());
         extended::State state{memory.object,memory.ram};
         const auto result=extended_it->implementation(state,args);
-        if(result.ok)++native_invocations;
+        if(result.ok){
+            ++native_invocations;
+            if(value)*value=result.value;
+        }
         return result.ok;
     }
     const auto banks=resources::functions();
@@ -137,10 +192,13 @@ bool Router::invoke(delegate::Invocation request) noexcept {
         std::copy(request.args.begin(),request.args.end(),words.begin());
         resources::State state{memory.object,memory.ram};
         const auto result=bank->implementation(state,words);
-        if(result.ok)++native_invocations;
+        if(result.ok){
+            ++native_invocations;
+            if(value)*value=result.value;
+        }
         return result.ok;
     }
-    if (!external_handler) return false;
+    if (value || !external_handler) return false;
     if (!external_handler(external_context,request)) return false;
     ++external_invocations;
     return true;
