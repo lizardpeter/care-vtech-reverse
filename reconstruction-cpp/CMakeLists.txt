@@ -66,6 +66,8 @@ target_link_libraries(care_native PRIVATE care_runtime)
 
 include(CTest)
 if(BUILD_TESTING)
+  add_test(NAME ghidra_call_compiler_tests
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../tools/test_ghidra_call_compiler.py")
   add_executable(retail_startup_tables_tests tests/retail_startup_tables_tests.cpp)
   target_link_libraries(retail_startup_tables_tests PRIVATE care_runtime)
   add_test(NAME retail_startup_tables_tests COMMAND retail_startup_tables_tests)
