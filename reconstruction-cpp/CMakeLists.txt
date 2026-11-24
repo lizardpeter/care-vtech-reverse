@@ -69,6 +69,9 @@ target_link_libraries(care_native PRIVATE care_runtime)
 
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(retail_menu_native_tests tests/retail_menu_native_tests.cpp)
+  target_include_directories(retail_menu_native_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+  add_test(NAME retail_menu_native_tests COMMAND retail_menu_native_tests)
   add_test(NAME retail_native_menu_probe_cli COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../tools/test_native_menu_probe.py" "$<TARGET_FILE:care_menu_probe>")
   add_test(NAME ghidra_call_compiler_tests
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../tools/test_ghidra_call_compiler.py")
