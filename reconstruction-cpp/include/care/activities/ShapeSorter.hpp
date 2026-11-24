@@ -182,6 +182,117 @@ shape_sorter_spawn_view(
     return view;
 }
 
+
+inline constexpr std::uint16_t ShapeSorterTargetDescriptorWord = 0xB97E;
+inline constexpr std::uint16_t ShapeSorterInputDescriptorWord = 0xB27E;
+inline constexpr std::uint16_t ShapeSorterDecorationDescriptorWord = 0xBEEA;
+inline constexpr std::uint16_t ShapeSorterCursorDescriptorWord = 0xBF02;
+inline constexpr std::uint16_t ShapeSorterScoreDescriptorWord = 0xBEF6;
+inline constexpr std::uint16_t ShapeSorterIndicatorDescriptorWord = 0xBDE5;
+
+struct ShapeSorterSceneView final {
+    ShapeSorterSpawnView spawn{};
+    std::uint16_t streamed_4443_count{};
+    std::uint16_t immediate_4643_count{};
+    std::size_t coordinator_index{};
+    std::size_t target_index{};
+    std::uint16_t input_objects_4443{};
+    std::uint16_t input_objects_4643{};
+};
+
+[[nodiscard]] inline std::optional<ShapeSorterSceneView>
+shape_sorter_scene_view(
+    care::runtime::ModeId mode,
+    const care::runtime::ModeObjectConstructionManifest& manifest
+) {
+    using namespace care::runtime;
+    const auto spawn = shape_sorter_spawn_view(mode, manifest);
+    if (!spawn || !manifest.compact_4443_head
+        || manifest.compact_4443_head->object.descriptor_word != ShapeSorterScoreDescriptorWord
+        || manifest.compact_4443_head->marker != ResourceObjectMarker4443
+        || manifest.compact_4443_head->raw_field0 != 0x0160
+        || manifest.compact_4443_head->raw_field1 != 0x0110) {
+        return std::nullopt;
+    }
+
+    const bool variant_b = mode == ModeId::ShapeSorterB;
+    const unsigned expected_4443 = variant_b ? 9U : 8U;
+    const unsigned expected_4643 = variant_b ? 13U : 14U;
+    const unsigned expected_target_state = mode == ModeId::ShapeSorterA ? 1U
+        : mode == ModeId::ShapeSorterB ? 0U
+        : mode == ModeId::ShapeSorterC ? 3U : 2U;
+    if (manifest.regular_4443.size() + 1U != expected_4443
+        || manifest.section_4643.size() != expected_4643) {
+        return std::nullopt;
+    }
+
+    auto count = [](const auto& records, std::uint16_t descriptor) {
+        return static_cast<unsigned>(std::count_if(records.begin(), records.end(),
+            [descriptor](const auto& record) {
+                return record.object.descriptor_word == descriptor;
+            }));
+    };
+    const auto compact = manifest.compact_4443_head->object.descriptor_word;
+    const unsigned score4443 = 1U + count(manifest.regular_4443, ShapeSorterScoreDescriptorWord);
+    const unsigned indicators4443 = count(manifest.regular_4443, ShapeSorterIndicatorDescriptorWord);
+    const unsigned targets4443 = count(manifest.regular_4443, ShapeSorterTargetDescriptorWord);
+    const unsigned inputs4443 = count(manifest.regular_4443, ShapeSorterInputDescriptorWord);
+    if (compact != ShapeSorterScoreDescriptorWord || score4443 != 3U
+        || indicators4443 != 3U || targets4443 != 1U
+        || inputs4443 != (variant_b ? 2U : 1U)) {
+        return std::nullopt;
+    }
+
+    const auto& records = manifest.section_4643;
+    auto find_one = [&](std::uint16_t descriptor) -> std::optional<std::size_t> {
+        std::optional<std::size_t> found;
+        for (std::size_t i = 0; i < records.size(); ++i) {
+            if (records[i].object.descriptor_word != descriptor) continue;
+            if (found) return std::nullopt;
+            found = i;
+        }
+        return found;
+    };
+    const auto coordinator = find_one(ShapeSorterCoordinatorDescriptorWord);
+    const auto target = find_one(ShapeSorterTargetDescriptorWord);
+    if (!coordinator || !target) return std::nullopt;
+    const auto& c = records[*coordinator];
+    const auto& t = records[*target];
+    if (c.resource_type_id != 0xFFFF || c.x != 0x00A0 || c.y != 0x0021
+        || c.config_state != 2 || c.field4 != 0
+        || t.resource_type_id != 0xFFFF || t.x != 0x00A0 || t.y != 0x0038
+        || t.config_state != expected_target_state || t.field4 != 0) {
+        return std::nullopt;
+    }
+    const unsigned inputs4643 = count(records, ShapeSorterInputDescriptorWord);
+    if (inputs4643 != (variant_b ? 2U : 3U)
+        || count(records, ShapeSorterDecorationDescriptorWord) != 2U
+        || count(records, ShapeSorterCursorDescriptorWord) != 1U
+        || count(records, ShapeSorterScoreDescriptorWord) != 3U
+        || count(records, ShapeSorterIndicatorDescriptorWord) != 3U
+        || count(records, ShapeSorterCoordinatorDescriptorWord) != 1U
+        || count(records, ShapeSorterTargetDescriptorWord) != 1U) {
+        return std::nullopt;
+    }
+
+    return ShapeSorterSceneView{
+        .spawn = *spawn,
+        .streamed_4443_count = static_cast<std::uint16_t>(expected_4443),
+        .immediate_4643_count = static_cast<std::uint16_t>(expected_4643),
+        .coordinator_index = *coordinator,
+        .target_index = *target,
+        .input_objects_4443 = static_cast<std::uint16_t>(inputs4443),
+        .input_objects_4643 = static_cast<std::uint16_t>(inputs4643),
+    };
+}
+
+[[nodiscard]] inline bool shape_sorter_scene_matches_retail(
+    care::runtime::ModeId mode,
+    const care::runtime::ModeObjectConstructionManifest& manifest
+) {
+    return shape_sorter_scene_view(mode, manifest).has_value();
+}
+
 [[nodiscard]] inline bool
 shape_sorter_manifest_matches_retail_topology(
     care::runtime::ModeId mode,

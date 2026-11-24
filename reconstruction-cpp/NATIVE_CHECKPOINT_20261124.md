@@ -355,3 +355,33 @@ or runtime dependency:
 - https://github.com/sp1187/veesem/blob/master/src/core/spg200/extmem.cc
 - https://github.com/sp1187/veesem/blob/master/src/core/spg200/dma.cc
 - https://github.com/mamedev/mame/blob/master/src/devices/machine/spg2xx_sysdma.cpp
+
+# Shape Sorter source reconstruction checkpoint
+
+The four original mode variants 14..17 now have a ROM-backed scene manifest.
+It validates the shared BE45 + four BAB8 top-level spawn list, the 4443
+streamed section (8,9,8,8 records), and the 4643 immediate section
+(14,13,14,14 records). It identifies the B8E1 coordinator at (A0,21),
+B97E target object at (A0,38), and the variant-specific target state
+(1,0,3,2), as well as the exact counts of B27E, BEEA, BF02, BEF6 and BDE5
+support objects. The test verifies original class constructor/destructor
+and event-handler pointers, not just descriptor names.
+
+A review of the seven-word event ABI corrected a previous Shape Sorter
+assumption: BAB8 027F77 writes its +4 field from handler param_2, which is
+routing_context[0], not from its child handle at +1. Its +5 field receives
+payload[0]. BAB8's 2010 emission carries +4 as routing_context[0], and
+B8E1 0232BD indexes +0x1A with that same routing word. Tests now assert
+this distinction. B8E1 pause/resume latches (023238/023241), timer gate
+for 0232CA, constructor state prefixes, and the movement/retarget prefix
+from 0232CA/02324A are also transcribed. The two random modulo results
+are explicit inputs; the candidate selection/spawn policy is not claimed
+complete.
+
+Local C++26 Release CTest: 55/55 passed. New Shape Sorter scene and event
+tests also passed ASan/UBSan: 2/2. The activity has not yet been entered
+through the native window. Resource constructors, streamed-object lifecycle,
+B8E1 candidate selection, BAB8 falling/landing, and B97E scoring remain
+the next implementation tasks. No Shape Sorter gameplay is claimed.
+
+---
