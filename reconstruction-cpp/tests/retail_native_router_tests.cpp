@@ -71,6 +71,19 @@ int main() {
     REQUIRE(ram[0x2B37]==0x1234);
     REQUIRE(seen.targets.empty());
 
+    // Original call-bearing audio functions are native, not external delegates.
+    ram[0x2199]=7;ram[0x2232]=1;
+    const std::array<Word,2> volume{7,200};
+    REQUIRE(router.invoke(Invocation{0x01C91C,volume}));
+    REQUIRE(ram[0x225E]==127);
+    REQUIRE(!router.invoke(Invocation{0x01C91C,{}}));
+    REQUIRE(!router.invoke(Invocation{0x01C954,volume}));
+    REQUIRE(router.invoke(Invocation{0x01C954,{}}));
+    REQUIRE(ram[0x2199]==0xffff && ram[0x219A]==0);
+    REQUIRE(router.invoke(Invocation{0x02B8AB,{}}));
+    REQUIRE(ram[0x2854]==6 && ram[0x3D01]==0x3000);
+    REQUIRE(seen.targets.empty());
+
     // The exact original sound scheduler addresses are routed to native
     // code only when an actual backend is attached.
     int sound_calls=0;
