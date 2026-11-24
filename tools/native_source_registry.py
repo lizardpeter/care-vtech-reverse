@@ -29,6 +29,15 @@ PARTIAL = {
         'allocate_physical_01C578': '01C578',
     },
 }
+PARTIAL_HEADERS = {
+    'include/care/runtime/RetailStartupTables.hpp': {
+        'apply_startup_pairs_0287E3': '0287E3',
+        'apply_startup_blocks_0287F0': '0287F0',
+    },
+    'include/care/runtime/RetailBootProbe.hpp': {
+        'probe_02B9A5': '02B9A5',
+    },
+}
 DELEGATES = 'runtime/RetailDelegateBatch.cpp'
 PREFIX = (r'(?m)^[ \t]*(?:\[\[nodiscard\]\]\s*)?'
           r'(?:(?:static|inline|constexpr)\s+)*'
@@ -52,4 +61,11 @@ def inventory(cpp_dir: Path):
             for symbol, address in table.get(name, {}).items():
                 if re.search(PREFIX + re.escape(symbol) + SUFFIX, source):
                     target.setdefault(address, set()).add(p.stem)
+    for name, symbols in PARTIAL_HEADERS.items():
+        p=cpp_dir/name
+        if not p.is_file():continue
+        source=re.sub(r'/\*.*?\*/|//[^\n]*', '', p.read_text(encoding='utf-8'), flags=re.S)
+        for symbol,address in symbols.items():
+            if re.search(PREFIX+re.escape(symbol)+SUFFIX,source):
+                partial.setdefault(address,set()).add(p.stem)
     return native, forwarded, partial
