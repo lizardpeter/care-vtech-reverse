@@ -2,6 +2,7 @@
 #include <care/runtime/RetailMenuFlow.hpp>
 #include <care/runtime/RetailAnimation.hpp>
 #include <care/runtime/RetailCameraScene.hpp>
+#include <care/runtime/RetailColorSession.hpp>
 #include <care/graphics/RetailBoundRenderer.hpp>
 #include <fstream>
 #include <vector>
@@ -17,6 +18,7 @@ struct MenuSession {
     std::array<Word,15> object{};
     std::array<Word,19> color_object{};
     MenuFlowState state{.settings=4};
+    ColorSession color{};
     std::optional<Config> config{};
     std::optional<SpriteScene> sprites{};
     Word mode{0x1D},selection{};
@@ -51,21 +53,36 @@ struct MenuSession {
             visual=init_sprite_scene(rom,next,c?&*c:nullptr,index);
             if(!visual||!update_selector_visuals(rom,*visual,index,state.settings))return false;
         }
-        config=c;object=o;mode=next;selection=index;kind=new_kind;sprites=visual;
+        config=c;object=o;mode=next;selection=index;kind=new_kind;sprites=visual;color=ColorSession{};
         return render();
     }
     bool render(){
         std::fill(ram.begin(),ram.end(),Word{0});
         if(!load_camera_background(ram,rom,mode))return false;
-        if(sprites&&!compose_sprite_scene(ram,rom,*sprites,config?&*config:nullptr,selection))return false;
-        if(kind==SceneKind::ColorChampionPrefix&&!color_champion_init_prefix(ram,color_object,0,0,state.settings,0))return false;
+        if(kind==SceneKind::ColorChampionPrefix&&color.phase!=ColorSession::Phase::Idle){
+            if(!sprites||!color.compose(ram,rom,*sprites))return false;
+            std::copy_n(color.words.begin(),0x47,ram.begin());
+        }else{
+            if(sprites&&!compose_sprite_scene(ram,rom,*sprites,config?&*config:nullptr,selection))return false;
+            if(kind==SceneKind::ColorChampionPrefix&&!color_champion_init_prefix(ram,color_object,0,0,state.settings,0))return false;
+        }
         for(std::size_t i=0;i<ram.size();++i){bytes[2*i]=static_cast<std::uint8_t>(ram[i]);bytes[2*i+1]=static_cast<std::uint8_t>(ram[i]>>8);}
         const auto binding=graphics::retail::bind_frame(ram);
         if(!binding.ok())return false;
         frame=graphics::retail::render_bound_frame(binding,bytes);
         return frame.ok();
     }
+    bool start_color(Word seed=0x1234){
+        if(kind!=SceneKind::ColorChampionPrefix)return true;
+        return color.start(state.settings,seed)&&render();
+    }
+    bool color_direction(unsigned player,Word bits){
+        if(kind!=SceneKind::ColorChampionPrefix||color.phase!=ColorSession::Phase::Move)return true;
+        if(player==3&&!(color.settings&2))return true;
+        return color.move(player,bits)&&render();
+    }
     bool direction(Word bits){
+        if(kind==SceneKind::ColorChampionPrefix)return color_direction(0,bits);
         if(kind==SceneKind::AdventureSelector){
             const Word next=adventure_direction(selection,bits);
             if(next==selection)return true;
@@ -88,6 +105,15 @@ struct MenuSession {
         return render();
     }
     bool confirm(unsigned selector=0){
+        if(kind==SceneKind::ColorChampionPrefix){
+            switch(color.phase){
+            case ColorSession::Phase::Idle:return start_color();
+            case ColorSession::Phase::Reveal:return true;
+            case ColorSession::Phase::Move:return color.settle()&&render();
+            case ColorSession::Phase::Settled:return color.next_round()&&render();
+            case ColorSession::Phase::Finished:return true;
+            }
+        }
         MenuTransition t{};
         if(kind==SceneKind::NewGame)t=confirm_new_game_transition(state);
         else if(kind==SceneKind::AdventureSelector)t=adventure_confirm(selection,state,(selector&1)!=0);
@@ -103,7 +129,15 @@ struct MenuSession {
         // Host diagnostic return only, not a recovered activity-exit event.
         return enter(mode>=0x12&&mode<=0x19?0x1B:5);
     }
+    bool needs_tick() const noexcept {
+        return color.phase==ColorSession::Phase::Reveal||preview;
+    }
     bool tick(unsigned ticks){
+        if(color.phase==ColorSession::Phase::Reveal){
+            while(ticks--&&color.phase==ColorSession::Phase::Reveal)if(!color.reveal_step())return false;
+            return render();
+        }
+        if(kind==SceneKind::ColorChampionPrefix)return true;
         if(!preview||!sprites)return true;
         return advance_sprite_scene(rom,*sprites,ticks)&&render();
     }
