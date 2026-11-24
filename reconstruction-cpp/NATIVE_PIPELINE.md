@@ -293,6 +293,79 @@ and bounds-failure checks in optimized and sanitizer builds. Full-corpus
 generation, complete linked CMake/CTest, and actual ROM startup remain
 separate unverified gates.
 
+### Shared logical RAM startup, heap and bounded event-loop frontier
+
+The executable now expands the original 0x01D785 and 0x02405D startup
+chains and reports a nested failing address. The former's two 0xF000
+iteration delay loops have no exported RAM effects and are omitted in the
+logical register model; this is not peripheral timing equivalence.
+The latter initializes the original heap, both event queues (0x1BA4,
+0x1A43), registry, scheduler, 100 sixteen-word records and video-control
+prefix. Its 0x025C91 call stores 0x11 at 0x220B before calling 0x025C33.
+The Ghidra body of 0x025C33 appears to have no effects; do not promote
+that function to a verified no-op without the original instruction
+evidence. The probe fails there if the address has not been implemented.
+The remaining video, BIOS resource, root object and event handler ABI
+calls are explicit and not bypassed. This is a source-level predicted
+frontier, not a successful boot of a real cartridge image.
+
+New shared-memory candidates in RetailStartupCore.hpp and
+RetailRawRegistry.hpp:
+
+| Original entry | Native logical operation |
+| --- | --- |
+| 0x01750B | Bounded word fill |
+| 0x01BD3D | Clear a queue at its actual near pointer |
+| 0x023CAD | Clear auxiliary 512-bit identity bitmap |
+| 0x020F26 | Reset 100-record five-word registry and iterator |
+| 0x00DD30 | Reset 100 sixteen-word records and two buffers |
+| 0x01C1FE | Pop seven-word event, wrap read cursor, clear empty headers |
+| 0x00AB7D | Controller register initialization and default RAM state |
+| 0x023CC1 | Reserve auxiliary identity with original cursor and retry |
+| 0x02103D | Sorted 32-bit creation-key lookup |
+| 0x02111E | First broadcast or targeted handler slot |
+| 0x0211FF | Continue broadcast handler slot iteration |
+
+The moving object heap can now attach to an existing initialized shared
+RAM span without copying or clearing it. Native 0x023D5C, 0x023DC4,
+0x023E46, 0x023E9B, 0x023E69, 0x023EC3, 0x023EF3, 0x023FBF,
+0x023FE6 and 0x024001 route to this shared model in opt-in startup mode.
+It validates the next-header chain, reserved handle bit, duplicate IDs
+and bitmap consistency before dereferencing an object. A locked object
+payload can be exposed as a bounded word span. The existing host heap
+allocation policy, especially exact-fit and one-word residual handling,
+is still a model, not proven original allocator parity. The distinct
+auxiliary identity allocator does not establish the unresolved full
+32-bit creation-key ABI at 0x020F58/0x02BA83.
+
+RetailEventStep.hpp implements the bounded prefix of 0x0240CA: resume a
+broadcast first, then dequeue the main event, run the three original
+idle operations if no handler is found, then dequeue input. On a
+handler selection it resolves the actual far-pointer slot and locks the
+shared heap object. It returns HandlerReady and the blocked original
+handler address, without claiming the indirect function executed.
+The caller must not advance again until the selected handler has
+actually executed and the object is unlocked. The CLI only attempts
+this prefix after startup reports that the event loop has been reached.
+The raw registry uses the validated descriptor count rather than the
+ambiguous inclusive Ghidra loop bound; scratch flags, targeted argument
+placement and indirect-call ABI still require original trace evidence.
+
+Validation on this branch: five focused C++26 test programs passed
+GCC 14 optimized (-Wall -Wextra -Werror) and ASan/UBSan builds. The
+eleven corresponding source/header/test files were checked against the
+committed Git blob hashes. The startup progress and event-step tests
+were compiled against a minimal matching delegate ABI declaration
+and test adapters, not the full Router. Tests cover 2,500 queue head/count
+combinations, all 511 eligible auxiliary identity indices, all 100
+registry entries, both startup platform branches, shared-memory heap
+relocation, corrupt pointer rejection, targeted and broadcast event
+selection, and failure at real original addresses. An additional
+retail_native_startup_router_tests CTest target exercises the full
+Router, but it and the complete CMake/CTest gate have not been executed
+in the local environment. Original ROM boot and rendered menu remain
+unverified. No completion credit is granted merely for partial source.
+
 ## Batch scheduling
 
 A native coverage audit is generated first by
