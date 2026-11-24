@@ -8,6 +8,7 @@ import argparse, csv, hashlib, io, json, re, tarfile
 from pathlib import Path
 from generate_ghidra_scalar_cpp import compile_scalar
 from native_source_registry import inventory
+from generate_ghidra_call_cpp import compile_calls, signature, DEDICATED
 
 BASE = Path(__file__).resolve().parent
 PTR = re.compile(r'^\*\(undefined2 \*\)\(param_1(?: \+ (0x[0-9a-f]+|[0-9]+))?\)$')
@@ -115,17 +116,57 @@ def main():
     native,forwarded,partial=inventory(a.existing)
     used={int(address,16) for bucket in (native,forwarded,partial) for address in bucket}
     entries=[];errors={}
-    for addr,text in original_functions(a.corpus):
+    originals=dict(original_functions(a.corpus))
+    bindings={}
+    # Dedicated native bodies are explicitly curated and must still exist.
+    for addr,module in DEDICATED.items():
+        if f'{addr:06X}' not in native or addr not in originals:continue
+        try:ret,params,_=signature(addr,originals[addr])
+        except ValueError:continue
+        bindings[addr]=(ret,params,module)
+    # Prefer the stricter scalar translator for scalar bodies whose ABI can
+    # be proven. Keep the old object/other subset as a compatibility path.
+    for addr,text in sorted(originals.items()):
         if addr in used:continue
         try:
-            code,meta=compile_fn(addr,text)
-        except ValueError as simple_error:
+            ret,params,body=signature(addr,text)
+            if re.search(r'[*%/]|<<|>>',body):raise ValueError('arithmetic ABI not certified')
+            code,meta=compile_scalar(addr,text)
+            meta.update(arity=len(params),return_type=ret)
+            bindings[addr]=(ret,params,'bulk')
+        except ValueError:
             try:
-                code,meta=compile_scalar(addr,text)
-            except ValueError as scalar_error:
-                errors[f'0x{addr:06X}']=f'simple: {simple_error}; scalar: {scalar_error}'
-                continue
+                code,meta=compile_fn(addr,text)
+            except ValueError as simple_error:
+                try:
+                    code,meta=compile_scalar(addr,text)
+                except ValueError as scalar_error:
+                    errors[f'0x{addr:06X}']=f'simple: {simple_error}; scalar: {scalar_error}'
+                    continue
         entries.append((addr,code,meta))
+    # Close dependencies in topological rounds. Existing forwarding-only
+    # bodies are eligible for promotion, never dedicated or partial bodies.
+    emitted={addr for addr,_,_ in entries}
+    reserved={int(address,16) for bucket in (native,partial) for address in bucket}
+    pending={addr:body for addr,body in originals.items()
+             if addr not in emitted|reserved and FUN.search(body.partition('{')[2])}
+    rounds=0
+    while pending:
+        admitted=[]
+        for addr,body in sorted(pending.items()):
+            try:code,meta=compile_calls(addr,body,bindings)
+            except ValueError as error:
+                errors[f'0x{addr:06X}']='closed calls: '+str(error)
+                continue
+            admitted.append((addr,code,meta))
+        if not admitted:break
+        rounds+=1
+        for addr,code,meta in admitted:
+            ret,params,_=signature(addr,originals[addr])
+            bindings[addr]=(ret,params,'bulk')
+            entries.append((addr,code,meta))
+            pending.pop(addr)
+            errors.pop(f'0x{addr:06X}',None)
     entries.sort()
     out=a.output;out.mkdir(parents=True,exist_ok=True)
     include_dir=out/'include'/'care'/'runtime';include_dir.mkdir(parents=True,exist_ok=True)
@@ -139,18 +180,18 @@ using Args=std::array<Word,4>;
 struct State{std::span<Word> object;std::span<Word> ram;};
 struct Result{bool ok{};Word value{};};
 using Fn=Result (*)(State&,Args) noexcept;
-struct Entry{std::uint32_t original_word;Fn implementation;};
+struct Entry{std::uint32_t original_word;Fn implementation;std::uint8_t arity{0xff};bool returns_value{};};
 '''
     header+=''.join(f'Result fn_{addr:06X}(State&,Args) noexcept;\n' for addr,_,_ in entries)
     header+='std::span<const Entry> functions() noexcept;\ninline constexpr std::size_t FunctionCount='+str(len(entries))+';\n}\n'
-    source='#include <care/runtime/RetailBulkReconstruction.hpp>\n#include <array>\nnamespace care::runtime::bulk {\n'
+    source='#include <care/runtime/RetailBulkReconstruction.hpp>\n#include <care/runtime/RetailDirectBatch.hpp>\n#include <care/runtime/RetailHardwareLeafBatch.hpp>\n#include <array>\nnamespace care::runtime::bulk {\n'
     source+='\n'.join(code for _,code,_ in entries)
     source+='std::span<const Entry> functions() noexcept {\nstatic constexpr std::array<Entry,FunctionCount> entries{{\n'
-    source+=''.join(f'  {{0x{addr:06X},&fn_{addr:06X}}},\n' for addr,_,_ in entries)
+    source+=''.join(f'  {{0x{addr:06X},&fn_{addr:06X},{meta.get("arity",255)},{str(meta.get("return_type","void")!="void").lower()}}},\n' for addr,_,meta in entries)
     source+='}};return entries;}\n}\n'
     (include_dir/'RetailBulkReconstruction.hpp').write_text(header)
     (out/'RetailBulkReconstruction.cpp').write_text(source)
-    (out/'manifest.json').write_text(json.dumps({'schema':'ghidra-simple-subset-v1','function_count':len(entries),'functions':[meta for _,_,meta in entries],'excluded':errors},indent=2))
-    print(json.dumps({'generated_functions':len(entries),'kinds':{kind:sum(kind in meta['kind'] for _,_,meta in entries) for kind in ('ram_write','object_write','condition','return_value')},'excluded':len(errors)},indent=2))
+    (out/'manifest.json').write_text(json.dumps({'schema':'ghidra-simple-subset-v1','function_count':len(entries),'closed_call_rounds':rounds,'functions':[meta for _,_,meta in entries],'excluded':errors},indent=2))
+    print(json.dumps({'generated_functions':len(entries),'kinds':{kind:sum(kind in meta['kind'] for _,_,meta in entries) for kind in ('ram_write','object_write','condition','return_value','closed_calls')},'excluded':len(errors)},indent=2))
 
 if __name__=='__main__':main()
