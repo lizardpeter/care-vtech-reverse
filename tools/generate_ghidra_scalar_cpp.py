@@ -2,8 +2,8 @@
 """Strict second-pass SPG2xx scalar/control-flow translator for Ghidra C.
 
 Only word/boolean locals, fixed RAM globals, by-value arguments, explicit
-braced if/else control flow, and safe scalar expressions. No inferred ABI,
-hardware registers, pointers, loops, calls, implicit globals, or casts.
+braced if/else control flow, and safe scalar expressions. One separately proven bounded word-store loop idiom is also supported.
+No inferred ABI, general pointers, calls, implicit globals, or casts.
 """
 from __future__ import annotations
 import hashlib
@@ -95,9 +95,86 @@ def convert_expr(source: str, locals_: dict[str, str], param_types: list[str]) -
     return parenthesize(out),addresses
 
 
+# Ghidra emits this carry-tested induction idiom for an original fixed-bank
+# initialization loop. Match the entire body, not a substring. The loop is
+# admitted only when the increment and all addresses are provably nonwrapping.
+_FIXED_LOOP = re.compile(
+    r'\s*uint (\w+);\s*uint (\w+);\s*uint (\w+);\s*bool (\w+);'
+    r'\s*\2 = 0;\s*do \{\s*(.*?)\s*'
+    r'\3 = \2 \+ (0x[0-9a-f]+|[0-9]+);\s*'
+    r'\4 = (0x[0-9a-f]+|[0-9]+) < \2;\s*'
+    r'\1 = \2 - (0x[0-9a-f]+|[0-9]+);\s*'
+    r'\2 = \3;\s*\} while \(\3 < (0x[0-9a-f]+|[0-9]+)'
+    r' && !CARRY2\(\1,\(uint\)\4\)\);\s*return;\s*', re.S)
+_FIXED_WRITE = re.compile(
+    r'\s*\(\(undefined2 \*\)&DAT_([0-9a-f]{6})\)\[(\w+)\]'
+    r' = (0x[0-9a-f]+|[0-9]+);\s*')
+
+
+def compile_fixed_loop(addr: int, text: str):
+    """Translate a proven constant-stride word-store loop without guessing ABI."""
+    head, sep, rest = text.partition('{')
+    if not sep or not rest.rstrip().endswith('}'):
+        raise ValueError('Invalid fixed-loop function')
+    header = HEADER.fullmatch(head)
+    if (not header or header.group(1) != 'void' or
+            int(header.group(2), 16) != addr or header.group(3).strip() != 'void'):
+        raise ValueError('Not a void fixed-loop function')
+    match = _FIXED_LOOP.fullmatch(rest.rsplit('}', 1)[0])
+    if not match:
+        raise ValueError('Not a proven fixed-loop idiom')
+    temp, index, next_, carry, stores, step_s, threshold_s, subtract_s, limit_s = match.groups()
+    if len({temp, index, next_, carry}) != 4:
+        raise ValueError('Aliased induction variables')
+    step, threshold, subtract, limit = map(lambda x: int(x, 0),
+                                           (step_s, threshold_s, subtract_s, limit_s))
+    if not (1 <= step <= 0xffff and 1 <= limit <= 0xffff and
+            0 <= subtract <= 0xffff and threshold == 0xffff - step):
+        raise ValueError('Unproven fixed-loop induction')
+    # At every reachable index, carry is false and index + step cannot
+    # wrap. Therefore CARRY2(index - subtract, 0) is always false, even
+    # when the subtraction itself wraps to a 16-bit word.
+    last = ((limit - 1) // step) * step
+    if last > threshold:
+        raise ValueError('Fixed-loop increment could wrap')
+    writes = []
+    position = 0
+    while position < len(stores):
+        if not stores[position:].strip():
+            break
+        write = _FIXED_WRITE.match(stores, position)
+        if not write or write.group(2) != index:
+            raise ValueError('Unmodeled indexed store')
+        base = int(write.group(1), 16)
+        value = int(write.group(3), 0)
+        if base + last > 0xffff or value > 0xffff:
+            raise ValueError('Fixed-loop store outside word space')
+        writes.append((base, value))
+        position = write.end()
+    if not writes or len(writes) > 16:
+        raise ValueError('Unsupported fixed-loop store count')
+    maximum = max(base + last for base, _ in writes)
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    code = [f'// Ghidra source SHA-256: {digest}',
+            f'Result fn_{addr:06X}(State& s, Args a) noexcept {{',
+            '  (void)a;',
+            f'  if(s.ram.size() <= 0x{maximum:04X}) return {{}};',
+            f'  for(std::uint32_t i=0; i<0x{limit:X}; i+=0x{step:X}) {{']
+    for base, value in writes:
+        code.append(f'    s.ram[0x{base:04X}+i] = Word{{0x{value:04X}}};')
+    code += ['  }', '  return {true,0};', '}']
+    addresses = sorted({base+i for base, _ in writes for i in range(0, limit, step)})
+    return '\n'.join(code)+'\n', {
+        'address': f'0x{addr:06X}', 'sha256': digest,
+        'kind': ['bounded_word_loop'], 'ram': addresses, 'object': [],
+        'lines': len(text.splitlines()), 'generator': 'bounded_word_loop_v1'}
+
+
 def compile_scalar(addr: int, text: str):
     if 'WARNING:' in text or 'halt_baddata' in text:
         raise ValueError('Decompiler warning')
+    if re.search(r'\b(?:do|while|for)\b', text):
+        return compile_fixed_loop(addr, text)
     if re.search(r'\b(?:goto|do|while|for|switch|break|continue|in_[a-zA-Z0-9_]+|unaff_[a-zA-Z0-9_]+|stack0x\w+|CARRY2|SCARRY2|SBORROW2|CONCAT\w*)\b', text):
         raise ValueError('Unmodeled flow or registers')
     if text.count('{')<1 or text.count('{')!=text.count('}'):
