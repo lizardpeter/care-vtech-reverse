@@ -13,6 +13,20 @@ namespace {
     return (address >= 0x4000 && address < 0x8000) || address >= 0xC000;
 }
 
+[[nodiscard]] bool stop_channel(State& s,Word channel) noexcept {
+    if(s.native_registers)return hardware_stop_00A5A2(s,channel).ok;
+    return s.backend.stop&&s.backend.stop(s.backend.user,channel);
+}
+[[nodiscard]] std::optional<bool> channel_active(State& s,Word channel) noexcept {
+    if(s.native_registers){
+        const auto idle=hardware_idle_00A77F(s,channel);
+        if(!idle.ok)return std::nullopt;
+        return idle.value==0;
+    }
+    if(!s.backend.active)return std::nullopt;
+    return s.backend.active(s.backend.user,channel);
+}
+
 [[nodiscard]] bool release(State& s, std::size_t slot) noexcept {
     care::runtime::linked::State memory{s.ram};
     return care::runtime::linked::fn_01C42B(
@@ -29,15 +43,15 @@ namespace {
 } // namespace
 
 // Original 0x01C710: stop a physical voice, or stop slots 1..3 on 0xF.
-// FUN_00A5A2 remains a hardware/backend callback; FUN_01C42B is linked.
+// Native register mode executes original 0x00A5A2; host mode uses the
+// attached physical stop callback. Original 0x01C42B is linked in both.
 Result stop_physical_01C710(State& s, Word voice) noexcept {
     if (voice == InvalidVoice) return {true, 0};
     if (!physical_room(s)) return {};
     if (voice == 0x000F) {
         for (std::size_t i = 1; i < VoiceSlotCount; ++i) {
             if (s.ram[0x2189 + i] != 0) continue;
-            if (!s.backend.stop ||
-                !s.backend.stop(s.backend.user, static_cast<Word>(i))) return {};
+            if (!stop_channel(s,static_cast<Word>(i))) return {};
             if (!release(s, i)) return {};
         }
         return {true, 0};
@@ -45,8 +59,7 @@ Result stop_physical_01C710(State& s, Word voice) noexcept {
     const auto slot = find_voice(s, voice);
     if (slot == VoiceSlotCount || !supported_descriptor(s.ram[0x2179 + slot]))
         return {true, 0};
-    if (!s.backend.stop ||
-        !s.backend.stop(s.backend.user, s.ram[0x2181 + slot])) return {};
+    if (!stop_channel(s,s.ram[0x2181 + slot])) return {};
     if (!release(s, slot)) return {};
     return {true, 0};
 }
@@ -62,8 +75,7 @@ Result active_physical_01C774(State& s, Word voice) noexcept {
     const auto slot = find_voice(s, voice);
     if (slot == VoiceSlotCount || !supported_descriptor(s.ram[0x2179 + slot]))
         return {true, 0};
-    if (!s.backend.active) return {};
-    const auto active = s.backend.active(s.backend.user, s.ram[0x2181 + slot]);
+    const auto active = channel_active(s,s.ram[0x2181 + slot]);
     if (!active) return {};
     if (*active) return {true, 1};
     if (!release(s, slot)) return {};
