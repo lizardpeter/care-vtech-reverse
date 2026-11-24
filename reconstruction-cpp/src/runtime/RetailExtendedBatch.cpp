@@ -99,33 +99,61 @@ Result fn_01A642(State& s,Args a) noexcept {
 
 // LOW-ROM 0x01C137: enqueue original 7-word frame into 50-slot ring.
 // The indirect FUN_02BB0B/FUN_02B93D remainder path is modeled as modulo 50.
-Result fn_01C137(State& s,Args a) noexcept {
-    auto& r=s.ram;
-    const auto q=std::uint32_t(a[0]), frame=std::uint32_t(a[1]);
-    if(!room(r,q,3)||!room(r,frame,7)||!room(r,0x3d21))return {};
+// Shared plan lets 0x01C278 pass its seven stack-frame values directly,
+// without inventing a scratch address or overwriting cartridge RAM.
+struct EnqueuePlan {bool ok{};bool full{};std::uint32_t dest{};Word count{},tail{};};
+EnqueuePlan enqueue_plan(std::span<const Word> r,std::uint32_t q) noexcept {
+    if(!room(r,q,3)||!room(r,0x3D21))return {};
     const Word count=r[q];
-    if(count>=50)return done(0);
+    if(count>=50)return {true,true};
     const Word tail=r[q+2];
     if(tail>=50)return {};
     const auto dest=q+3u+std::uint32_t(tail)*7u;
-    if(!room(r,dest,7))return {};
-    std::array<Word,7> words{};
-    for(std::size_t j=0;j<7;++j)words[j]=r[frame+j];
-    const Word old_interrupts=r[0x3d21];
-    r[0x3d21]=static_cast<Word>(old_interrupts&~Word{2});
-    for(std::size_t j=0;j<7;++j)r[dest+j]=words[j];
-    r[q+2]=static_cast<Word>((tail+1)%50);
-    r[q]=static_cast<Word>(count+1);
-    r[0x3d21]=static_cast<Word>(r[0x3d21]|2);
+    if(dest+6>0xFFFFu||!room(r,dest,7))return {};
+    return {true,false,dest,count,tail};
+}
+Result enqueue_words(State& s,std::uint32_t q,const EnqueuePlan& plan,
+                     std::span<const Word,7> words) noexcept {
+    if(!plan.ok)return {};
+    if(plan.full)return done(0);
+    auto& r=s.ram;
+    r[0x3D21]=static_cast<Word>(r[0x3D21]&~Word{2});
+    for(std::size_t j=0;j<7;++j)r[plan.dest+j]=words[j];
+    r[q+2]=static_cast<Word>((plan.tail+1)%50);
+    r[q]=static_cast<Word>(plan.count+1);
+    r[0x3D21]=static_cast<Word>(r[0x3D21]|2);
     return done(1);
+}
+Result fn_01C137(State& s,Args a) noexcept {
+    const auto q=std::uint32_t(a[0]),frame=std::uint32_t(a[1]);
+    if(!room(s.ram,frame,7)||frame+6>0xFFFFu)return {};
+    const auto plan=enqueue_plan(s.ram,q);
+    if(!plan.ok)return {};
+    std::array<Word,7> words{};
+    for(std::size_t j=0;j<7;++j)words[j]=s.ram[frame+j];
+    return enqueue_words(s,q,plan,words);
+}
+// LOW-ROM 0x01C278: seven explicit original arguments form the main
+// queue's seven-word frame. Original disables then enables IRQ bit 1
+// around 0x01C137, including when the ring is full.
+Result fn_01C278(State& s,Args a) noexcept {
+    constexpr std::uint32_t main_queue=0x1BA4;
+    const auto plan=enqueue_plan(s.ram,main_queue);
+    if(!plan.ok)return {};
+    s.ram[0x3D21]=static_cast<Word>(s.ram[0x3D21]&~Word{2});
+    const auto result=enqueue_words(s,main_queue,plan,
+        std::span<const Word,7>(a.data(),7));
+    s.ram[0x3D21]=static_cast<Word>(s.ram[0x3D21]|2);
+    return {result.ok,0}; // Original signature is void.
 }
 } // namespace
 std::span<const Entry> functions() noexcept {
-    static constexpr std::array<Entry,5> table{{
+    static constexpr std::array<Entry,6> table{{
         {0x00A710,1,&fn_00A710},
         {0x00CFD5,8,&fn_00CFD5},
         {0x01A642,5,&fn_01A642},
         {0x01C137,2,&fn_01C137},
+        {0x01C278,7,&fn_01C278},
         {0x026E69,4,&fn_026E69},
     }};
     return table;
