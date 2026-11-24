@@ -59,6 +59,7 @@ inline bool advance_animation(std::span<const Word> rom,AnimationCursor& c,
 // enabling preview explicitly advances all valid loop sequences.
 struct SpriteScene {
     std::array<AnimationCursor,102> objects{};
+    std::array<Word,102> initial_animation{},object_type{};
     unsigned count{},serialized{};
     Word mode{},segment{},camera_x{},camera_y{};
 };
@@ -77,20 +78,66 @@ inline std::optional<SpriteScene> init_sprite_scene(std::span<const Word> rom,
     scene.camera_x=h->raw[2];scene.camera_y=h->raw[3];
     const Word group=mode==5?0x13:mode==0x1F?0x49:mode==0x13?0x34:0x46;
     const Word descriptor=mode==5?0xBBAA:mode==0x1F?0xBC1B:mode==0x13?0xB3A8:0xBB92;
-    auto add=[&](Word x,Word y,Word animation) noexcept {
+    auto add=[&](Word x,Word y,Word animation,Word type=0xFFFF) noexcept {
         const auto c=start_animation(rom,group,animation,x,y);
         if(!c||scene.count>=scene.objects.size())return false;
+        scene.initial_animation[scene.count]=animation;scene.object_type[scene.count]=type;
         scene.objects[scene.count++]=*c;return true;
     };
     for(unsigned i=0;i<count;++i){const auto a=p+7u*i;
-        if(rom[a+5]!=descriptor||rom[a+6]!=0x4643||!add(rom[a+8],rom[a+9],rom[a+10]))return std::nullopt;
+        if(rom[a+5]!=descriptor||rom[a+6]!=0x4643||!add(rom[a+8],rom[a+9],rom[a+10],rom[a+7]))return std::nullopt;
     }
     if(config){
-        if(mode==5||mode==0x1F||mode==0x13||!config->count||selection>=config->count)return std::nullopt;
+        if(mode==5||mode==0x1F||mode==0x13||!config->count||config->count>config->choices.size()||selection>=config->count)return std::nullopt;
         const auto& d=config->choices[selection].display;
         if(!add(d[0],d[1],0x42)||!add(d[2],d[3],0x42))return std::nullopt;
     }
     return scene;
+}
+// Original 0x260CB switch at 0xB697 and 0x262D0 tables at 0xB6B3 / 0xB6B8.
+// The five base animations identify their original selector slots. Each
+// pair is {not completed, completed}. No guessed positions or overlays.
+inline std::optional<unsigned> bear_slot(Word base) noexcept {
+    constexpr std::array<Word,5> bases{0x0E,0x19,0x1E,3,0x14};
+    for(unsigned i=0;i<bases.size();++i)if(base==bases[i])return i;
+    return std::nullopt;
+}
+inline Word bear_animation(unsigned slot,bool selected,bool completed) noexcept {
+    constexpr std::array<std::array<Word,2>,5> off{{{0x0E,0x0F},{0x19,0x1A},{0x1E,0x1F},{3,2},{0x14,0x15}}};
+    constexpr std::array<std::array<Word,2>,5> on{{{0x10,0x11},{0x17,0x18},{0x1C,0x1D},{0,1},{0x12,0x13}}};
+    return slot<5?(selected?on:off)[slot][completed?1:0]:Word{0xFFFF};
+}
+inline bool update_selector_visuals(std::span<const Word> rom,SpriteScene& scene,
+                                     unsigned selection,Word settings,bool alternate_title=false) noexcept {
+    if(scene.count>scene.objects.size()||scene.serialized>scene.count)return false;
+    auto next=scene;unsigned found=0;
+    auto change=[&](unsigned i,Word animation) noexcept {
+        auto& c=next.objects[i];if(c.animation==animation)return true;
+        const auto v=start_animation(rom,c.group,animation,c.x,c.y);
+        if(!v)return false;
+        c=*v;return true;
+    };
+    if(scene.mode==5){
+        if(selection>=5)return false;
+        for(unsigned i=0;i<scene.serialized;++i){
+            const auto slot=bear_slot(scene.initial_animation[i]);if(!slot)continue;
+            if(found&(1u<<*slot))return false;
+            found|=1u<<*slot;
+            if(!change(i,bear_animation(*slot,*slot==selection,(settings&(8u<<*slot))!=0)))return false;
+        }
+        if(found!=31)return false;
+    }else if(scene.mode==0x1B){
+        if(selection>=4)return false;
+        // 0x18D19 / 0x18D28 / 0x18D37 / 0x18D3F select title animation
+        // 2, 0x3B, 0x4F, and platform-dependent 8 or 10. Event 0x2034
+        // targets BB92 kind 6, whose serialized resource type is 0x045F.
+        const std::array<Word,4> titles{2,0x3B,0x4F,static_cast<Word>(alternate_title?10:8)};
+        for(unsigned i=0;i<scene.serialized;++i)if(scene.object_type[i]==0x045F){
+            ++found;if(!change(i,titles[selection]))return false;
+        }
+        if(found!=1)return false;
+    }
+    scene=next;return true;
 }
 inline bool advance_sprite_scene(std::span<const Word> rom,SpriteScene& scene,unsigned ticks) noexcept {
     auto next=scene;
@@ -101,7 +148,7 @@ inline bool advance_sprite_scene(std::span<const Word> rom,SpriteScene& scene,un
 inline bool compose_sprite_scene(std::span<Word> ram,std::span<const Word> rom,
         const SpriteScene& scene,const Config* config=nullptr,unsigned selection=0) noexcept {
     if(ram.size()<0x3000||scene.count>scene.objects.size()||
-       (config&&(!config->count||selection>=config->count||((config->style&2)&&config->count>3))))return false;
+       (config&&(!config->count||config->count>config->choices.size()||selection>=config->count||((config->style&2)&&config->count>3))))return false;
     std::array<Word,1024> sprites{};unsigned count=0;
     for(unsigned j=0;j<scene.count;++j){const auto& c=scene.objects[j];
         const auto f=resolve_sprite_frame(rom,c.group,c.animation,c.frame);
