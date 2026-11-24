@@ -31,9 +31,9 @@ int main(int argc,char** argv){
     const auto result=boot::probe_02B9A5<true>(router,ram);
     // The root constructor is not optional: its far call was lost in Ghidra.
     CHECK(result.completed_calls>=10&&result.completed_nested_calls>=17);
-    CHECK(router.native_invocations>=30&&router.external_invocations==0);
-    CHECK(result.blocked_target==0x0212CC);
-    CHECK(result.blocked_parent==0x00C021&&!result.reached_event_loop);
+    CHECK(router.native_invocations>=34&&router.external_invocations==0);
+    CHECK(result.blocked_target==0x00DFF9);
+    CHECK(result.blocked_parent==0x02964C&&!result.reached_event_loop);
     CHECK(router.interrupts.accepted==startup::InterruptMask::Both&&ram[0x220B]==0x11);
     CHECK(ram[0x001A]==0&&ram[0x0009]==0xFFFF&&ram[0x0008]==0);
     CHECK(ram[0x0013]==0&&ram[0x0014]==0x31&&ram[0x0015]==0&&ram[0x0016]==0x31);
@@ -56,13 +56,13 @@ int main(int argc,char** argv){
     CHECK(ram[0x20E4]==0xFFFF&&ram[0x20E5]==0x0012&&ram[0x20E6]==0xFFFF&&ram[0x20E7]==0x0013);
     CHECK(ram[0x2123]==0x0022&&ram[0x2124]==0x6FB8&&ram[0x2131]==0x0022&&ram[0x2132]==0xDD7F);
     CHECK(ram[0x20B1]==0x000D&&ram[0x20B2]==0&&ram[0x20B3]==0);
-    CHECK(ram[0x3E00]==0x0C67&&ram[0x3E01]==8&&ram[0x3E02]==0&&ram[0x3E03]==0x2133);
+    CHECK(ram[0x3E00]==0xC19D&&ram[0x3E01]==7&&ram[0x3E02]==0&&ram[0x3E03]==0x0DB7);
     CHECK(ram[0x3D2F]==0);
-    CHECK(ram[0x1D05]==1&&ram[0x1D11]==0xBB62&&ram[0x1D12]==0);
+    CHECK(ram[0x1D05]==2&&ram[0x1D11]==0xBB62&&ram[0x1D12]==0);
     CHECK(ram[0x1D13]==0xCC02&&ram[0x1D14]==0x003D);
     CHECK(ram[0x1D15]>0&&ram[0x1D15]<256&&startup::valid_registry(ram));
-    CHECK(ram[0x1F0D]==0xCC02&&ram[0x1F0E]==0x003D&&ram[0x1F0F]==ram[0x1D15]);
-    CHECK(ram[0x1412]==1&&(ram[0x1A23]&0x4000)!=0);
+    CHECK(ram[0x1F0D]==0xCC03&&ram[0x1F0E]==0x003D&&ram[0x1F0F]==ram[0x1D1A]);
+    CHECK(ram[0x1412]==2&&(ram[0x1A23]&0x6000)==0x6000);
     CHECK(ram[0xBB78]==2&&ram[0xBB79]==0x4D27&&ram[0x2131A]==0x9A92);
     CHECK(ram[0x2209]==0xCC02&&ram[0x220A]==0x003D);
     CHECK(ram[0x21FD]==4&&ram[0x2720]==0x8004&&ram[0x2721]==2&&ram[0x27B6]==0x8006);
@@ -83,6 +83,16 @@ int main(int argc,char** argv){
     CHECK(ram[0x204B]==0xA790&&ram[0x204D]==5&&ram[0x2041]==0xA794&&ram[0x2043]==5);
     CHECK(ram[0x204C]==0xC3A3&&ram[0x204E]==4&&ram[0x2042]==0xC3A3&&ram[0x2044]==4);
     CHECK(ram[0x2020]==10&&ram[0x2030]==2&&ram[0x2812]==0x0C52);
+    CHECK(ram[0x1D16]==0xBC6B&&ram[0x1D17]==0&&ram[0x1D18]==0xCC03&&ram[0x1D19]==0x3D&&ram[0x1D1A]==2);
+    CHECK(ram[0x1D06]==2&&ram[0x1F05]==1&&ram[0x1F06]==5);
+    CHECK(ram[0x142F]==0x8002&&ram[0x1431]==0xCC03&&ram[0x1432]==0x3D&&ram[0x1433]==0);
+    CHECK(ram[0x655]==7&&ram[0x656]==0xC19B&&ram[0x657]==0xCC03&&ram[0x658]==0x3D);
+    CHECK(ram[0x659]==0x2064&&ram[0x65A]==24&&ram[0x65B]==72);
+    CHECK(ram[0x65C]==26&&ram[0x65D]==0&&ram[0x65E]==26&&ram[0x65F]==0);
+    CHECK(ram[0x661]==7&&ram[0x662]==0xC838&&ram[0x663]==7&&ram[0x664]==0xC844);
+    CHECK(ram[0x0D96]==10&&ram[0x0D97]==1&&ram[0x0D98]==12);
+    CHECK(ram[0x0D9B]==7&&ram[0x0D9C]==0xC844&&ram[0x0C95]==1&&ram[0x0C9E]==1&&ram[0x0C9F]==0);
+    CHECK((ram[0x22D5]&1)==1&&ram[0x22D3]==0);
     unsigned empty_pages=0,extended=0,initial_cameras=0;
     for(unsigned mode=0;mode<39;++mode){
         const auto address=menu_native::far(ram[0xADA7+2*mode],ram[0xADA8+2*mode]);CHECK(address);

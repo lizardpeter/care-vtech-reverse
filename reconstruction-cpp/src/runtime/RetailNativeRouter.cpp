@@ -3,6 +3,7 @@
 #include <care/runtime/RetailStartupCore.hpp>
 #include <care/runtime/RetailVideoStartup.hpp>
 #include <care/runtime/RetailRootStartup.hpp>
+#include <care/runtime/RetailSceneChildStartup.hpp>
 #include <care/runtime/RetailRawRegistry.hpp>
 #include <care/runtime/RetailObjectHeap.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
@@ -182,11 +183,12 @@ bool Router::invoke_impl(delegate::Invocation request,
             if(!request.args.empty()||!valid_registry(r))return false;
             result={true,r[0x1D06]<r[RegistryCount]?r[record_at(r[0x1D06])+4]:Word{0}};break;
         case 0x0212CC: {
-            // The only currently admitted call is the original boot root
-            // registration 0212CC(BB62,0,0) from 02B9A5.
-            if(request.args.size()!=3||request.args[1]!=0||request.args[2]!=0)return false;
+            // Admit the root and its first original scene child only.
+            if(request.args.size()!=3||!valid_registry(r))return false;
             const Word descriptor=request.args[0];
-            if(descriptor!=0xBB62||!near_room(r,descriptor,4)||
+            const bool root=descriptor==0xBB62&&request.args[1]==0&&request.args[2]==0&&r[RegistryCount]==0;
+            const bool child=descriptor==0xBC6B&&request.args[1]==4&&request.args[2]==0x8132&&r[RegistryCount]==1&&r[RegistryBase]==0xBB62;
+            if((!root&&!child)||!near_room(r,descriptor,4)||
                r[descriptor]==0||r[descriptor]>0x100||r[descriptor+1]>32)return false;
             const auto identity=invoke_value(delegate::Invocation{0x023CC1,{}});
             if(!identity||*identity==0||*identity>0xFFFF)return false;
@@ -208,8 +210,9 @@ bool Router::invoke_impl(delegate::Invocation request,
             r[record]=descriptor;r[record+1]=0;r[record+2]=key_low;
             r[record+3]=key_high;r[record+4]=static_cast<Word>(*allocation);
             r[RegistryCount]=static_cast<Word>(count+1);
+            if(r[0x1D06]>=insertion)++r[0x1D06]; // raw 021002..02100C
             r[0x1F05]=static_cast<Word>(insertion);
-            r[0x1F06]=static_cast<Word>(count);
+            r[0x1F06]=count?5:0;
             r[0x1F07]=0;r[0x1F09]=descriptor;r[0x1F0B]=descriptor;r[0x1F0C]=0;
             r[0x1F0D]=key_low;r[0x1F0E]=key_high;
             r[0x1F0F]=static_cast<Word>(*allocation);r[0x1F10]=0;
@@ -224,13 +227,25 @@ bool Router::invoke_impl(delegate::Invocation request,
                 if(!existing)return false;
                 const auto locked=*existing?existing:invoke_value({0x023E46,handle});
                 if(!locked||!*locked||*locked>0xFFFF)return false;
-                if(*ctor!=0x024D27){blocked_parent=0x0212CC;blocked_target=*ctor;return false;}
+                if(*ctor!=(root?0x024D27u:0x02964Cu)){blocked_parent=0x0212CC;blocked_target=*ctor;return false;}
                 RetailObjectHeap heap;
                 if(!heap.bind_existing(r))return false;
                 auto object=heap.locked_words(handle[0],r[descriptor]);
                 if(!object)return false;
+                if(child){
+                    blocked_parent=0x02964C;blocked_target=0x00F062;
+                    if(first_scene_child_02964C(r,*object,key_low,key_high,0x48132))blocked_target=0x00DFF9;
+                    return false;
+                }
                 const auto prefix=root_constructor_prefix_024D27(r,*object,key_low,key_high);
                 blocked_parent=prefix.parent;blocked_target=prefix.target;
+                if(prefix.valid&&prefix.target==0x0212CC&&prefix.entry.immediate_count&&
+                   prefix.entry.first_record==0x48131&&r[prefix.entry.first_record]==0xBC6B){
+                    const std::array<Word,3> args{0xBC6B,4,0x8132};
+                    // Child starts within the locked root constructor. Preserve
+                    // the deepest unresolved call; neither constructor returns.
+                    (void)invoke({0x0212CC,args});
+                }
                 // Do not unlock or claim 0212CC returned until the constructor
                 // finishes: the original far return has not been reached.
                 return false;

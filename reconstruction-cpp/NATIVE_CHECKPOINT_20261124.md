@@ -1,3 +1,22 @@
+# First native scene-child constructor follow-up
+
+The original root now performs its first nested 0212CC registration for
+descriptor BC6B, with argument 4:8132. Registry insertion preserves the
+original active-iterator adjustment. The 02964C constructor reads its
+actual resource record, takes the FFFF no-sound branch, allocates sprite
+group 4B at (24,72), reserves ten sprite entries and resolves animation
+26/frame 0 to 07C844. Both root and child remain locked. The deepest
+unresolved call is now 00DFF9, parent 02964C, before the 00DE9C sprite
+frame transfer. No rendered frame, completed child constructor, or
+completed event-loop startup is claimed.
+
+The empty-owner-list allocation path is admitted; subsequent priority-list
+insertions are not yet implemented. Local full C++26 Release CTest:
+53/53 passed. Targeted ASan/UBSan original boot, camera and event dispatch:
+3/3 passed. Windows remains unverified.
+
+---
+
 # Camera and scene-entry follow-up
 
 The original 014568 camera routine now computes both page positions, aligned
