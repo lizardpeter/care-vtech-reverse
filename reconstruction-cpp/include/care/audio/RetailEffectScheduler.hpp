@@ -11,10 +11,9 @@ using Word = std::uint16_t;
 inline constexpr Word InvalidVoice = 0xFFFF;
 inline constexpr std::size_t VoiceSlotCount = 4;
 
-// The original uses µ'nSP word-addressed RAM. Hooks represent operations
-// for still-unresolved 0x01C578 allocator, 0x00A5A2 hardware stop,
-// 0x00A77F hardware status, and the high-resource pointer decoder.
-// Physical stop/activity bodies 0x01C710 and 0x01C774 are separately linked.
+// The original uses µ'nSP word-addressed RAM. External hooks remain
+// available for host audio integration. The opt-in native register path
+// executes original-address code with no external playback callback.
 struct Resource final {
     Word sample{};
     Word metadata_address{};
@@ -29,14 +28,15 @@ struct Backend final {
 struct State final {
     std::span<Word> ram{};
     Backend backend{};
+    // Logical word-space/MMIO model, not a synthesizer or a timing model.
+    bool native_registers{};
 };
 struct Result final {
     bool ok{};
     Word value{InvalidVoice};
 };
 
-// 0x01C578 is only partially reconstructed. This is the original
-// free/idle/lowest-priority channel-selection subpath, not a playback allocator.
+// Shared free/idle/lowest-priority selection subpath of 0x01C578.
 struct AllocationChoice final {
     bool ok{};
     Word slot{InvalidVoice};
@@ -48,6 +48,15 @@ struct AllocationChoice final {
 [[nodiscard]] Result replace_physical_01C4FD(State&,Word descriptor,
     Word priority,Word slot,Word mute) noexcept;
 [[nodiscard]] Result hardware_idle_00A77F(State&,Word channel) noexcept;
+[[nodiscard]] Result hardware_stop_00A5A2(State&,Word channel) noexcept;
+
+// Source-backed physical sample setup; DS and SPG2xx registers are logical
+// words. Return values denote host completion, not audible playback.
+[[nodiscard]] Result configure_sample_00A5B6(State&) noexcept;
+[[nodiscard]] Result start_sample_00A572(State&,Word channel,Word segment,
+                                         Word offset,Word pan,Word volume) noexcept;
+[[nodiscard]] Result allocate_physical_01C578(State&,Word descriptor,Word volume,
+                                              Word priority,Word policy) noexcept;
 
 // Address-specific Ghidra-derived implementations with explicit host bounds.
 [[nodiscard]] bool reset_0258C6(State&) noexcept;
