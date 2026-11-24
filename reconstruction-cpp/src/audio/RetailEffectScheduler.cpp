@@ -200,6 +200,10 @@ Result play_0258EA(State& s, Word resource, Word options,
 Result dispatch(std::uint32_t word, State& s,
                 std::span<const Word> args) noexcept {
     switch (word) {
+        case 0x01C442: return args.empty() ? initialize_audio_01C442(s) : Result{};
+        case 0x01C496: return args.empty() ? shutdown_audio_01C496(s) : Result{};
+        case 0x01C68A: return args.size()==2 ? set_voice_volume_01C68A(s,args[0],args[1]) : Result{};
+        case 0x025A33: return args.empty() ? tick_sequences_025A33(s) : Result{};
         case 0x00A572: return args.size()==5 ?
             start_sample_00A572(s,args[0],args[1],args[2],args[3],args[4]) : Result{};
         case 0x00A5B6: return args.empty() ? configure_sample_00A5B6(s) : Result{};
