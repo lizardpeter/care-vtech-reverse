@@ -1,0 +1,55 @@
+"""Shared native-source inventory for the Ghidra audit and compiler.
+
+Only definitions, not calls or declarations, establish a source record.
+Descriptive symbols are explicitly registered; partial implementations remain
+reserved against duplicate generation but are not completed native entries.
+"""
+from __future__ import annotations
+import re
+from pathlib import Path
+
+# Explicit source-backed symbols in the named audio modules. Keep this list
+# intentionally narrower than the set of functions with address-like suffixes.
+NAMED = {
+    'audio/RetailSamplePlayback.cpp': {
+        'start_sample_00A572': '00A572',
+        'configure_sample_00A5B6': '00A5B6',
+    },
+    'audio/RetailAudioSequences.cpp': {
+        'initialize_audio_01C442': '01C442',
+        'shutdown_audio_01C496': '01C496',
+        'set_voice_volume_01C68A': '01C68A',
+        'tick_sequences_025A33': '025A33',
+    },
+}
+# Ghidra's parent allocator has a warning and unresolved ABI/timing evidence.
+# Expose this as a candidate without upgrading the coverage status.
+PARTIAL = {
+    'audio/RetailSamplePlayback.cpp': {
+        'allocate_physical_01C578': '01C578',
+    },
+}
+DELEGATES = 'runtime/RetailDelegateBatch.cpp'
+PREFIX = (r'(?m)^[ \t]*(?:\[\[nodiscard\]\]\s*)?'
+          r'(?:(?:static|inline|constexpr)\s+)*'
+          r'[A-Za-z_]\w*(?:::\w+)*\s+')
+SUFFIX = r'\s*\([^;{}]*\)\s*(?:noexcept\s*)?\{'
+DEFINITION = re.compile(PREFIX + r'fn_([0-9A-Fa-f]{6})' + SUFFIX)
+
+def inventory(cpp_dir: Path):
+    """Return (native, forwarded, partial) maps of address to module names."""
+    native, forwarded, partial = {}, {}, {}
+    root = cpp_dir / 'src'
+    for p in sorted(root.rglob('*.cpp')):
+        source = p.read_text(encoding='utf-8')
+        # Strip comments before matching declarations. Preserve line starts.
+        source = re.sub(r'/\*.*?\*/|//[^\n]*', '', source, flags=re.S)
+        name = p.relative_to(root).as_posix()
+        bucket = forwarded if name == DELEGATES else native
+        for address in DEFINITION.findall(source):
+            bucket.setdefault(address.upper(), set()).add(p.stem)
+        for table, target in ((NAMED, native), (PARTIAL, partial)):
+            for symbol, address in table.get(name, {}).items():
+                if re.search(PREFIX + re.escape(symbol) + SUFFIX, source):
+                    target.setdefault(address, set()).add(p.stem)
+    return native, forwarded, partial
