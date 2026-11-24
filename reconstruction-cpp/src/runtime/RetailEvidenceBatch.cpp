@@ -1,4 +1,5 @@
 #include <care/runtime/RetailEvidenceBatch.hpp>
+#include <care/platform/RetailWordOperations.hpp>
 #include <care/runtime/RetailDirectBatch.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
 #include <algorithm>
@@ -33,9 +34,8 @@ Result fn_014543(State& s,Args a) noexcept {
  s.ram[a[1]]=s.ram[src];s.ram[a[2]]=s.ram[src+1];return done(1);
 }
 Result fn_0174C7(State& s,Args a) noexcept {
- if(!range(s.ram,a[0],a[3])||!range(s.ram,a[2],a[3]))return {};
- for(std::uint32_t i=0;i<a[3];++i)s.ram[a[0]+i]=s.ram[a[2]+i];
- return done();
+ // The second argument is the original source segment, not padding.
+ return {care::platform::copy_far_source_0174c7(s.ram,a[0],{a[1],a[2]},a[3]),0};
 }
 Result fn_0174FE(State& s,Args) noexcept {
  if(!range(s.ram,0x0255,0x400)||!range(s.ram,0x2C00,0x400))return {};
