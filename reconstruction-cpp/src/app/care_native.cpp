@@ -1,0 +1,58 @@
+#include <care/runtime/RetailBootProbe.hpp>
+#include <care/runtime/RetailNativeRouter.hpp>
+#include <array>
+#include <cstdint>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <span>
+#include <string_view>
+#include <vector>
+
+namespace {
+using Word=care::runtime::delegate::Word;
+constexpr std::size_t word_count=0x400000;
+bool load_image(const char* path,std::span<Word> memory){
+    std::ifstream f(path,std::ios::binary|std::ios::ate);
+    if(!f)return false;
+    const auto size=f.tellg();
+    if(size!=0x600000&&size!=0x800000)return false;
+    f.seekg(0);
+    std::vector<unsigned char> bytes(static_cast<std::size_t>(size));
+    if(!f.read(reinterpret_cast<char*>(bytes.data()),size))return false;
+    // The verified cartridge has no payload below byte 0x10000.
+    // Keep RAM and MMIO below word 0x8000 separate from the cartridge.
+    for(std::size_t i=0x8000;i<bytes.size()/2;++i)
+        memory[i]=static_cast<Word>(bytes[2*i]|(std::uint16_t(bytes[2*i+1])<<8));
+    return true;
+}
+}
+int main(int argc,char** argv){
+    if(argc!=3||std::string_view(argv[1])!="--boot-probe"){
+        std::cerr<<"Usage: care_native --boot-probe <verified logical cartridge image>\n"
+                 <<"Diagnostic native startup only; not yet a playable game.\n";
+        return 2;
+    }
+    std::vector<Word> ram(word_count);
+    if(!load_image(argv[2],ram)){
+        std::cerr<<"Expected a readable 6 or 8 MiB assembled cartridge image.\n";
+        return 2;
+    }
+    std::array<Word,256> object{};
+    care::runtime::direct::State memory{object,ram};
+    care::audio::retail::State audio{ram,{},true};
+    care::runtime::native::Router router{memory};
+    router.audio_effects=&audio;
+    const auto result=care::runtime::boot::probe_02B9A5(router,ram);
+    std::cout<<"Native startup probe 0x02B9A5\n"
+             <<"Completed original startup calls: "<<result.completed_calls<<"\n"
+             <<"Native router calls: "<<router.native_invocations<<"\n"
+             <<"External router calls: "<<router.external_invocations<<"\n"
+             <<"Blocked parent: 0x"<<std::hex<<std::uppercase<<std::setw(6)
+             <<std::setfill('0')<<result.blocked_parent<<"\n"
+             <<"Blocked target: 0x"<<std::setw(6)<<result.blocked_target<<"\n"
+             <<(result.reached_event_loop?"Event loop reached, not executed.\n":
+                                         "Startup incomplete: no playable state claimed.\n");
+    // A partial prefix is never reported as a successful game boot.
+    return 3;
+}
