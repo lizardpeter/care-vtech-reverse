@@ -1,3 +1,33 @@
+# Color Champion: completed single-player feedback and replay loop
+
+The original mode-22 rating scene now constructs nine immediate BC6B
+children and a five-record streamed table. The conditional 0465..046C
+objects post targeted 0101 destruction in single-player mode, and
+00CEA0 marks their stream entries consumed. B99C requests the original
+rating cue and 7000-unit timer; timer expiry or confirm opens mode 1E.
+The streamed heap is reclaimed before scene teardown. Rating-mode
+resources use the original music ID 800E. The native menu saves the
+activity in 21FA (18A80), and raw 18B21..18B3C establishes index zero
+replay and index one return to the selector, unlike the earlier preview.
+
+The original-cartridge regression now completes six normal rounds, the
+rating timer and replay menu, six additional replay rounds, skips the
+second rating via the original controller event, returns to Learning
+Zone and the main menu, selects advanced difficulty, and completes all
+ten advanced rounds with six colors and two cells per color. All 22
+rounds run in one continuous native session. 29,169 completed handlers,
+1,049,812 native router calls, zero external fallbacks, frontier zero.
+53/53 local Release tests and 3/3 targeted ASan/UBSan tests pass.
+
+Only fixed-camera streamed feedback records are admitted; other streamed
+scenes, two-player scoring, other rating outcomes, and other activities
+need further validation. The original gravity initializer remains
+unresolved, host timing is logical, PCM playback is not connected here,
+and Windows remains unverified. The older preview's choice-order
+semantics are unchanged in this batch.
+
+---
+
 # Interactive menu and Learning Zone checkpoint
 
 The original B4D4 menu entry, input handlers and BB92 selection-marker

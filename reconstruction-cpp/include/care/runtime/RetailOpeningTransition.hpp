@@ -109,7 +109,7 @@ inline bool release_opening_object(RouterLike& router,std::span<Word> r,Word low
 // a root-targeted 102 before the fade; destruction runs on the event loop.
 template<class RouterLike>
 inline bool leave_opening_024E10(RouterLike& router,std::span<Word> r,std::span<Word> root) noexcept {
-    if(root.size()!=10||r[0x21FE]!=root[8]||(root[8]&&!generic_menu_mode(root[8])&&root[8]!=0x13)||root[0]!=(root[8]==0x13?2:1)||r[0x2085]||!root[6]||root[6]>32)return false;
+    if(root.size()!=10||r[0x21FE]!=root[8]||(root[8]&&!generic_menu_mode(root[8])&&root[8]!=0x13&&!rating_mode(root[8]))||root[0]!=(root[8]==0x13?2:1)||(r[0x2085]&&!rating_mode(root[8]))||!root[6]||root[6]>32)return false;
     const auto mode=menu_native::read_mode(r,root[3]);if(!mode)return false;
     root[4]=static_cast<Word>(mode->index);
     RetailObjectHeap heap;if(!heap.bind_existing(r))return false;
@@ -117,6 +117,8 @@ inline bool leave_opening_024E10(RouterLike& router,std::span<Word> r,std::span<
     root[0]=0;
     for(unsigned i=0;i<count;++i)if(!release_opening_object(router,r,r[*ptr+2*i],r[*ptr+2*i+1]))return false;
     if(heap.unlock(list)==RetailObjectHeap::ReleaseResult::Missing||heap.erase(list)==RetailObjectHeap::ReleaseResult::Missing)return false;
+    // 00C926 discards the streamed-record heap before broadcasting teardown.
+    if(r[0x2085]&&heap.erase(r[0x2085])==RetailObjectHeap::ReleaseResult::Missing)return false;
     std::fill_n(r.begin()+0x201D,0x20,Word{0});std::fill_n(r.begin()+0x203D,0x14,Word{0});
     r[0x2051]=r[0x2085]=r[0x201A]=r[0x2053]=0;r[0x2086]=r[0x2087]=0xFFFF;
     const std::array<Word,7> leaving{0x101,0,0,0,0,0,0};

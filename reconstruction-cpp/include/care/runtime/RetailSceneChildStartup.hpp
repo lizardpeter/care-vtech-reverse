@@ -105,12 +105,13 @@ inline std::optional<Word> allocate_sprite_00F062(std::span<Word> r,Word group_i
     r[0xD98]=256;r[0x22D5]|=1;r[0x22D3]=0;r[record+4]&=0xDFFF;
     ++r[0xD97];return static_cast<Word>(index);
 }
-// 02964C: opening scene's sixteen FFFF/no-sound constructors.
+// 02964C: opening and rating scene sprite objects. Registration validates the record address.
 inline bool scene_child_02964C(std::span<Word> r,std::span<Word> object,
         Word key_low,Word key_high,std::uint32_t argument) noexcept {
     using namespace menu_native;
-    if(object.size()!=5||argument<0x48132||argument>0x4819B||(argument-0x48132)%7||!room(r,argument,6)||
-       r[argument]!=0x4643||r[argument+1]!=0xFFFF)return false;
+    if(object.size()!=5||argument<0x40000||argument>=0x50000||!room(r,argument,6)||
+       (r[argument]!=0x4643&&r[argument]!=0x4443)||
+       (r[argument+1]!=0xFFFF&&(r[argument+1]<0x465||r[argument+1]>0x46C)))return false;
     const Word x=r[argument+2],y=r[argument+3],animation=r[argument+4],frame=r[argument+5];
     object[0]=key_low;object[1]=key_high;object[2]=0xFFFF;
     const auto slot=allocate_sprite_00F062(r,0x4B,key_low,key_high,x,y);

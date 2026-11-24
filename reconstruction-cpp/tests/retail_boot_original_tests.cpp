@@ -373,6 +373,52 @@ int main(int argc,char** argv){
     // top-level spawn list before reaching the still-unimplemented scene.
     for(unsigned i=0;i<1500&&l[0x1D05]!=1;++i){CHECK(logical.advance_opening_clock(i%4==0));CHECK(drain().status==startup::StepStatus::Idle);}
     CHECK(l[0x1D05]==1&&l[0xD96]==0&&l[0xD97]==0&&live.valid_chain());
+    CHECK(l[0x21FA]==0x13);
+    // The rating scene follows the original root timer, streamed table,
+    // single-player conditional destruction and B99C 7000-unit timer.
+    advance(1);
+    CHECK(l[0x21FE]==0x22&&l[0x1D05]==11&&l[0xD97]==9&&l[0xD96]==90&&l[0x2085]&&live.valid_chain());
+    CHECK(l[0x2199]==0x800E&&l[0x22CD]==0xB581);
+    const auto table=live.lock(l[0x2085]);CHECK(table&&l[*table]==5&&l[*table+1]==0xBCE8&&l[*table+2]==4);
+    for(unsigned i=0;i<5;++i)CHECK(l[*table+3+3*i]==2&&!l[*table+4+3*i]&&!l[*table+5+3*i]);
+    CHECK(live.unlock(l[0x2085])!=RetailObjectHeap::ReleaseResult::Missing);
+    CHECK(l[0x2086]==0&&l[0x2087]==4);
+    advance(1749);CHECK(l[0x21FE]==0x22);
+    advance(1);CHECK(l[0x1D05]==1&&!l[0x2085]&&!l[0xD97]&&live.valid_chain());
+    advance(1);CHECK(l[0x21FE]==0x1E&&l[0x22CD]==0xB3A6&&live.valid_chain());
+    CHECK(l[0xD97]==14&&l[0x1D05]==16&&l[0x21FA]==0x13);
+    CHECK(logical.post_menu_input(0x2101));CHECK(drain().status==startup::StepStatus::Idle);
+    advance(101);CHECK(l[0x21FE]==0x13&&l[0x34]==0&&l[0x43]==0&&l[0x44]==0&&live.valid_chain());
+    // Complete the replay with no player input, then use the original
+    // rating confirm event and select the return-to-selector choice.
+    auto until_mode=[&](Word mode,unsigned budget){
+        for(unsigned i=0;i<budget&&l[0x21FE]!=mode;++i){CHECK(logical.advance_opening_clock(i%4==0));CHECK(drain().status==startup::StepStatus::Idle);}
+        CHECK(l[0x21FE]==mode&&live.valid_chain()&&!logical.blocked_target);
+    };
+    until_mode(0x22,50000);CHECK(l[0x34]==6&&l[0x43]==0);
+    CHECK(logical.post_menu_input(0x2101));CHECK(drain().status==startup::StepStatus::Idle);
+    until_mode(0x1E,5);
+    CHECK(logical.post_menu_input(0x2105,0x20));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(logical.post_menu_input(0x2107));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(logical.post_menu_input(0x2101));CHECK(drain().status==startup::StepStatus::Idle);
+    until_mode(0x1B,102);CHECK(l[0x21FA]==0x13&&l[0x22CD]==0xB3A6);
+    CHECK(logical.post_menu_input(0x2102));CHECK(drain().status==startup::StepStatus::Idle);
+    until_mode(0x1D,5);
+    CHECK(logical.post_menu_input(0x2101));CHECK(drain().status==startup::StepStatus::Idle);
+    until_mode(0x1A,102);
+    CHECK(logical.post_menu_input(0x2105,0x20));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(logical.post_menu_input(0x2107));CHECK(drain().status==startup::StepStatus::Idle);
+    CHECK(logical.post_menu_input(0x2101));CHECK(drain().status==startup::StepStatus::Idle);
+    advance(101);if(l[0x21FE]==0x1C){CHECK(logical.post_menu_input(0x2101));CHECK(drain().status==startup::StepStatus::Idle);advance(101);}
+    CHECK(l[0x21FE]==0x1B&&(l[0x21FD]&1)&&live.valid_chain());
+    for(unsigned i=0;i<3;++i){CHECK(logical.post_menu_input(0x2105,2));CHECK(drain().status==startup::StepStatus::Idle);CHECK(logical.post_menu_input(0x2107));CHECK(drain().status==startup::StepStatus::Idle);}
+    CHECK(logical.post_menu_input(0x2101));CHECK(drain().status==startup::StepStatus::Idle);
+    until_mode(0x13,102);CHECK(l[0x33]==10&&l[0x34]==0&&l[0x43]==0&&l[0x44]==0);
+    for(unsigned i=0;i<4000&&l[0x34]==0;++i){CHECK(logical.advance_opening_clock(i%4==0));CHECK(drain().status==startup::StepStatus::Idle);}
+    CHECK(l[0x34]==1&&l[0x35]==0&&l[8]<6);
+    std::array<unsigned,6> hard_counts{};for(unsigned i=0;i<12;++i){CHECK(l[0x1B+i]<6);++hard_counts[l[0x1B+i]];}
+    CHECK((hard_counts==std::array<unsigned,6>{2,2,2,2,2,2}));
+    until_mode(0x22,100000);CHECK(l[0x34]==10&&l[0x43]==0&&live.valid_chain());
     CHECK(logical.external_invocations==0);
     std::cout<<"Opening-to-Color-Champion: "<<executed<<" completed handlers, "<<logical.native_invocations<<" native calls, "<<l[0x1408]<<" logical video counts, frontier 0x"<<std::hex<<logical.blocked_target<<std::dec<<"\n";
     std::cout<<"Original interrupt opcodes verified; native startup calls "<<router.native_invocations
