@@ -161,8 +161,8 @@ spg_sprite_position(
     }
 
     return {
-        .x = static_cast<std::uint16_t>(x) & SpgSpriteCoordinateMask,
-        .y = static_cast<std::uint16_t>(y) & SpgSpriteCoordinateMask,
+        .x = static_cast<std::uint16_t>(static_cast<std::uint16_t>(x) & SpgSpriteCoordinateMask),
+        .y = static_cast<std::uint16_t>(static_cast<std::uint16_t>(y) & SpgSpriteCoordinateMask),
     };
 }
 
