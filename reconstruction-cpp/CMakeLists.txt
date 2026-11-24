@@ -66,6 +66,10 @@ target_link_libraries(care_native PRIVATE care_runtime)
 
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(retail_startup_tables_tests tests/retail_startup_tables_tests.cpp)
+  target_link_libraries(retail_startup_tables_tests PRIVATE care_runtime)
+  add_test(NAME retail_startup_tables_tests COMMAND retail_startup_tables_tests)
+
   add_executable(retail_boot_probe_tests tests/retail_boot_probe_tests.cpp)
   target_link_libraries(retail_boot_probe_tests PRIVATE care_runtime)
   add_test(NAME retail_boot_probe_tests COMMAND retail_boot_probe_tests)
