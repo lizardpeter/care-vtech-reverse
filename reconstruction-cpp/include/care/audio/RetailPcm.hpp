@@ -134,6 +134,7 @@ class RetailPcmMixer {
     std::array<EffectLane,2> effect_lanes_{};
     std::uint64_t time_{};std::size_t cursor_{};
     bool paused_{},repeat_{};
+    float music_gain_{1.0f};
     static float read(Voice& v){
         if(!v.sample)return 0;
         const auto& a=v.sample->attack;const auto& l=v.sample->loop;
@@ -163,13 +164,15 @@ public:
         const auto& lane=effect_lanes_[grouped];return lane.voice.sample||lane.index<lane.samples.size();
     }
     void stop_effect(){effect_lanes_={};}
+    void stop_effect_lane(bool grouped){effect_lanes_[grouped]={};}
+    void music_volume(unsigned volume) noexcept {music_gain_=float(std::min(volume,127u))/127.0f;}
     std::uint64_t music_position()const noexcept{return time_;}
     void render(std::span<std::int16_t> pcm){
         for(std::size_t i=0;i+1<pcm.size();i+=2){float left=0,right=0;
             if(track_&&!paused_){
                 if(time_>=track_->length){if(repeat_){time_=cursor_=0;notes_={};}else stop_music();}
                 if(track_){while(cursor_<track_->notes.size()&&track_->notes[cursor_].start<=time_)trigger(track_->notes[cursor_++]);
-                    for(auto& v:notes_)if(v.sample){if(time_>=v.end&&!v.drum){v={};continue;}const float s=read(v);left+=s*v.left;right+=s*v.right;}++time_;}
+                    for(auto& v:notes_)if(v.sample){if(time_>=v.end&&!v.drum){v={};continue;}const float s=read(v);left+=s*v.left*music_gain_;right+=s*v.right*music_gain_;}++time_;}
             }
             for(auto& lane:effect_lanes_){
                 if(!lane.voice.sample&&lane.index<lane.samples.size()){

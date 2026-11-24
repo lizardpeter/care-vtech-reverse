@@ -19,7 +19,7 @@ def main():
     try:
         number = xv.stdout.readline().strip()
         assert number.isdigit(), 'Xvfb startup failed'
-        env = dict(os.environ, DISPLAY=':' + number)
+        env = dict(os.environ, DISPLAY=':' + number, SDL_AUDIODRIVER='dummy')
         app = subprocess.Popen([executable, rom, '--diagnostic-fast-clock'], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         os.environ["XAUTHORITY"] = "/dev/null"
         d = display.Display(env['DISPLAY'])
@@ -74,6 +74,8 @@ def main():
         out = app.communicate(timeout=5)[0]
         assert app.returncode == 0, out
         assert 'external 0 frontier 0x0' in out, out
+        audio = re.search(r'PCM active 1 music (\d+) stops (\d+) pauses (\d+) resumes (\d+) direct (\d+) grouped (\d+) rejected (\d+) errors 0', out)
+        assert audio and all(int(v)>0 for v in audio.groups()[:6]), out
         print('X11 original-event keyboard navigation, six rounds, rating, replay, pixel output and movement input passed.')
         print(out)
     finally:

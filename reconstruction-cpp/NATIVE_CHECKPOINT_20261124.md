@@ -1,3 +1,30 @@
+# PCM playback on the original native event window
+
+The X11 original-event window now uses NativeRuntimeAudio to observe
+successful 0258EA effect dispatches and explicit stop/reset calls; music
+selection, loop, gain and pause state come from the original RAM registers.
+The observer does not alter native return values, gameplay RAM or external
+fallback counts. PCM assets are decoded by the existing native bank and
+mixed to stereo 48 kHz; SDL2 transports PCM only. Audio can be unavailable
+without preventing gameplay. Same-ID restart, gain/mute, pause/resume,
+accepted/rejected effects and lane stop have focused cartridge-backed tests.
+
+Full local Release CTest: 54/54 passed. The separate real X11 integration
+test with SDL dummy device completed six rounds, feedback and replay:
+9585 handlers, 341320 native invocations, zero external fallbacks, frontier
+zero. It recorded 11 music starts, 10 stops, 7 pauses, 7 resumes, 28 direct
+effects, 11 grouped announcements, 13 rejected requests and zero bridge
+errors. Dummy-device transport and nonzero PCM are verified, not physical
+speaker output or retail audio waveform parity. Rejected requests are
+not played; the logical allocator's completion/priority behavior still
+needs audit. The two latest-wins lanes do not reconstruct original voice
+arbitration, internal cancellation, or exact audio timing. Windows, original
+hardware timing, gravity and additional activities remain outstanding.
+A combined boot/audio regression compile timed out; the unchanged gameplay
+regression and separate new audio regression passed instead.
+
+---
+
 # Original native event window (X11)
 
 The new care_native_window target is distinct from the older MenuSession

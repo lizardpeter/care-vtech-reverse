@@ -1,5 +1,7 @@
 // Interactive host for the original-event reconstruction, not MenuSession.
 #include <care/runtime/RetailBootProbe.hpp>
+#include <care/audio/NativeRuntimeAudio.hpp>
+#include <care/audio/HostSdlAudio.hpp>
 #include <care/runtime/RetailEventStep.hpp>
 #include <care/runtime/RetailNativeRouter.hpp>
 #include <care/runtime/RetailRootStartup.hpp>
@@ -32,6 +34,11 @@ struct Session {
     care::audio::retail::State audio{ram,{},true};
     cr::native::Router router{memory};
     cg::SpgLogicalFrameResult frame;
+    care::audio::RetailPcmBank bank;
+    care::audio::RetailPcmMixer mixer{bank};
+    care::audio::NativeRuntimeAudio audio_bridge{mixer};
+    care::audio::HostSdlAudio device;
+    bool audio_ready{};
     std::uint64_t quanta{},handlers{},inputs{};
     Session()=default;
     Session(const Session&)=delete;
@@ -39,6 +46,7 @@ struct Session {
     bool drain(){
         for(unsigned i=0;i<512;++i){
             const auto step=cr::startup::dispatch_event_0240CA(router,ram);
+            if(audio_ready&&!audio_bridge.sync(ram)){std::cerr<<"Native PCM bridge failed; disabling audio\n";audio_ready=false;router.audio_observer=nullptr;}
             if(step.status==cr::startup::StepStatus::Idle)return true;
             if(step.status!=cr::startup::StepStatus::HandlerExecuted){
                 std::cerr<<"Event dispatch stopped at 0x"<<std::hex<<step.blocked_target<<std::dec<<'\n';return false;
@@ -59,6 +67,9 @@ struct Session {
         if(!cr::startup::GameCompatibleSystemRom::install(ram))return false;
         router.audio_effects=&audio;router.native_startup_tables=true;
         router.game_compatible_sysrom=true;router.logical_video_waits=true;router.color_gravity=2;
+        audio_ready=bank.load(std::span<const std::uint8_t>(bytes).first(static_cast<std::size_t>(size)))&&device.open();
+        if(audio_ready)audio_bridge.attach(router);
+        else std::cerr<<"PCM output unavailable; continuing without sound\n";
         const auto result=cr::boot::probe_02B9A5<true>(router,ram);
         if(!result.reached_event_loop){std::cerr<<"Startup stopped at 0x"<<std::hex<<result.blocked_target<<std::dec<<'\n';return false;}
         return drain()&&refresh();
@@ -145,7 +156,7 @@ int main(int argc,char** argv){
     if(!im||!im->data){if(im)XDestroyImage(im);XFreeGC(d,gc);XDestroyWindow(d,w);XCloseDisplay(d);return 2;}
     XStoreName(d,w,s.title().c_str());XMapWindow(d,w);
     std::cout<<"Original native event window: arrows/Enter, Backspace, H, Z; Escape exits.\n"
-             <<"Logical clock, compatibility ROM, provisional gravity 2; PCM output not connected.\n"<<std::flush;
+             <<"Logical clock, compatibility ROM, provisional gravity 2; PCM output uses native decoded assets when available.\n"<<std::flush;
     using Clock=std::chrono::steady_clock;
     auto next=Clock::now();auto base=next;
     bool running=true;int status=0;
@@ -169,10 +180,12 @@ int main(int argc,char** argv){
             base+=std::chrono::milliseconds(4*n);
             if(fast||now-base>std::chrono::milliseconds(256))base=now;
             if(!s.advance(n)||!s.refresh()){status=3;break;}
+            if(s.audio_ready&&!s.device.pump(s.mixer)){std::cerr<<"PCM transport failed\n";s.audio_ready=false;s.router.audio_observer=nullptr;}
             paint(d,w,gc,im,s);XStoreName(d,w,s.title().c_str());XFlush(d);
             next=now+std::chrono::milliseconds(17);
         }else std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     std::cout<<"Quanta "<<s.quanta<<" handlers "<<s.handlers<<" inputs "<<s.inputs<<" native "<<s.router.native_invocations<<" external "<<s.router.external_invocations<<" frontier 0x"<<std::hex<<s.router.blocked_target<<std::dec<<'\n';
+    std::cout<<"PCM active "<<s.audio_ready<<" music "<<s.audio_bridge.music_starts<<" stops "<<s.audio_bridge.music_stops<<" pauses "<<s.audio_bridge.pauses<<" resumes "<<s.audio_bridge.resumes<<" direct "<<s.audio_bridge.direct<<" grouped "<<s.audio_bridge.grouped<<" rejected "<<s.audio_bridge.rejected<<" errors "<<s.audio_bridge.errors<<'\n';
     XDestroyImage(im);XFreeGC(d,gc);if(w)XDestroyWindow(d,w);XCloseDisplay(d);return status;
 }

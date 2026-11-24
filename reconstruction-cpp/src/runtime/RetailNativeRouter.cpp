@@ -495,7 +495,9 @@ bool Router::advance_opening_clock(bool video) noexcept {
 }
 
 bool Router::invoke(delegate::Invocation request) noexcept {
-    return invoke_impl(request,nullptr);
+    const bool ok=invoke_impl(request,nullptr);
+    if(ok&&audio_observer&&request.target_word==0x01C954)audio_observer(audio_observer_context,request.target_word,request.args,0);
+    return ok;
 }
 
 std::optional<std::uint32_t> Router::invoke_value(
@@ -892,6 +894,7 @@ after_startup_core:
             target, *audio_effects, request.args);
         if(result.ok){
             ++native_invocations;
+            if(audio_observer)audio_observer(audio_observer_context,target,request.args,result.value);
             if(value)*value=result.value;
         }
         return result.ok;
