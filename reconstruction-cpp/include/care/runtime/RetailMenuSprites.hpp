@@ -45,10 +45,10 @@ struct MenuSpritePlan {
 // Constructor 0x026AD5 uses group 0x46 and consumes its arguments AFTER
 // the descriptor/4643 marker. The terminal record supplies the final
 // object's arguments. Preserve the count at the section head.
-inline std::optional<MenuSpritePlan> plan_main_menu_sprites(std::span<const Word> rom,
-    const Config& config,unsigned selection) noexcept {
-    const auto scene=plan_background(rom,0x1D);
-    if(!scene||config.count!=3||selection>=config.count)return std::nullopt;
+inline std::optional<MenuSpritePlan> plan_menu_sprites(std::span<const Word> rom,
+    Word mode,const Config& config,unsigned selection) noexcept {
+    const auto scene=plan_background(rom,mode);
+    if(!scene||!config.count||config.count>3||selection>=config.count)return std::nullopt;
     const auto p=scene->resource+0x12C;
     if(!room(rom,p,7))return std::nullopt;
     const unsigned objects=rom[p+3];
@@ -80,12 +80,12 @@ inline std::optional<MenuSpritePlan> plan_main_menu_sprites(std::span<const Word
     if(!add(d[0],d[1],0x42)||!add(d[2],d[3],0x42))return std::nullopt;
     return out;
 }
-inline bool load_main_menu_sprites(std::span<Word> ram,std::span<const Word> rom,
-                                   const Config& config,unsigned selection) noexcept {
+inline bool load_menu_sprites(std::span<Word> ram,std::span<const Word> rom,
+                              Word mode,const Config& config,unsigned selection) noexcept {
     if(ram.size()<0x3000)return false;
-    const auto plan=plan_main_menu_sprites(rom,config,selection);
+    const auto plan=plan_menu_sprites(rom,mode,config,selection);
     if(!plan)return false;
-    const auto address=far(rom[0xADA7+2*0x1D],rom[0xADA8+2*0x1D]);
+    const auto address=far(rom[0xADA7+2*mode],rom[0xADA8+2*mode]);
     const auto h=address?decode_resource_header(rom,*address):std::nullopt;
     if(!h)return false;
     const auto pair=h->segment_inputs[2];const auto base=far(pair[1],pair[0]);
@@ -95,12 +95,28 @@ inline bool load_main_menu_sprites(std::span<Word> ram,std::span<const Word> rom
     // 0x01877B and 0x018B5C select the original two palette entries;
     // recompute the final state of all three labels from the original colors.
     if(config.style&2){
-        for(unsigned i=0;i<3;++i){
-            const auto a=0x2B91u+0x20u*i-(i==2?0x10u:0u);
+        constexpr std::array<unsigned,3> labels{0x2B91,0x2BB1,0x2BC1};
+        for(unsigned i=0;i<config.count;++i){
+            const auto a=labels[i];
             ram[a]=i==selection?palette_rgb_01FEFD(255,255,100):palette_rgb_01FEFD(196,218,255);
             ram[a+1]=i==selection?palette_rgb_01FEFD(250,130,0):palette_rgb_01FEFD(54,105,174);
         }
     }
     return true;
+}
+// Restrict entry to mode records whose original top-level B4D4 menu
+// constructor supplies a valid configuration; no guessed config address.
+inline std::optional<Config> config_for_mode(std::span<const Word> rom,Word mode) noexcept {
+    const auto record=read_mode(rom,mode);
+    if(!record)return std::nullopt;
+    const Spawn* menu=nullptr;
+    for(unsigned i=0;i<record->count;++i){
+        const auto& spawn=record->spawns[i];
+        if(spawn.descriptor!=MenuClass)continue;
+        if(menu||spawn.constructor!=0x0186EE)return std::nullopt;
+        menu=&spawn;
+    }
+    if(!menu)return std::nullopt;
+    return read_config(rom,menu->arg0,menu->arg1);
 }
 } // namespace care::runtime::menu_native
