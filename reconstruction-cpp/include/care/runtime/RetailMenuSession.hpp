@@ -79,6 +79,7 @@ struct MenuSession {
     }
     bool start_color(Word seed=0x1234){
         if(kind!=SceneKind::ColorChampionPrefix)return true;
+        color.animated=automatic_color;
         if(!color.start(state.settings,seed))return false;
         timeline=ColorTimeline{};
         if(automatic_color&&!timeline.start(color,seed))return false;
@@ -88,7 +89,12 @@ struct MenuSession {
         if(kind!=SceneKind::ColorChampionPrefix||color.phase!=ColorSession::Phase::Move)return true;
         if(automatic_color&&!timeline.movement_allowed())return true;
         if(player==3&&!(color.settings&2))return true;
-        return color.move(player,bits)&&render();
+        if(player>=color.players.size())return false;
+        const auto before=color.players[player];const bool airborne=color.jumps[player].active;
+        if(!color.move(player,bits))return false;
+        const auto after=color.players[player];
+        if(!airborne&&before.row>=0&&before.row==after.row&&before.col==after.col)++color.blocked_sound_serial;
+        return render();
     }
     bool direction(Word bits){
         if(kind==SceneKind::ColorChampionPrefix)return color_direction(0,bits);

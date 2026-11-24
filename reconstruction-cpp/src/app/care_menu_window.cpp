@@ -1,4 +1,6 @@
 #include <care/runtime/RetailMenuSession.hpp>
+#include <care/runtime/RetailColorAudio.hpp>
+#include <care/audio/HostSdlAudio.hpp>
 #include <care/graphics/RetailBoundRenderer.hpp>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -8,6 +10,7 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <chrono>
 #include <poll.h>
@@ -29,7 +32,7 @@ std::string title(const Session& s){
                 using Stage=mn::ColorTimeline::Stage;
                 switch(s.timeline.stage){
                 case Stage::Reveal:name+=" reveal";break;
-                case Stage::MusicWait:name+=" music-wait (silent)";break;
+                case Stage::MusicWait:name+=" music-wait";break;
                 case Stage::Active:name+=" MOVE";break;
                 case Stage::Locked:name+=" locked";break;
                 case Stage::Judged:name+=" scored";break;
@@ -78,8 +81,15 @@ void paint(Display* display,Window window,GC gc,XImage* image,const Session& s){
 }
 }
 int main(int argc,char** argv){
-    if(argc!=2){std::cerr<<"Usage: care_menu_window <verified assembled ROM>\n";return 2;}
+    if(argc!=2&&!(argc==3&&std::string_view(argv[2])=="--diagnostic-fast-clock")){std::cerr<<"Usage: care_menu_window <verified assembled ROM> [--diagnostic-fast-clock]\n";return 2;}
+    const bool fast_clock=argc==3;
     Session s;s.automatic_color=true;if(!s.open(argv[1])){std::cerr<<"Original menu could not be initialized.\n";return 3;}
+    care::audio::RetailPcmBank audio_bank;
+    care::audio::RetailPcmMixer mixer(audio_bank);
+    care::audio::HostSdlAudio audio_device;
+    mn::ColorAudioBridge audio_bridge;
+    bool audio_ready=audio_bank.load(s.bytes)&&audio_device.open();
+    std::cout<<(audio_ready?"Native cartridge PCM audio active\n":"Native PCM audio unavailable (no compatible host device or bank)\n");
     Display* display=XOpenDisplay(nullptr);if(!display){std::cerr<<"No X11 display.\n";return 2;}
     const int screen=DefaultScreen(display);Visual* visual=DefaultVisual(display,screen);
     if(visual->c_class!=TrueColor||visual->red_mask!=0xFF0000||visual->green_mask!=0xFF00||visual->blue_mask!=0xFF){XCloseDisplay(display);return 2;}
@@ -105,15 +115,16 @@ int main(int argc,char** argv){
         // Provisional host mapping: one recovered scheduler unit per
         // 4 ms. Keep it independent of key events; do not reset the
         // deadline on every input. Original hardware calibration pending.
+        if(audio_ready&&(!audio_bridge.sync(s,mixer)||!audio_device.pump(mixer))){std::cerr<<"Audio output disabled after backend/asset error\n";audio_ready=false;}
         const auto now=Clock::now();
         if(s.needs_tick()&&now>=next){
             const bool timed=s.timeline.running();
             unsigned ticks=1;
             if(timed){
                 const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(now-tick_base).count();
-                ticks=static_cast<unsigned>(std::clamp<long long>(elapsed/4,1,64));
+                ticks=fast_clock?64u:static_cast<unsigned>(std::clamp<long long>(elapsed/4,1,64));
                 tick_base+=std::chrono::milliseconds(4*ticks);
-                if(now-tick_base>std::chrono::milliseconds(256))tick_base=now;
+                if(fast_clock||now-tick_base>std::chrono::milliseconds(256))tick_base=now;
             }else tick_base=now;
             if(!s.tick(ticks)){status=3;break;}
             const auto name=title(s);XStoreName(display,window,name.c_str());
@@ -122,7 +133,7 @@ int main(int argc,char** argv){
         if(!XPending(display)){
             pollfd fd{ConnectionNumber(display),POLLIN,0};
             const auto wait=s.needs_tick()?std::max<long long>(0,std::chrono::duration_cast<std::chrono::milliseconds>(next-Clock::now()).count()): -1;
-            const int ready=poll(&fd,1,static_cast<int>(wait));
+            const int ready=poll(&fd,1,static_cast<int>(audio_ready?(wait<0?10:std::min<long long>(10,wait)):wait));
             if(ready<0){if(errno==EINTR)continue;status=2;break;}
             if(ready>0&&(fd.revents&(POLLERR|POLLHUP|POLLNVAL))){status=2;break;}
             if(!XPending(display))continue;
@@ -143,6 +154,7 @@ int main(int argc,char** argv){
         }else if(event.type==ClientMessage&&static_cast<Atom>(event.xclient.data.l[0])==close)running=false;
         else if(event.type==DestroyNotify){window=0;running=false;}
     }
+    if(audio_ready)std::cout<<"Audio cues: "<<audio_bridge.music_starts<<" music starts, "<<audio_bridge.effects_started<<" effects\n";
     XDestroyImage(image);XFreeGC(display,gc);if(window)XDestroyWindow(display,window);XCloseDisplay(display);
     return status;
 }

@@ -75,12 +75,16 @@ struct ColorTimeline {
         if(ticks>65536)return false;
         for(unsigned i=0;i<ticks&&running();++i){
             ++counter;
+            if constexpr(requires { s.advance_motion(1u); })s.advance_motion(1);
             switch(stage){
             case Stage::Reveal:
                 if(remaining==0)return false;
                 if(--remaining==0){
                     if(!s.reveal_step())return false;
-                    if(s.phase==Session::Phase::Move){stage=Stage::MusicWait;remaining=ColorTiming::music_wait(counter);s.words[0x35]=1;}
+                    if(s.phase==Session::Phase::Move){
+                        if constexpr(requires { s.select_music(); })if(!s.select_music())return false;
+                        stage=Stage::MusicWait;remaining=ColorTiming::music_wait(counter);s.words[0x35]=1;
+                    }
                     else remaining=ColorTiming::reveal;
                 }
                 break;

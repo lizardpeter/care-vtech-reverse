@@ -729,6 +729,58 @@ working container; the connector was used for source changes.
 Do not claim the complete CTest gate or live feedback rendering
 has passed until the integrated build is executed.
 
+### Verified automatic graphical Color Champion, jumping and native PCM
+
+The diagnostics checkout at 541f4b5 was materialized from the repository
+and built locally against the verified cartridge. The previously untested
+integrated graphical session passed all 11 existing CTest tests. The new
+source adds a twelfth real-ROM test, and all 12 passed after rebuilding.
+
+RetailColorJump.hpp transcribes the discrete ballistic initializer and
+step arithmetic (0x28362/0x28411/0x28373). The timed session advances
+original group 0x34 jump animations and renders intermediate positions,
+blocks repeated input while airborne, and preserves grid reservations.
+The original gravity word RAM[2307] initialization is still unresolved:
+gravity 2 and a four-unit host motion period are provisional. Edge
+wrap positioning and exact sprite event cadence remain unverified.
+
+RetailPcm.hpp follows the original sequence/voice pointer table,
+program ranges at 0x80BEB, key zones at 0x80BFA and sample/alias records
+at 0x80C19. All 27 tracks (7,979 notes), all 298 voice objects
+(3,151,280 decoded samples), and all 397 grouped effect lists (1,601
+entries) resolve from the original cartridge. The native mixer handles
+PCM8, IMA ADPCM, PCM16 loops, note scheduling, pitch, pan and pause/resume.
+Its envelope, ADPCM initial predictor and physical voice allocation are
+provisional; no audio waveform equivalence to the original hardware is
+claimed. HostSdlAudio only transports already-decoded 48 kHz stereo PCM
+through optional dynamically loaded SDL2 on Linux. No external codec
+or original CPU instruction execution is involved.
+
+RetailColorAudio.hpp selects the seven original gameplay tracks from
+the table at BD4C, plays the original target-color prompts, pauses music
+for the recovered 900 ms interval, resumes it and issues board reveal,
+cutoff and blocked-movement effects. Host timing and the correspondence
+of all cues to original dispatch events still need hardware comparison.
+
+Validation: GCC 14.2 C++26 diagnostics build, 12/12 CTest passed,
+focused ASan/UBSan PCM and timed-scene suites passed; 96 jump
+trajectories, intermediate rendered pixel changes, and actual ROM cue
+transitions checked. The integrated session completes 32 rounds across
+all four difficulty/player-count settings, including feedback/replay.
+The X11 keyboard smoke test completed six Easy rounds and replayed
+the activity after an original feedback-art preview; the final run
+recorded 10 music starts and 25 effect dispatches with SDL dummy audio.
+This is a real X11 event-loop test using an accelerated diagnostic
+clock, not an audible speaker test or a retail timing comparison.
+
+Run the live test with Xvfb, python-xlib and SDL2 available:
+
+    python tools/test_native_timed_window.py build/care_menu_window retail.rom
+
+All eleven changed build/test source blobs match the locally tested
+files by Git object hash. The full original startup/runtime build,
+Windows frontend and independent retail-hardware trace are not verified.
+
 ## Batch scheduling
 
 A native coverage audit is generated first by
