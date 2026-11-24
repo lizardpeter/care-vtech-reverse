@@ -565,6 +565,69 @@ The retail initialization tables contain 51 pairs and four repeat-block
 records totaling 1,792 words. ROM at 0x025C33 contains actual instructions
 and must not be promoted to a no-op based on Ghidra's empty body.
 
+### Extended retail menu session, selector visuals and activity entry
+
+RetailMenuFlow.hpp now connects the original mode-specific confirm/back
+paths for new/continue, both difficulty screens, one/two-player screens,
+music settings, Learning Zone action lists and the five-bear B448
+selector. Settings are in-memory only; the IOC5 capability and
+random/variant selector are explicit host inputs, not original hardware
+state. The ordinary X11 window supplies a deterministic variant selector
+zero. B99C's new-game confirm sets 0x0100 and enters mode 0x05; the
+original save service has not yet been linked.
+
+RetailAnimation.hpp resolves the original animation header fields used
+by 0x00F330, including duration, signed-word displacement, audio/event
+metadata and next-frame index. It can advance loop frames in scheduler
+units without running original CPU instructions. The live window's P
+key explicitly enables an animation preview at a host 17 ms tick:
+this is not the original event scheduler or verified frame timing.
+The original BB92 handler excludes certain types from autoplay; the
+preview deliberately advances valid loops regardless of those gates.
+Sound and event metadata are exposed but not dispatched.
+
+Original LOW instruction evidence now resolves the selector visuals:
+the 0x260CB switch at 0xB697 identifies the five bear slots, and
+0x262D0's two switch tables at 0xB6B3 and 0xB6B8 identify the
+selected/deselected animations with and without completion bits.
+The Learning Zone title update follows 0x18D19/28/37/3F and BB92
+kind-six event 0x2034, selecting animation 2, 0x3B, 0x4F or 8/10
+(platform variant). The default host path uses 8. These are cartridge
+sprites, not new overlays. Full original event timing, prompts and
+individual icon animation start/stop remain unresolved.
+
+RetailCameraScene.hpp reconstructs the initial camera map alignment
+and scroll subset of 0x014568 and 0x00C809, and Color Champion
+controller 0x017DF8's scalar initialization prior to child creation.
+The five serialized B3A8 objects resolve group 0x34 through the same
+animation/frame path. The new-game BC1B sprite uses group 0x49, and
+the Adventure BBAA sprites use group 0x13. The new MenuSession enters
+all 28 modes in the range 0x05..0x20: nine B4D4 menus, the Adventure
+selector, new-game transition, Color Champion constructor prefix,
+and sixteen activity backgrounds. It does not claim these backgrounds
+are playable. The post-activity menu can be displayed but its
+replay/selector confirm choice ordering remains unresolved. The
+window labels activity backgrounds and Color Champion's prefix.
+No full original startup, gameplay round, dynamic save, or Windows
+execution is claimed.
+
+Local GCC 14.2 C++26 optimized and ASan/UBSan checks on the verified
+retail ROM passed all 28 direct entries, the connected menu routes,
+all 160 bear-selection/completion states (including 120 animation
+units each), twelve sprite scenes at 120 ticks each, and all 65,536
+settings words for the Color Champion prefix. The previously verified
+zero-camera menu frame-memory baselines still match. Live X11 events
+under Xvfb reached all five bear selections, four Learning Zone
+titles, and the Color Champion initial scene. The staged diagnostics
+CMake configuration passed 7/7 CTest tests, including the original
+real-ROM frame digest gate. The full runtime library and original
+boot are still unverified.
+
+The existing diagnostics build commands remain valid. Use arrow
+keys and Enter; Backspace follows menu config or returns from the
+activity diagnostic. C toggles the player-count capability, S the
+in-memory Continue bit, P the animation preview. No ROM is committed.
+
 ## Batch scheduling
 
 A native coverage audit is generated first by
