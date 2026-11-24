@@ -491,6 +491,78 @@ This is a focused build, not a complete repository checkout or the full
 native library gate. Retail image and original scene snapshot validation
 remain outstanding; the ROM is intentionally not committed.
 
+### Verified retail ROM: first native graphical menu session
+
+The two source chips were recovered from the connected Care folder. Both
+match the recorded CRC32 and SHA-1 values in tools/build_rom.py. The
+assembled 8 MiB image SHA-256 is
+e310ba8ad439da6bb07d5edfea9248b9d305bd27df2dd54ce9884c2c9c27323e.
+The cartridge is not committed or distributed in the repository.
+
+RetailBackgroundLoad.hpp decodes the 44-word scene header at the pointer
+selected by 0xADA7 and the 256-word palette at resource+0x2C. All 39
+verified mode resources use zero-origin single rectangles or empty pages.
+Relative low/high offsets at header words 0x24..0x27 resolve the two
+tilemaps; the rectangle count and inclusive pixel bounds precede the
+tile words. The page dimensions determine source stride, and the initial
+512x256 map window is copied into the original near-RAM destinations.
+Graphics segment pairs at words 6..11 are low/high and divided by 64
+to obtain PPU segment units. This is a direct initial scene model of
+0x00C021/0x00C809, not a completed translation of those routines.
+All 39 background exports completed against the actual ROM.
+
+RetailMenuSprites.hpp resolves the graphic group using 0xADF5
+(0x00F062), the sequence and frame offsets (0x00EF45), and the
+11-word frame header and four-word sprite entries (0x00DE9C).
+The main-menu BB92 constructor 0x026AD5 reads its serialized arguments
+AFTER the descriptor/0x4643 marker, so the following record contains
+the coordinates and animation ID for the current constructor, including
+the final terminator record. Group 0x46 provides the original title,
+labels, decorative sprites, bears and selection hearts (animation 0x42).
+The native model copies frame zero into sprite RAM with the original
+camera center (0xA0,0x81) and uses the exact RGB555 conversion from
+0x01FEFD for the selected and deselected label palette words. No
+replacement artwork is involved. The same model works for public modes
+0x1D, 0x0F, 0x10, 0x1A, 0x20, giving eleven rendered selection states.
+Continuous animation, sprite priority/insertion parity, original object
+allocator and original timer/controller/audio dispatch remain unverified.
+
+The portable frame exporter accepts an optional selection argument.
+The Linux X11 care_menu_window is an interactive direct-menu diagnostic:
+it displays the 320x240 visible crop at 2x size and uses the native menu
+state functions on arrow key presses. Enter on the main menu enters
+the original destination mode. Backspace returns, S toggles the
+diagnostic saved-progress bit, Escape exits. Entry into submenus
+starts at selection zero; confirmation beyond those submenus is
+deliberately not implemented. This is NOT an original boot, full
+gameplay, persistent-save implementation or Windows executable test.
+
+```bash
+python tools/build_rom.py LOW.bin HIGH.bin build/care.bin
+cmake -S reconstruction-cpp -B build/diagnostics -DCARE_DIAGNOSTICS_ONLY=ON -DBUILD_TESTING=ON -DCARE_RETAIL_ROM="$(pwd)/build/care.bin" -DCMAKE_BUILD_TYPE=Release
+cmake --build build/diagnostics --parallel
+ctest --test-dir build/diagnostics --output-on-failure
+build/diagnostics/care_scene_probe build/care.bin 1d main-menu.ppm 0
+build/diagnostics/care_menu_window build/care.bin
+```
+
+The X11 target is optional (CARE_X11_MENU_WINDOW) and requires X11
+development libraries. No full runtime library or CPU interpreter
+is required by the diagnostic targets. The real-ROM CTest is optional
+and checksum-gates the local image before testing; it checks the four
+main-menu routes, all 39 background exports, and all eleven composited
+menu frame SHA-256 baselines. Release and ASan/UBSan scene-probe runs
+passed on the verified image. These baselines are for the reconstructed
+renderer, not an independent hardware screenshot comparison.
+The locally built X11 executable was driven through its actual key
+event path under Xvfb. Nine captured window frames were byte-identical
+in RGB to the corresponding 2x nearest-neighbor visible crop of the
+native exported frames, covering all four main-menu destinations,
+selection movement and return. Full original startup remains unverified.
+The retail initialization tables contain 51 pairs and four repeat-block
+records totaling 1,792 words. ROM at 0x025C33 contains actual instructions
+and must not be promoted to a no-op based on Ghidra's empty body.
+
 ## Batch scheduling
 
 A native coverage audit is generated first by
