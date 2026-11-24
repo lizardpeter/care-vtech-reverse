@@ -4,8 +4,8 @@
 
 namespace care::runtime::menu_native {
 // 0x18271's original switch at BD46. RGB555 values are independently
-// present as triplets in the retail mode 13 palette. The fourth palette
-// entry in each 16-word bank is not touched by the three-color update.
+// present as triplets in the retail mode 13 palette. The three-color
+// updates preserve the unused entries in each 16-word palette bank.
 inline constexpr std::array<std::array<Word,3>,6> ColorTriplets{{
     {0x6042,0x7C86,0x7E31},{0x0915,0x15FF,0x3EFF},
     {0x72A6,0x7FE0,0x7FB2},{0x0E80,0x2F65,0x5FEA},
@@ -21,12 +21,13 @@ inline bool color_palette_018271(std::span<Word> ram,unsigned cell,Word color) n
     return true;
 }
 // 0x27453 uses the dark/light pair of the same original colors for
-// the target sprite. 10 is the original blank/initial display state.
+// the target sprite, except yellow uses RGB(255,255,55) (0x7FE6).
+// 10 is the original blank/initial display state.
 inline bool color_target_palette_027453(std::span<Word> ram,Word target) noexcept {
     if(ram.size()<0x2C00||(target>=6&&target!=10))return false;
     if(target==10)return true;
     for(unsigned p=0x2BE1;p<=0x2BEB;p+=2){
-        ram[p]=ColorTriplets[target][0];ram[p+1]=ColorTriplets[target][2];
+        ram[p]=ColorTriplets[target][0];ram[p+1]=target==2?Word{0x7FE6}:ColorTriplets[target][2];
     }
     return true;
 }
