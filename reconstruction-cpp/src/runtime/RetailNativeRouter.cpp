@@ -43,8 +43,13 @@ std::optional<std::uint32_t> Router::invoke_value(
         request.target_word,[](const Signature& item,std::uint32_t word){
             return item.address<word;
         });
-    if(it==signatures.end()||it->address!=request.target_word||
-       it->arity!=request.args.size())return std::nullopt;
+    if(it==signatures.end()||it->address!=request.target_word){
+        const auto entries=bulk::functions();
+        const auto generated=std::lower_bound(entries.begin(),entries.end(),request.target_word,
+            [](const bulk::Entry& item,std::uint32_t word){return item.original_word<word;});
+        if(generated==entries.end()||generated->original_word!=request.target_word||
+           !generated->returns_value||generated->arity!=request.args.size())return std::nullopt;
+    }else if(it->arity!=request.args.size())return std::nullopt;
     std::uint32_t value{};
     if(!invoke_impl(request,&value))return std::nullopt;
     return value;
@@ -122,7 +127,8 @@ bool Router::invoke_impl(delegate::Invocation request,
     auto simple_entry=std::lower_bound(simple_entries.begin(),simple_entries.end(),target,
         [](const bulk::Entry& e,std::uint32_t addr) noexcept {return e.original_word<addr;});
     if(simple_entry!=simple_entries.end()&&simple_entry->original_word==target){
-        if(request.args.size()>bulk::Args{}.size())return false;
+        if(request.args.size()>bulk::Args{}.size()||
+           (simple_entry->arity!=0xff&&request.args.size()!=simple_entry->arity))return false;
         bulk::Args arguments{};
         std::copy(request.args.begin(),request.args.end(),arguments.begin());
         bulk::State state{memory.object,memory.ram};
