@@ -1,5 +1,5 @@
 #pragma once
-#include <care/runtime/RetailColorChampion.hpp>
+#include <care/runtime/RetailColorRules.hpp>
 
 namespace care::runtime::menu_native {
 // Native transcription of the 0x27370 / 0x2720A / 0x272F6 iterator
