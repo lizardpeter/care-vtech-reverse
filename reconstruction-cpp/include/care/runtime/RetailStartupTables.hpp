@@ -28,6 +28,8 @@ inline TableResult pairs(std::span<Word> ram,bool write) noexcept {
         if(!dest)return {true,records,writes,p};
         if(dest>=NearEnd||dest>=ram.size()||p>=BlockTable||p>=ram.size())return {};
         const Word value=ram[p++];
+        // Changing DS would invalidate the fixed source-bank assumption.
+        if(dest==0x3D2F&&value!=2)return {};
         if(write)ram[dest]=value;
         ++records;++writes;
     }
@@ -53,6 +55,7 @@ inline TableResult blocks(std::span<Word> ram,bool write) noexcept {
         // Bound cumulative work even for many overlapping records.
         // Validated cartridge table replay can relax this if needed.
         if(total>0x400000u-writes)return {};
+        if(dest<=0x3D2F&&0x3D2F<dest+total&&ram[p+(0x3D2F-dest)%length]!=2)return {};
         if(write)
             for(std::uint32_t j=0;j<total;++j)ram[dest+j]=ram[p+j%length];
         p+=length;
