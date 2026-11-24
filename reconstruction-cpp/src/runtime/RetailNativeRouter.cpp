@@ -28,6 +28,7 @@ std::optional<std::uint32_t> Router::invoke_value(
     // Only corpus-backed original result signatures with a known native
     // argument mapping are admitted. In particular, a void function's
     // host-side completion status is not an original return register.
+    if(request.target_word==0x01C1FE&&!native_startup_tables)return std::nullopt;
     struct Signature {std::uint32_t address;std::size_t arity;};
     static constexpr std::array signatures{
         Signature{0x00A655,0},Signature{0x00A77F,1},Signature{0x00A7B1,0},
