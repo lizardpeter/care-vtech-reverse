@@ -16,6 +16,9 @@ int main(int argc,char** argv){
         CHECK(seen==(1u<<n)-1&&!r.next());
     }
     std::vector<mn::Word> ram(0x3000,0);
+    constexpr std::array<unsigned,6> target_pair{0xE1,0xE7,0xE5,0xEB,0xE9,0xE3};
+    for(unsigned c=0;c<6;++c){CHECK(mn::color_target_palette_027453(ram,c));
+        for(unsigned p=0x2BE1;p<=0x2BEB;p+=2){CHECK(ram[p]==s.rom[bg->palette+target_pair[c]]);CHECK(ram[p+1]==s.rom[bg->palette+target_pair[c]+1]);}}
     for(unsigned seed=0;seed<65536;++seed)for(mn::Word flags:{0,1}){
         mn::RandomPermutation r{static_cast<mn::Word>(seed)};ram[8]=0xFFFF;
         for(int rep=0;rep<2;++rep){const auto old=ram[8];CHECK(mn::generate_color_round(ram,flags,r));CHECK(ram[8]!=old);
