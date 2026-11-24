@@ -14,7 +14,7 @@ import tarfile
 from pathlib import Path
 
 CALL=re.compile(r'FUN_([0-9a-fA-F]{6})\s*\(')
-NATIVE=re.compile(r'\bfn_([0-9a-fA-F]{6})\s*\(')
+from native_source_registry import inventory
 
 def corpus(path):
     if path.is_dir():
@@ -28,22 +28,14 @@ def corpus(path):
 
 def inspect(corpus_file,cpp_dir,output,generated_manifest=None):
     original=dict(corpus(corpus_file))
-    native=collections.defaultdict(set)
-    for p in (cpp_dir/'src').rglob('*.cpp'):
-        for addr in NATIVE.findall(p.read_text(encoding='utf-8')):
-            native[addr.upper()].add(p.stem)
-    forwarded=set()
-    delegate_file=cpp_dir/'src/runtime/RetailDelegateBatch.cpp'
-    if delegate_file.exists():
-        forwarded={a.upper() for a in NATIVE.findall(delegate_file.read_text())}
-    for addr in forwarded:native[addr].discard('RetailDelegateBatch')
+    native,forwarded,partial=inventory(cpp_dir)
     # Only include generated source with a successful, verified build manifest.
     if generated_manifest and generated_manifest.is_file():
         verification=json.loads(generated_manifest.read_text())
         if not verification.get('successful_compilation'):
             raise ValueError('Generated manifest has no successful compilation proof')
         for item in verification.get('functions',[]):
-            native[item['address'].removeprefix('0x').upper()].add('GhidraGeneratedSimple')
+            native.setdefault(item['address'].removeprefix('0x').upper(),set()).add('GhidraGeneratedSimple')
     calls=collections.Counter()
     rows=[]
     for addr,text in original.items():
@@ -56,6 +48,7 @@ def inspect(corpus_file,cpp_dir,output,generated_manifest=None):
         status='native_source' if source else 'forward_only' if addr in forwarded else 'ghidra_only'
         rows.append({'address':'0x'+addr,'status':status,
                      'modules':';'.join(sorted(source)),
+                     'partial_modules':';'.join(sorted(partial.get(addr,set()))),
                      'warning':int(has_warning),
                      'straight_delegate':int(straight_delegate),
                      'outgoing_calls':len(outbound)})
@@ -71,6 +64,7 @@ def inspect(corpus_file,cpp_dir,output,generated_manifest=None):
         'ghidra_function_count':len(rows),
         'states':dict(collections.Counter(r['status'] for r in rows)),
         'warning_count':sum(r['warning'] for r in rows),
+        'partial_source_entries':sum(bool(r['partial_modules']) for r in rows),
         'original_direct_forwarders':sum(r['straight_delegate'] for r in rows),
         'ghidra_call_sites':sum(r['outgoing_calls'] for r in rows),
         'distinct_called_targets':len(calls),
@@ -79,6 +73,7 @@ def inspect(corpus_file,cpp_dir,output,generated_manifest=None):
                 'warning':r['warning']} for r in remaining[:40]],
         'limitations':['Source registration is not binary linkage or behavioral verification.',
                        'Forwarding functions can still have missing callees.',
+                       'Partial implementations are not counted as completed native source.',
                        'Generator-only code is excluded unless a verified build manifest is supplied.']
     }
     (output/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
