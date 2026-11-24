@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse, csv, hashlib, io, json, re, tarfile
 from pathlib import Path
 from generate_ghidra_scalar_cpp import compile_scalar
+from native_source_registry import inventory
 
 BASE = Path(__file__).resolve().parent
 PTR = re.compile(r'^\*\(undefined2 \*\)\(param_1(?: \+ (0x[0-9a-f]+|[0-9]+))?\)$')
@@ -111,9 +112,8 @@ def compile_fn(addr,text):
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('corpus',type=Path);ap.add_argument('existing',type=Path);ap.add_argument('output',type=Path);a=ap.parse_args()
-    used=set()
-    for f in (a.existing/'src').rglob('*.cpp'):
-        used.update(int(x,16) for x in re.findall(r'\bfn_([0-9A-Fa-f]{6})\b',f.read_text()))
+    native,forwarded,partial=inventory(a.existing)
+    used={int(address,16) for bucket in (native,forwarded,partial) for address in bucket}
     entries=[];errors={}
     for addr,text in original_functions(a.corpus):
         if addr in used:continue
