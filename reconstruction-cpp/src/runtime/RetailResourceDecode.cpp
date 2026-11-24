@@ -131,6 +131,25 @@ Result fn_01C4A5(State& s,Args a) noexcept {
     return {store_pair(s.ram,next,static_cast<Word>(a[1]&0x3FFF),a[2],a[3]),0};
 }
 } // namespace
+
+std::optional<SampleAddress> resolve_sample_address(
+    std::span<const Word> ram,Word descriptor) noexcept {
+    if(descriptor==0xFFFF||
+       ((descriptor&0x4000u)==0))return std::nullopt;
+    Pair base{},next{},sample{};
+    if(descriptor>=0xC000){
+        // The high-descriptor branch of 0x01C578 invokes 0x01C4A5(2,id).
+        if(!room(ram,0x2178))return std::nullopt;
+        base={0x0BE5,8};
+        if(ram[0x2178]==0&&!pair_at(ram,0,0xFFC8,base))
+            return std::nullopt;
+    }else if(!pair_at(ram,0,0xFFC8,base))return std::nullopt;
+    if(!indexed_pair(ram,base,2,next)||
+       !indexed_pair(ram,next,static_cast<Word>(descriptor&0x3FFF),sample))
+        return std::nullopt;
+    return SampleAddress{sample.high,sample.low};
+}
+
 std::span<const Entry> functions() noexcept {
  static constexpr std::array<Entry,10> table{{
  {0x00A5A2,1,&fn_00A5A2},
