@@ -554,6 +554,8 @@ main-menu routes, all 39 background exports, and all eleven composited
 menu frame SHA-256 baselines. Release and ASan/UBSan scene-probe runs
 passed on the verified image. These baselines are for the reconstructed
 renderer, not an independent hardware screenshot comparison.
+The locally staged diagnostics-only CMake build (including the X11 target)
+passed all six CTest suites, including the optional verified-ROM gate.
 The locally built X11 executable was driven through its actual key
 event path under Xvfb. Nine captured window frames were byte-identical
 in RGB to the corresponding 2x nearest-neighbor visible crop of the
