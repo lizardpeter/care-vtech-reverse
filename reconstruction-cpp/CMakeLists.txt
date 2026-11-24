@@ -43,7 +43,7 @@ add_executable(care_frame_probe src/app/care_frame_probe.cpp)
 target_include_directories(care_frame_probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 if(BUILD_TESTING)
-  foreach(test IN ITEMS retail_menu_native_tests retail_scene_transfer_tests retail_frame_binding_tests retail_color_state_timeline_tests host_menu_presentation_tests)
+  foreach(test IN ITEMS retail_menu_native_tests retail_scene_transfer_tests retail_frame_binding_tests retail_color_state_timeline_tests host_menu_presentation_tests retail_camera_position_tests)
     add_executable(${test} tests/${test}.cpp)
     target_include_directories(${test} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
     add_test(NAME ${test} COMMAND ${test})

@@ -1,5 +1,6 @@
 #pragma once
 #include <care/runtime/RetailSceneTransfer.hpp>
+#include <care/runtime/RetailCameraPosition.hpp>
 #include <care/runtime/RetailStartupCore.hpp>
 #include <array>
 
@@ -76,7 +77,7 @@ inline std::optional<MapScan> scan_maps_00C1FD(std::span<Word> r,
     return out;
 }
 // 0141D4 initializes the 50-word camera block and its bounds before
-// invoking 014568. The latter's dynamic state is still unresolved here.
+// invoking 014568 with the initial scene coordinates.
 inline bool camera_prefix_0141D4(std::span<Word> r,
         const menu_native::ResourceHeader& h,const MapScan& map) noexcept {
     if(!near_room(r,0x22DE)||!near_room(r,0x0DD6,0x32))return false;
@@ -90,7 +91,47 @@ inline bool camera_prefix_0141D4(std::span<Word> r,
     r[0x22DB]=r[0x22DC]=h.raw[0x14];r[0x22DD]=r[0x22DE]=h.raw[0x1F];
     r[0x0DFC]=h.first.tile_width;r[0x0DFD]=h.first.tile_height;
     r[0x0DFE]=h.second.tile_width;r[0x0DFF]=h.second.tile_height;
-    return true;
+    const auto position=position_camera_014568(r,h.raw[2],h.raw[3]);
+    if(!position.ok)return false;
+    r[0x22D4]=0;return position.value==1;
+}
+
+// 00C3C6..00C5B6: cold-entry resource-relative far pointers. Nonzero
+// optional metadata counts and old-scene teardown are not admitted.
+// Stack DMA reads are decoded without fabricating stack addresses.
+struct SceneEntry {
+    std::uint32_t first_record{};
+    Word immediate_count{},selected{},streamed_count{};
+};
+inline std::optional<SceneEntry> scene_entry_00C3C6(std::span<Word> r,
+        const menu_native::ResourceHeader& h,const MapScan& map) noexcept {
+    using namespace menu_native;
+    if(!near_room(r,0x2818)||h.address>=0x400000||r[0x201A])return {};
+    auto resolve=[&](unsigned off,unsigned n)->std::optional<std::uint32_t>{
+        const auto delta=std::uint32_t(h.raw[off])|(std::uint32_t(h.raw[off+1])<<16);
+        if(delta>=0x400000-h.address)return {};
+        const auto address=h.address+delta;
+        if(!room(r,address,n))return {};
+        return address;
+    };
+    const auto optional_a=resolve(0x28,6),optional_b=resolve(0x2A,1),objects=resolve(0x22,3);
+    const auto map_a=resolve(0x24,1+4*map.count[0]),map_b=resolve(0x26,1+4*map.count[1]);
+    if(!optional_a||!optional_b||!objects||!map_a||!map_b||r[*optional_a])return {};
+    const Word streamed=r[*objects+2];
+    const auto immediate=*objects+3+7u*streamed;
+    if(!room(r,immediate,2))return {};
+    const Word count=r[immediate],selected=r[immediate+1];
+    if(!room(r,immediate+2,7u*count))return {};
+    auto pair=[&](unsigned lo,unsigned hi,std::uint32_t value){r[lo]=static_cast<Word>(value);r[hi]=static_cast<Word>(value>>16);};
+    pair(0x204F,0x2050,*optional_b);pair(0x203F,0x2040,*optional_a);r[0x2053]=0;
+    for(unsigned i=0;i<2;++i){
+        const auto address=i?*map_b:*map_a;
+        pair(0x204B+i,0x204D+i,address+1);
+        pair(0x2041+i,0x2043+i,address+1+4u*map.count[i]);
+        if(map.count[i])r[0x2020+16*i]|=8;
+    }
+    r[0x2812]=r[0x201F];r[0x2818]=r[0x202F];
+    return SceneEntry{immediate+2,count,selected,streamed};
 }
 
 struct RootPrefix {
@@ -99,10 +140,11 @@ struct RootPrefix {
     Word mode{};
     std::uint32_t resource{};
     unsigned spawns{};
+    SceneEntry entry{};
 };
 // Hidden far call in 0212CC (21310..2131A) passes allocated payload and
 // full creation key to 024D27, not zero context. This sequential prefix
-// stops inside 0141D4 before dynamic camera setup, object creation or event posting.
+// stops at the first scene child registration, before object creation or event posting.
 inline RootPrefix root_constructor_prefix_024D27(std::span<Word> r,
         std::span<Word> object,Word key_low,Word key_high) noexcept {
     using namespace care::runtime::menu_native;
@@ -128,9 +170,12 @@ inline RootPrefix root_constructor_prefix_024D27(std::span<Word> r,
     for(unsigned i=0;i<3;++i)r[0x2820+i]=segments[i];
     out.parent=0x00C021;out.target=0x00C1FD;
     const auto map=scan_maps_00C1FD(r,*header);if(!map)return out;
-    out.target=0x0141D4;
+    out.parent=0x0141D4;out.target=0x014568;
     if(!camera_prefix_0141D4(r,*header,*map))return out;
-    out.valid=true;out.parent=0x0141D4;out.target=0x014568;
+    out.parent=0x00C021;out.target=0x00C3C6;
+    const auto entry=scene_entry_00C3C6(r,*header,*map);if(!entry)return out;
+    out.entry=*entry;
+    out.valid=true;out.parent=0x00C021;out.target=0x0212CC;
     out.mode=first->raw[0];out.resource=first->resource;out.spawns=first->count;
     return out;
 }

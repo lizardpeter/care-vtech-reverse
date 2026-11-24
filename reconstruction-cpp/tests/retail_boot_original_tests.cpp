@@ -32,8 +32,8 @@ int main(int argc,char** argv){
     // The root constructor is not optional: its far call was lost in Ghidra.
     CHECK(result.completed_calls>=10&&result.completed_nested_calls>=17);
     CHECK(router.native_invocations>=30&&router.external_invocations==0);
-    CHECK(result.blocked_target==0x014568);
-    CHECK(result.blocked_parent==0x0141D4&&!result.reached_event_loop);
+    CHECK(result.blocked_target==0x0212CC);
+    CHECK(result.blocked_parent==0x00C021&&!result.reached_event_loop);
     CHECK(router.interrupts.accepted==startup::InterruptMask::Both&&ram[0x220B]==0x11);
     CHECK(ram[0x001A]==0&&ram[0x0009]==0xFFFF&&ram[0x0008]==0);
     CHECK(ram[0x0013]==0&&ram[0x0014]==0x31&&ram[0x0015]==0&&ram[0x0016]==0x31);
@@ -45,7 +45,7 @@ int main(int argc,char** argv){
     CHECK(ram[0x1108]==0x1118&&ram[0x1118]==0x9A90);
     CHECK(ram[0x2B00]==0x7FFF&&ram[0x2BFF]==0x7FFF);
     CHECK(ram[0x2814]==0x0E08&&ram[0x2815]==0x1008&&ram[0x281A]==0x1108&&ram[0x281B]==0x1308);
-    CHECK(ram[0x2816]==0&&ram[0x2817]==0&&ram[0x2818]==0&&ram[0x2819]==0x000E);
+    CHECK(ram[0x2816]==0&&ram[0x2817]==0&&ram[0x2818]==0x0053&&ram[0x2819]==0x000E);
     CHECK((ram[0x3D20]&0x0006)==0&&ram[0x3D0B]==(ram[0x3D0C]&0xFFBF));
     CHECK(ram[0x2178]==1&&ram[0x2207]==0x31&&ram[0x2208]==0);
     CHECK(ram[0x80C77]==0x0BEB&&ram[0x80C78]==8&&ram[0x80C79]==0x0BFA&&ram[0x80C7A]==8);
@@ -73,15 +73,30 @@ int main(int argc,char** argv){
     CHECK(ram[0x0DF6]==0xFF70&&ram[0x0DF7]==143&&ram[0x0DF8]==0xFF98&&ram[0x0DF9]==103);
     CHECK(ram[0x0DFC]==16&&ram[0x0DFD]==16&&ram[0x0DFE]==16&&ram[0x0DFF]==16);
     CHECK(ram[0x22DB]==1&&ram[0x22DC]==1&&ram[0x22DD]==1&&ram[0x22DE]==1);
-    unsigned empty_pages=0,extended=0;
+    CHECK(ram[0x0DD8]==319&&ram[0x0DD9]==239&&ram[0x0DDA]==160&&ram[0x0DDB]==129);
+    CHECK(ram[0x0DDC]==160&&ram[0x0DDD]==129&&ram[0x22D4]==0);
+    CHECK(ram[0x0DDE]==0&&ram[0x0DDF]==0&&ram[0x0DE0]==511&&ram[0x0DE1]==255);
+    CHECK(ram[0x0DEE]==0&&ram[0x0DEF]==0&&ram[0x0DF0]==351&&ram[0x0DF1]==271);
+    CHECK(ram[0x0E00]==16&&ram[0x0E01]==25&&ram[0x0E02]==303&&ram[0x0E03]==232);
+    CHECK(ram[0x0E04]==0&&ram[0x0E05]==0&&ram[0x0E06]==414&&ram[0x0E07]==375);
+    CHECK(ram[0x203F]==0x81A1&&ram[0x2040]==4&&ram[0x204F]==0x81A2&&ram[0x2050]==4);
+    CHECK(ram[0x204B]==0xA790&&ram[0x204D]==5&&ram[0x2041]==0xA794&&ram[0x2043]==5);
+    CHECK(ram[0x204C]==0xC3A3&&ram[0x204E]==4&&ram[0x2042]==0xC3A3&&ram[0x2044]==4);
+    CHECK(ram[0x2020]==10&&ram[0x2030]==2&&ram[0x2812]==0x0C52);
+    unsigned empty_pages=0,extended=0,initial_cameras=0;
     for(unsigned mode=0;mode<39;++mode){
         const auto address=menu_native::far(ram[0xADA7+2*mode],ram[0xADA8+2*mode]);CHECK(address);
         const auto header=menu_native::decode_resource_header(ram,*address);CHECK(header);
         const auto map=startup::scan_maps_00C1FD(ram,*header);CHECK(map);
         CHECK(map->count[0]==1&&map->count[1]<=1&&map->width>=header->width&&map->height>=header->height);
         empty_pages+=!map->count[1];extended+=map->width>header->width||map->height>header->height;
+        CHECK(startup::camera_prefix_0141D4(ram,*header,*map));++initial_cameras;
+        CHECK(ram[0x0DD8]==header->raw[2]+319&&ram[0x0DD9]==header->raw[3]+239);
+        const auto entry=startup::scene_entry_00C3C6(ram,*header,*map);CHECK(entry);
+        if(mode==0){CHECK(entry->first_record==0x48131&&entry->immediate_count==16&&entry->selected==0xFFFF&&entry->streamed_count==0);CHECK(ram[entry->first_record]==0xBC6B);}
+
     }
-    CHECK(empty_pages==11&&extended==8);
+    CHECK(empty_pages==11&&extended==8&&initial_cameras==39);
     auto malformed=menu_native::decode_resource_header(ram,0x48000);CHECK(malformed);
     malformed->raw[0x27]=0xFFFF;
     const auto count_before=ram[0x2049],rows_before=ram[0x2025];

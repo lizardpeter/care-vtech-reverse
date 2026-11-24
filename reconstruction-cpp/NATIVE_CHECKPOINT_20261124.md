@@ -1,3 +1,29 @@
+# Camera and scene-entry follow-up
+
+The original 014568 camera routine now computes both page positions, aligned
+ring origins, previous/current camera centers, activation rectangles, and the
+outer bounds. Unsigned branch comparisons were checked against raw instructions;
+the second-page edge clamp deliberately uses the first-page tile height, as
+the original 147B6..147D9 does. Zero divisors and out-of-domain tile dimensions
+are rejected rather than guessed. This is native arithmetic, not an instruction
+interpreter.
+
+The cold constructor proceeds through 00C3C6..00C685, resolving resource-relative
+metadata, page rectangle and tilemap pointers and PPU attributes. All 39 original
+scene headers pass the initial camera and cold scene-entry checks. The opening
+resource contains 16 immediate seven-word object records, with first descriptor
+BC6B at 048131 and constructor 02964C. The exact next frontier is the first
+0212CC child registration in 00C021; no scene child has yet been allocated by
+this path. Nonempty optional metadata/old-scene teardown remain unsupported.
+Stack-local DMA reads are decoded as ROM data; their hardware timing is not
+claimed. The root remains locked and the event loop is not reached.
+
+Local full Release CTest: 53/53 passed, including the new independent camera
+position test with boundary rejection, frozen page state and edge correction.
+Windows remains unverified.
+
+---
+
 # Correction and follow-up: root constructor and bounded event dispatch
 
 Raw cartridge instructions at 021310..02131A establish that 0212CC
