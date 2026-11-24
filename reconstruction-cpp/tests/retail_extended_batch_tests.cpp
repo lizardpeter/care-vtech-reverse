@@ -12,7 +12,7 @@ int main(){
     std::array<Word,64> obj{};
     State s{obj,mem};
     const auto table=functions();
-    REQUIRE(table.size()==5);
+    REQUIRE(table.size()==6);
     for(std::size_t i=1;i<table.size();++i)
         REQUIRE(table[i-1].original_word<table[i].original_word);
     REQUIRE(!dispatch(0xABCDEF,s,{}).ok);
@@ -73,10 +73,38 @@ int main(){
     REQUIRE(mem[0x800]==50);
     mem[0x800]=0;mem[0x802]=60;
     REQUIRE(!dispatch(0x01C137,s,{0x800,0x700}).ok);
+    // Explicit seven-word original main-queue post: preserve every word,
+    // wrap at slot 49, and retain the outer IRQ enable even on full queue.
+    constexpr std::uint32_t q=0x1BA4;
+    mem[q]=0;mem[q+1]=49;mem[q+2]=49;mem[0x3D21]=0xA5A5;
+    REQUIRE(dispatch(0x01C278,s,{0x2003,0x1111,0x2222,3,4,5,6}).ok);
+    REQUIRE(mem[q]==1&&mem[q+1]==49&&mem[q+2]==0&&mem[0x3D21]==0xA5A7);
+    const std::array<Word,7> first{0x2003,0x1111,0x2222,3,4,5,6};
+    for(unsigned i=0;i<7;++i)REQUIRE(mem[q+3+49*7+i]==first[i]);
+    for(unsigned j=1;j<50;++j){
+        REQUIRE(dispatch(0x01C278,s,{static_cast<Word>(0x2000+j),
+                    0xFFFF,0xAAAA,0xBBBB,0xCCCC,0xDDDD,0xEEEE}).ok);
+        REQUIRE(mem[q]==j+1&&mem[q+2]==j);
+    }
+    std::array<Word,353> saved{};
+    std::copy_n(mem.begin()+q,saved.size(),saved.begin());
+    mem[0x3D21]=0xA5A5;
+    REQUIRE(dispatch(0x01C278,s,{1,2,3,4,5,6,7}).ok);
+    REQUIRE(std::equal(saved.begin(),saved.end(),mem.begin()+q));
+    REQUIRE(mem[0x3D21]==0xA5A7);
+    mem[q]=0;mem[q+2]=60;mem[0x3D21]=0x1234;
+    REQUIRE(!dispatch(0x01C278,s,{1,2,3,4,5,6,7}).ok);
+    REQUIRE(mem[0x3D21]==0x1234);
+    // Queue destinations cannot silently cross the 16-bit near boundary
+    // even if the flat host span has additional far-bank words.
+    std::vector<Word> banked(0x20000);
+    State far{obj,banked};banked[0xFFFC]=0;banked[0xFFFE]=0;
+    REQUIRE(!dispatch(0x01C137,far,{0xFFFC,0x700}).ok);
     State small{obj,std::span<Word>(mem).first(10)};
     REQUIRE(!dispatch(0x00A710,small,{1}).ok);
     REQUIRE(!dispatch(0x026E69,small,{1,2,4,8}).ok);
     REQUIRE(!dispatch(0x01A642,small,{1,2,3,4,5}).ok);
     REQUIRE(!dispatch(0x01C137,small,{0,1}).ok);
-    std::cout<<"5 original functions: focused regressions passed\n";
+    REQUIRE(!dispatch(0x01C278,small,{1,2,3,4,5,6,7}).ok);
+    std::cout<<"6 original functions: focused regressions passed\n";
 }
