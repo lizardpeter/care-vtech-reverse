@@ -31,7 +31,7 @@ std::optional<std::uint32_t> Router::invoke_value(
         Signature{0x00A655,0},Signature{0x00A77F,1},Signature{0x00A7B1,0},
         Signature{0x00ACB3,0},
         Signature{0x01A60E,2},Signature{0x01A68C,0},
-        Signature{0x01C578,4},Signature{0x01C709,0},Signature{0x01C774,1},
+        Signature{0x01C442,0},Signature{0x01C578,4},Signature{0x01C709,0},Signature{0x01C774,1},
         Signature{0x01C8E0,1},Signature{0x01C904,3},
         Signature{0x01C93E,1},Signature{0x01C98E,0},
         Signature{0x0255B0,3},Signature{0x0258EA,4},Signature{0x025B1F,1},
@@ -72,7 +72,8 @@ bool Router::invoke_impl(delegate::Invocation request,
     // Use the real original-address sound scheduler when a playback backend
     // is connected. Unsupported playback operations fail, never silently pass.
     if (audio_effects &&
-        (target == 0x01C4FD || target == 0x01C578 ||
+        (target == 0x01C442 || target == 0x01C496 || target == 0x01C68A ||
+         target == 0x025A33 || target == 0x01C4FD || target == 0x01C578 ||
          target == 0x00A572 || target == 0x00A5B6 || target == 0x00A77F ||
          target == 0x01C710 || target == 0x01C774 ||
          target == 0x0258EA || target == 0x025B1F ||
