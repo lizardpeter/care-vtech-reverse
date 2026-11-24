@@ -64,7 +64,7 @@ def split_args(s):
     out.append(s[start:].strip())
     return out
 
-def compile_calls(addr, text, bindings):
+def compile_calls(addr, text, bindings, *, require_calls=True):
     """bindings: original address -> (return type, argument types, module)."""
     ret, params, body=signature(addr,text)
     if '/*' in body or '//' in body:
@@ -73,7 +73,7 @@ def compile_calls(addr, text, bindings):
     lines=[x.strip() for x in body.splitlines() if x.strip()]
     if len(lines)>90: raise ValueError('Call body too long')
     locals_={}; assigned=set(); refs=set(); callees=[]; code=[]; frames=[]
-    started=False; final=False; serial=0
+    started=False; final=False; serial=0; effects=0
     def expr(s):
         # Until expression typing is generalized, reject ambiguous unsigned
         # relational RAM comparisons, multiplication, division and shifts.
@@ -159,7 +159,7 @@ def compile_calls(addr, text, bindings):
             elif re.fullmatch(r'DAT_[0-9a-fA-F]{6}',dest):
                 n=int(dest[4:],16)
                 if n>0xFFFF: raise ValueError('Non-near address')
-                v=value(source);refs.add(n);put(f's.ram[0x{n:04X}] = static_cast<Word>({v});')
+                v=value(source);refs.add(n);put(f's.ram[0x{n:04X}] = static_cast<Word>({v});');effects+=1
             else: raise ValueError('Unsupported assignment target')
             continue
         m=CALL.fullmatch(line[:-1]) if line.endswith(';') else None
@@ -169,11 +169,12 @@ def compile_calls(addr, text, bindings):
         if m:
             if (m[1] is None)!=(ret=='void'): raise ValueError('Return ABI mismatch')
             v=value(m[1]) if m[1] else '0'
+            if m[1]:effects+=1
             if ret=='bool':v=f'({v}) != 0'
             put(f'return {{true,static_cast<Word>({v})}};')
             final=not frames;continue
         raise ValueError('Unsupported call statement: '+line[:80])
-    if frames or not final or not callees:
+    if frames or not final or (require_calls and not callees) or (not callees and not effects):
         raise ValueError('Missing complete call-bearing body')
     digest=hashlib.sha256(text.encode()).hexdigest()
     prefix=[f'// Original Ghidra SHA-256: {digest}',
@@ -182,7 +183,7 @@ def compile_calls(addr, text, bindings):
     if any(bindings[t][2]!='bulk' for t in callees):
         prefix.append('  direct::State native_memory{s.object,s.ram};')
     return '\n'.join(prefix+code+['}'])+'\n', {
-        'address':f'0x{addr:06X}','sha256':digest,'kind':['closed_calls'],
+        'address':f'0x{addr:06X}','sha256':digest,'kind':['closed_calls' if callees else 'scalar_control'],
         'ram':sorted(refs),'object':[],'lines':len(lines),'arity':len(params),
         'return_type':ret,'callees':[f'0x{x:06X}' for x in callees],
-        'generator':'closed_calls_v1'}
+        'generator':'closed_calls_v1' if callees else 'closed_scalar_v1'}
