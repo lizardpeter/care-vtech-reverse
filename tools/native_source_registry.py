@@ -30,6 +30,15 @@ PARTIAL = {
     },
 }
 PARTIAL_HEADERS = {
+    'include/care/runtime/RetailRawRegistry.hpp': {
+        'reserve_identity_023CC1': '023CC1',
+        'find_registry_key_02103D': '02103D',
+        'first_event_02111E': '02111E',
+        'next_event_0211FF': '0211FF',
+    },
+    'include/care/runtime/RetailEventStep.hpp': {
+        'select_event_0240CA': '0240CA',
+    },
     'include/care/runtime/RetailStartupCore.hpp': {
         'fill_01750B': '01750B',
         'clear_queue_01BD3D': '01BD3D',
