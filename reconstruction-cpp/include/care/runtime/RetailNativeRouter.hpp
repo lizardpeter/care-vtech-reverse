@@ -31,6 +31,8 @@ struct Router final {
     startup::InterruptControl interrupts{};
     // Original indirect call frontier, including a partially initialized object.
     std::uint32_t blocked_parent{},blocked_target{};
+    // Explicit host clock policy for finite original video waits.
+    bool logical_video_waits{};
     [[nodiscard]] bool invoke_event_handler(std::uint32_t target, delegate::Word handle,
                                              std::span<const delegate::Word> arguments) noexcept;
 

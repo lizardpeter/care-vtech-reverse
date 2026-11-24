@@ -32,10 +32,11 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
        !near_room(r,0x22F0)||r[0x1D06]>=r[RegistryCount])return false;
     const auto record=record_at(r[0x1D06]);
     const auto h=handler_for(r,r[0x1D06],r[0x22C2]);
-    if(r[record]!=0xBB62||r[record+4]!=handle||!h.ok||!h.slot||h.slot!=r[0x21D0]||
+    if(r[record+4]!=handle||!h.ok||!h.slot||h.slot!=r[0x21D0]||
        ((std::uint32_t(r[h.slot])<<16)|r[h.slot+1])!=target)return false;
     RetailObjectHeap heap;
     if(!heap.bind_existing(r)||heap.locked_payload(handle)!=a[0])return false;
+    if(r[record]!=0xBB62){blocked_parent=0x0240CA;blocked_target=target;return false;}
     auto object=heap.locked_words(handle,10);
     if(!object)return false;
     auto o=*object;
@@ -64,7 +65,12 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
     case 0x024DE6:
         if(a[2]==0&&a[1]==o[7])return stop(o[2]==0?0x024EBD:0x024E10);
         break;
-    case 0x025005:return stop(0x00D7BF);
+    case 0x025005: {
+        if(!logical_video_waits||!fade_in_00D7BF(r,a[1],o[5]))return stop(0x00D7BF);
+        const std::array<Word,7> entered{0x201A,0,0,0,0,0,0};
+        if(!invoke({0x01C278,entered}))return stop(0x01C278);
+        break;
+    }
     default:return stop(target);
     }
     ++native_invocations;return true;
@@ -188,7 +194,8 @@ bool Router::invoke_impl(delegate::Invocation request,
             const Word descriptor=request.args[0];
             const bool root=descriptor==0xBB62&&request.args[1]==0&&request.args[2]==0&&r[RegistryCount]==0;
             const bool child=descriptor==0xBC6B&&request.args[1]==4&&request.args[2]>=0x8132&&request.args[2]<=0x819B&&(request.args[2]-0x8132)%7==0&&r[RegistryCount]==1+(request.args[2]-0x8132)/7&&r[RegistryBase]==0xBB62;
-            if((!root&&!child)||!near_room(r,descriptor,4)||
+            const bool intro=descriptor==0xB99C&&request.args[1]==0xFA0&&request.args[2]==0&&r[RegistryCount]==17&&r[RegistryBase]==0xBB62;
+            if((!root&&!child&&!intro)||!near_room(r,descriptor,4)||
                r[descriptor]==0||r[descriptor]>0x100||r[descriptor+1]>32)return false;
             const auto identity=invoke_value(delegate::Invocation{0x023CC1,{}});
             if(!identity||*identity==0||*identity>0xFFFF)return false;
@@ -227,7 +234,7 @@ bool Router::invoke_impl(delegate::Invocation request,
                 if(!existing)return false;
                 const auto locked=*existing?existing:invoke_value({0x023E46,handle});
                 if(!locked||!*locked||*locked>0xFFFF)return false;
-                if(*ctor!=(root?0x024D27u:0x02964Cu)){blocked_parent=0x0212CC;blocked_target=*ctor;return false;}
+                if(*ctor!=(root?0x024D27u:child?0x02964Cu:0x028A27u)){blocked_parent=0x0212CC;blocked_target=*ctor;return false;}
                 RetailObjectHeap heap;
                 if(!heap.bind_existing(r))return false;
                 auto object=heap.locked_words(handle[0],r[descriptor]);
@@ -236,6 +243,11 @@ bool Router::invoke_impl(delegate::Invocation request,
                     blocked_parent=0x02964C;blocked_target=0x00F062;
                     if(!scene_child_02964C(r,*object,key_low,key_high,0x40000u+request.args[2]))return false;
                     if(!invoke({0x023E69,handle})){blocked_target=0x023E69;return false;}
+                    blocked_parent=blocked_target=0;
+                }else if(intro){
+                    if(object->size()!=5)return false;
+                    (*object)[0]=key_low;(*object)[1]=key_high;(*object)[2]=request.args[1];(*object)[3]=0xFFFF;(*object)[4]=0;
+                    if(!invoke({0x023E69,handle})){blocked_parent=0x0212CC;blocked_target=0x023E69;return false;}
                     blocked_parent=blocked_target=0;
                 }else{
                     const auto prefix=root_constructor_prefix_024D27(r,*object,key_low,key_high);
@@ -252,8 +264,31 @@ bool Router::invoke_impl(delegate::Invocation request,
                         // change before committing the page state.
                         r[0x2085]=0;r[0x2088]=r[0xDEE];r[0x2089]=r[0xDEF];
                         blocked_parent=0x00C021;blocked_target=0x00D9C8;
-                    }
-                    return false;
+                        if(!logical_video_waits)return false;
+                        blocked_target=0x00C809;
+                        if(!finish_opening_pages_00C809(r))return false;
+                        const std::array<Word,7> loaded{0x100,0,0,prefix.mode,0,0,0};
+                        blocked_target=0x01C278;if(!invoke({0x01C278,loaded}))return false;
+                        // 024EBD counts the top-level spawn triples and stores
+                        // the returned keys in a separate two-word allocation.
+                        const auto mode=menu_native::read_mode_index(r,0);
+                        blocked_parent=0x024EBD;blocked_target=0x0212CC;
+                        if(!mode||mode->count!=1||mode->spawns[0].descriptor!=0xB99C||mode->spawns[0].arg0!=0xFA0||mode->spawns[0].arg1)return false;
+                        (*object)[0]=1;
+                        const std::array<Word,1> size{2};
+                        blocked_target=0x023DC4;const auto list=invoke_value({0x023DC4,size});
+                        if(!list||!*list||*list>255)return false;
+                        (*object)[1]=static_cast<Word>(*list);
+                        const std::array<Word,1> lh{static_cast<Word>(*list)};
+                        blocked_target=0x023E46;const auto lp=invoke_value({0x023E46,lh});
+                        if(!lp||!*lp||!near_room(r,*lp,2))return false;
+                        const std::array<Word,3> spawn{0xB99C,0xFA0,0};
+                        blocked_target=0x0212CC;const auto spawned=invoke_value({0x0212CC,spawn});
+                        if(!spawned||!*spawned)return false;
+                        r[*lp]=static_cast<Word>(*spawned);r[*lp+1]=static_cast<Word>(*spawned>>16);
+                        if(!invoke({0x023E69,lh})||!invoke({0x023E69,handle})){blocked_parent=0x024EBD;blocked_target=0x023E69;return false;}
+                        blocked_parent=blocked_target=0;
+                    }else return false;
                 }
             }
             if(!valid_registry(r))return false;

@@ -1,4 +1,5 @@
 #include <care/runtime/RetailBootProbe.hpp>
+#include <care/runtime/RetailEventStep.hpp>
 #include <care/runtime/RetailNativeRouter.hpp>
 #include <care/runtime/RetailSystemRom.hpp>
 #include <care/runtime/RetailVideoStartup.hpp>
@@ -28,6 +29,7 @@ int main(int argc,char** argv){
     CHECK(ram[0x25C41]==0xF141&&ram[0x25C43]==0xF142&&ram[0x25C9F]==0xF140);
     CHECK(startup::GameCompatibleSystemRom::install(ram));
     CHECK(startup::GameCompatibleSystemRom::compatible(ram));
+    auto logical_ram=ram;
     std::array<Word,256> object{};
     direct::State memory{object,ram};care::audio::retail::State audio{ram,{},true};
     native::Router router{memory};router.audio_effects=&audio;router.native_startup_tables=true;router.game_compatible_sysrom=true;
@@ -70,6 +72,8 @@ int main(int argc,char** argv){
     CHECK(ram[0x2209]==0xCC02&&ram[0x220A]==0x003D);
     CHECK(ram[0x21FD]==4&&ram[0x2720]==0x8004&&ram[0x2721]==2&&ram[0x27B6]==0x8006);
     CHECK(ram[0x1423]==0x8001&&ram[0x142A]==8&&ram[0x142B]==8&&ram[0x142E]==0x8003);
+    CHECK(ram[0x2199]==0x8003&&ram[0x219A]==0x7FF0&&ram[0x225E]==40);
+    CHECK(ram[0x2233]==0x23&&ram[0x2234]==0x7FBF&&ram[0x2235]==0x23&&ram[0x2236]==0x7FBF);
     CHECK(ram[0x2820]==0x4000&&ram[0x2821]==0x4000&&ram[0x2822]==0x4000);
     CHECK(ram[0x2049]==1&&ram[0x204A]==0&&ram[0x2025]==16&&ram[0x2026]==32);
     CHECK(ram[0x0DF2]==512&&ram[0x0DF3]==256&&ram[0x0DF4]==352&&ram[0x0DF5]==272);
@@ -169,6 +173,41 @@ int main(int argc,char** argv){
     CHECK(!startup::cold_settings_0294D8(ram).ok);
     ram[0x27B6]^=1;CHECK(startup::cold_settings_0294D8(ram).ok);
     CHECK(ram[0x27B6]==0x8006);
+    // The explicit logical clock admits the finite original startup waits.
+    std::array<Word,256> logical_object{};
+    direct::State logical_memory{logical_object,logical_ram};
+    care::audio::retail::State logical_audio{logical_ram,{},true};
+    native::Router logical{logical_memory};logical.audio_effects=&logical_audio;
+    logical.native_startup_tables=true;logical.game_compatible_sysrom=true;logical.logical_video_waits=true;
+    const auto booted=boot::probe_02B9A5<true>(logical,logical_ram);
+    auto& l=logical_ram;
+    CHECK(booted.reached_event_loop&&booted.completed_calls==11&&booted.blocked_target==0x0240CA);
+    CHECK(logical.native_invocations==138&&!logical.external_invocations&&!logical.blocked_target);
+    CHECK(l[0x1D05]==18&&startup::valid_registry(l)&&l[0x1408]==1);
+    CHECK(l[0x1D66]==0xB99C&&startup::key_at(l,17)==0x003DCC13&&l[0x1D6A]==19);
+    RetailObjectHeap live;CHECK(live.bind_existing(l)&&live.valid_chain());
+    for(unsigned i=1;i<=19;++i)CHECK(!live.locked_payload(i));
+    const auto root=live.lock(1);CHECK(root&&l[*root]==1&&l[*root+1]==18);
+    const auto list=live.lock(18);CHECK(list&&l[*list]==0xCC13&&l[*list+1]==0x3D);
+    CHECK(live.unlock(18)!=RetailObjectHeap::ReleaseResult::Missing);
+    CHECK(live.unlock(1)!=RetailObjectHeap::ReleaseResult::Missing);
+    CHECK(std::equal(l.begin()+0x5A794,l.begin()+0x5A994,l.begin()+0xE08));
+    CHECK(std::equal(l.begin()+0x4C3A3,l.begin()+0x4C5A3,l.begin()+0x1108));
+    CHECK(l[0x2813]==10&&l[0x2819]==2&&l[0x2B00]==0x7FFF&&l[0x2BFF]==0x7FFF);
+    CHECK(l[0x1BA4]==1&&l[0x1BA7]==0x100);
+    const auto entered=startup::dispatch_event_0240CA(logical,l);
+    CHECK(entered.status==startup::StepStatus::HandlerExecuted&&entered.handler_target==0x025005);
+    CHECK(l[0x1408]==11&&!live.locked_payload(1)&&l[0x1BA4]==1&&l[0x1BA7]==0x201A);
+    CHECK(std::equal(l.begin()+0x255,l.begin()+0x655,l.begin()+0x2C00));
+    for(unsigned i=0;i<256;++i){
+        const Word c=l[0x4802C+i];Word expected=c&0x8000;
+        for(unsigned shift:{0u,5u,10u}){const unsigned channel=(c>>shift)&31u;expected|=static_cast<Word>((channel+(channel!=31))<<shift);}
+        CHECK(l[0x2B00+i]==expected);
+    }
+    const auto next=startup::dispatch_event_0240CA(logical,l);
+    CHECK(next.status==startup::StepStatus::Blocked&&next.handler_target==0x02974D&&logical.blocked_target==0x02974D);
+    CHECK(live.locked_payload(2)==next.payload);
+    CHECK(startup::dispatch_event_0240CA(logical,l).blocked_target==0x02974D);
     std::cout<<"Original interrupt opcodes verified; native startup calls "<<router.native_invocations
              <<", external calls "<<router.external_invocations<<", constructor frontier 0x"<<std::hex<<result.blocked_target
              <<", registry entries "<<std::dec<<ram[0x1D05]<<"\n";

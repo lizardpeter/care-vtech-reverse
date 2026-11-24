@@ -134,6 +134,75 @@ inline std::optional<SceneEntry> scene_entry_00C3C6(std::span<Word> r,
     return SceneEntry{immediate+2,count,selected,streamed};
 }
 
+// 024F3F -> 01C7D1(8003,0028,7FF0,3). Cold, inactive music,
+// bank 1: 01C87C resolves the negative ID through 8:0BE5, and 00AD8B
+// selects the loaded resource tables. No sample playback is implied.
+inline bool start_opening_music_01C7D1(std::span<Word> r,Word id,Word gain) noexcept {
+    using namespace menu_native;
+    if(!near_room(r,0x3405)||r[0x2178]!=1||(r[0x2232]&1)||r[0x2199]!=0xFFFF||id!=0x8003||!room(r,0x80BE5,2))return false;
+    const auto table=far(r[0x80BE6],r[0x80BE5]);
+    if(!table||!room(r,*table+6,2))return false;
+    const Word offset=r[*table+6],segment=r[*table+7];
+    const auto song=far(segment,offset);if(!song||*song<0x8000||!room(r,*song))return false;
+    for(unsigned i=0;i<4;++i){r[0x22E2+2*i]=0;r[0x22E3+2*i]=std::array<Word,4>{0x20B4,0x20C4,0x20E4,0x2123}[i];}
+    r[0x225E]=std::min<Word>(gain,127);r[0x2232]|=0x201;
+    r[0x2235]=r[0x2233]=segment;r[0x2236]=r[0x2234]=offset;
+    r[0x3404]=0x160;r[0x3405]=0xC000;r[0x2199]=id;r[0x219A]=0x7FF0;
+    return true;
+}
+// Cold C809 branch for the opening scene. Both page RAM tables are
+// copied even when the second PPU layer is disabled. The original
+// C982 uses exclusive row/column bounds; only equal-size zero-origin
+// rings are admitted by this path.
+inline bool finish_opening_pages_00C809(std::span<Word> r) noexcept {
+    using namespace menu_native;
+    if(!near_room(r,0x3E03)||r[0x2052]!=0||r[0x201A]||r[0x2085])return false;
+    std::array<std::uint32_t,2> source{};
+    for(unsigned i=0;i<2;++i){
+        const auto p=0x201D+16*i,cam=0xDDE + 8*i;
+        const auto src=far(r[0x2043+i],r[0x2041+i]);
+        if(!src||*src<0x8000||!room(r,*src,512)||r[p+6]!=16||r[p+7]!=16||r[p+8]!=16||r[p+9]!=32||
+           r[cam]||r[cam+1]||r[cam+4]||r[cam+5]||r[p]>=0x2800||512u>0x2800u-r[p])return false;
+        source[i]=*src;
+    }
+    // Explicit logical video clock quantum, not an original ISR or timing claim.
+    ++r[0x1408];
+    r[0x2813]=r[0x2020];r[0x2819]=r[0x2030];r[0x2842]=1;r[0x2051]=1;
+    if(!apply_scroll_prefix_00C809(r))return false;
+    for(unsigned i=0;i<2;++i){
+        const auto p=0x201D+16*i;const auto dest=r[p];
+        r[0x208C]=static_cast<Word>(source[i]);r[0x208D]=static_cast<Word>(source[i]>>16);
+        r[0x208E]=32;r[0x208F]=16;r[0x2090]=dest;r[0x2091]=32;r[0x2092]=16;
+        r[0x2093]=32;r[0x2094]=16;r[0x2095]=r[0x2096]=r[0x2097]=r[0x2098]=0;
+        for(unsigned y=0;y<16;++y)std::copy_n(r.begin()+source[i]+32*y,32,r.begin()+dest+32*y);
+        r[0x3E00]=static_cast<Word>(source[i]+512);r[0x3E01]=static_cast<Word>((source[i]+512)>>16);
+        r[0x3E02]=0;r[0x3E03]=static_cast<Word>(dest+512);r[p+4]=r[p+5]=0;
+    }
+    // Palette remains white until the original 0100 handler fades it in.
+    r[0x22D4]=0;r[0x22D5]|=0x10;return true;
+}
+// 00D7BF/00D8E5: finite original fade sequence with explicit host video
+// quanta. Each channel uses the original 5-bit formula and keeps bit 15.
+inline bool fade_in_00D7BF(std::span<Word> r,Word mode,Word speed) noexcept {
+    using namespace menu_native;
+    if(mode!=0||!near_room(r,0x2FFF)||!room(r,0xADA7,2))return false;
+    const auto palette=far(r[0xADA7],r[0xADA8]);
+    if(!palette||!room(r,*palette+0x2C,256))return false;
+    const unsigned step=32u/std::max<unsigned>(speed,1);if(!step)return false;
+    ++r[0x1408];std::copy_n(r.begin()+0x255,0x400,r.begin()+0x2C00);
+    std::fill_n(r.begin()+0x2B00,256,Word{0x7FFF});
+    auto level=[&](unsigned f){
+        ++r[0x1408];
+        for(unsigned i=0;i<256;++i){
+            const Word c=r[*palette+0x2C+i];Word out=c&0x8000;
+            for(unsigned shift:{0u,5u,10u})out|=static_cast<Word>((31u-((31u-((c>>shift)&31u))*f>>5))<<shift);
+            r[0x2B00+i]=out;
+        }
+    };
+    for(unsigned f=0;f<31;f+=step)level(f);
+    level(31);r[0x201A]=0;return true;
+}
+
 struct RootPrefix {
     bool valid{};
     std::uint32_t parent{},target{};
@@ -153,7 +222,12 @@ inline RootPrefix root_constructor_prefix_024D27(std::span<Word> r,
     out.target=0x024EBD;
     const auto first=root_after_settings_024D27(r,object,key_low,key_high);
     if(!first||first->index!=0||first->raw[0]!=0||first->raw[3]||first->raw[4]||first->raw[5]!=0x8003)return out;
-    // 024EBD: record mode and music ID before 00C021. FFFF skips 01C7D1.
+    // 024EBD: initial previous mode FFFF does NOT skip the music call.
+    if((r[0x21FD]&4)&&object[8]!=0&&object[8]!=0x1A&&first->raw[5]!=0xFFFF){
+        out.target=0x01C7D1;
+        if(!start_opening_music_01C7D1(r,first->raw[5],first->raw[6]))return out;
+    }
+    // Record the selected mode and music ID before scene loading.
     r[0x21FE]=first->raw[0];object[9]=first->raw[5];object[8]=first->raw[0];
     out.parent=0x024EBD;out.target=0x00C021;
     const auto header=decode_resource_header(r,first->resource);

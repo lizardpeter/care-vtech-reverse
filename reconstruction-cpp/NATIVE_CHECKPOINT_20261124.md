@@ -1,3 +1,30 @@
+# Opening scene: completed cold root and first original event
+
+Explicit opt-in `--compatible-system --logical-video` admits the finite
+video waits using logical counter quanta rather than the original hardware
+interrupt timing. The strict boot path still stops at 00D9C8. The original
+opening music request 01C7D1(8003,0028,7FF0,3) is now restored, including
+the bank-table pointers and initial audio register state, but PCM playback
+is not yet connected to this boot path.
+
+Both 512-word page rings are copied from ROM, event 0100 is posted,
+the top-level B99C intro object is registered, the spawn-key list is
+allocated and the root returns/unlocks. With the explicit logical-clock
+policy the cartridge reaches 0240CA with 138 native invocations, zero
+external calls, 18 registered objects and 19 unlocked heap handles.
+The first real root event 025005 completes its original palette fade
+and staged sprite upload, then posts broadcast 201A. The next child
+handler 02974D is unresolved and retains its lock; further dispatch
+fails closed. The first rendered PPU snapshot visibly shows the Care
+Bears title screen (320x256), not a replacement screen. Hardware timing,
+continuous gameplay and Windows build verification remain outstanding.
+
+Full local C++26 Release CTest: 53/53 passed, including independent
+strict and logical-clock original-cartridge assertions for all palette
+words, both page rings, the complete sprite transfer and lock states.
+
+---
+
 # Opening scene: all sixteen original children constructed
 
 The original 00F062 sprite allocator now admits a populated owner list,

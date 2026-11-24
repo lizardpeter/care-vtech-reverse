@@ -31,10 +31,11 @@ bool load_image(const char* path,std::span<Word> memory){
 }
 int main(int argc,char** argv){
     const bool compatible=argc>=4&&std::string_view(argv[3])=="--compatible-system";
-    const int extra=compatible?4:3;
+    const bool logical=compatible&&argc>=5&&std::string_view(argv[4])=="--logical-video";
+    const int extra=logical?5:compatible?4:3;
     const bool snapshot=argc==extra+2&&std::string_view(argv[extra])=="--ram-out";
     if((argc!=extra&&!snapshot)||argc<3||std::string_view(argv[1])!="--boot-probe"){
-        std::cerr<<"Usage: care_native --boot-probe <verified logical cartridge image> [--compatible-system] [--ram-out snapshot.bin]\n"
+        std::cerr<<"Usage: care_native --boot-probe <verified logical cartridge image> [--compatible-system [--logical-video]] [--ram-out snapshot.bin]\n"
                  <<"Diagnostic native startup only; not yet a playable game.\n";
         return 2;
     }
@@ -49,6 +50,8 @@ int main(int argc,char** argv){
     care::runtime::native::Router router{memory};
     router.audio_effects=&audio;
     router.native_startup_tables=true;
+    router.logical_video_waits=logical;
+    if(logical)std::cout<<"Using explicit logical video quanta (not hardware timing).\n";
     if(compatible){
         if(!care::runtime::startup::GameCompatibleSystemRom::install(ram))return 2;
         router.game_compatible_sysrom=true;
@@ -63,11 +66,11 @@ int main(int argc,char** argv){
              <<"Blocked parent: 0x"<<std::hex<<std::uppercase<<std::setw(6)
              <<std::setfill('0')<<result.blocked_parent<<"\n"
              <<"Blocked target: 0x"<<std::setw(6)<<result.blocked_target<<"\n"
-             <<(result.reached_event_loop?"Event loop reached, not executed.\n":
+             <<(result.reached_event_loop?"Event loop reached; bounded diagnostic follows.\n":
                                          "Startup incomplete: no playable state claimed.\n");
     if(result.reached_event_loop){
-        const auto step=care::runtime::startup::select_event_0240CA(router,ram);
-        std::cout<<"Bounded event selection status: "<<std::dec<<static_cast<int>(step.status)
+        const auto step=logical?care::runtime::startup::dispatch_event_0240CA(router,ram):care::runtime::startup::select_event_0240CA(router,ram);
+        std::cout<<"Bounded event status: "<<std::dec<<static_cast<int>(step.status)
                  <<"\nHandler slot: 0x"<<std::hex<<step.handler_slot
                  <<"\nHandler address: 0x"<<step.handler_target
                  <<"\nObject handle: 0x"<<step.handle
