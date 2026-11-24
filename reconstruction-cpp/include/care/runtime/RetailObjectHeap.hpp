@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <optional>
 #include <utility>
+#include <span>
 
 namespace care::runtime {
 // 16-bit ROM word addresses and actual engine record/handle layout.
@@ -20,6 +21,12 @@ public:
     };
     enum class ReleaseResult {Missing, Deferred, Released};
     RetailObjectHeap() noexcept { reset(); }
+    // Attach to an existing, initialized logical RAM heap without clearing it.
+    // The caller owns the backing span and must keep it alive and fixed.
+    // Attached copies share the external storage; owned copies remain independent.
+    [[nodiscard]] bool bind_existing(std::span<Word> logical_ram) noexcept;
+    [[nodiscard]] bool shared_memory() const noexcept {return !external_.empty();}
+    [[nodiscard]] std::optional<std::span<Word>> locked_words(Word handle,Word words) noexcept;
     void reset() noexcept; // 0x23D42
     [[nodiscard]] Word reserve_handle() noexcept; // 0x23D5C
     [[nodiscard]] bool release_handle(Word handle) noexcept; // 0x23D9A
@@ -42,8 +49,14 @@ public:
     }
 private:
     std::array<Word,HeapEnd-BitmapBegin> ram_{};
-    [[nodiscard]] Word& at(Word address) noexcept {return ram_[address-BitmapBegin];}
-    [[nodiscard]] Word at(Word address) const noexcept {return ram_[address-BitmapBegin];}
+    std::span<Word> external_{};
+    [[nodiscard]] std::span<Word> storage() noexcept {
+        return external_.empty()?std::span<Word>(ram_):external_;
+    }
+    [[nodiscard]] Word& at(Word address) noexcept {return storage()[address-BitmapBegin];}
+    [[nodiscard]] Word at(Word address) const noexcept {
+        return external_.empty()?ram_[address-BitmapBegin]:external_[address-BitmapBegin];
+    }
     [[nodiscard]] Word find_header(Word handle) const noexcept;
     [[nodiscard]] Word available(Word header) const noexcept;
     void reclaim(Word header, Word handle) noexcept;
