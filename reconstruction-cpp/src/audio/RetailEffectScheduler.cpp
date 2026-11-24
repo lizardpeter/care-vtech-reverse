@@ -19,6 +19,29 @@ constexpr std::uint32_t kTrack = 0x2195;
 [[nodiscard]] Word& field(State& s, std::uint32_t base, std::size_t i) noexcept {
     return s.ram[base + (i * (base >= 0x219C && base <= 0x21A2 ? 7 : 1))];
 }
+// Native mode uses the reconstructed physical functions, preserving their
+// distinct voice-ID and channel-ID conventions. Host hooks retain the
+// existing compatibility behavior for clients that opt out.
+Result playback(State& s,Word sample,Word options,Word priority,Word policy) noexcept {
+    if(s.native_registers)
+        return allocate_physical_01C578(s,sample,options,priority,policy);
+    if(!s.backend.play)return {};
+    return {true,s.backend.play(s.backend.user,sample,options,
+                                static_cast<std::int16_t>(priority),policy)};
+}
+bool stop_voice(State& s,Word voice) noexcept {
+    if(s.native_registers)return stop_physical_01C710(s,voice).ok;
+    return s.backend.stop&&s.backend.stop(s.backend.user,voice);
+}
+std::optional<Resource> resolve_resource(State& s,Word pointer) noexcept {
+    if(!s.native_registers)
+        return s.backend.resource?s.backend.resource(s.backend.user,pointer):std::nullopt;
+    constexpr std::uint32_t bank=8u<<16;
+    if(bank+pointer>=s.ram.size())return std::nullopt;
+    const Word address=s.ram[bank+pointer];
+    if(address==0xFFFF||bank+address>=s.ram.size())return std::nullopt;
+    return Resource{s.ram[bank+address],static_cast<Word>(address+1)};
+}
 } // namespace
 
 bool reset_0258C6(State& s) noexcept {
@@ -43,6 +66,7 @@ Result active_025B1F(State& s, Word voice) noexcept {
         if (!voice_room(s)) return {};
         return {true, static_cast<Word>(field(s, kPlayed, voice) != kInvalid)};
     }
+    if(s.native_registers)return active_physical_01C774(s,static_cast<Word>(voice-4));
     if (!s.backend.active) return {};
     const auto found = s.backend.active(s.backend.user, static_cast<Word>(voice - 4));
     if (!found.has_value()) return {};
@@ -50,11 +74,11 @@ Result active_025B1F(State& s, Word voice) noexcept {
 }
 
 Result stop_025B3F(State& s, Word voice) noexcept {
-    if (!voice_room(s) || !s.backend.stop) return {};
+    if (!voice_room(s) || (!s.native_registers&&!s.backend.stop)) return {};
     if (voice == 0x000F) {
         // Original clears four slots, then calls 0x01C710(0xF).
         // Stop first to avoid a partially cleared host state on failure.
-        if (!s.backend.stop(s.backend.user, 0xF)) return {};
+        if (!stop_voice(s,0xF)) return {};
         for (std::size_t i = 0; i < VoiceSlotCount; ++i) {
             field(s, kPlayed, i) = kInvalid;
             field(s, kFinished, i) = 0;
@@ -64,37 +88,40 @@ Result stop_025B3F(State& s, Word voice) noexcept {
     if (voice < VoiceSlotCount) {
         const auto raw = field(s, kPlayed, voice);
         if (field(s, kFinished, voice) == 0 && raw != kInvalid &&
-            !s.backend.stop(s.backend.user, raw)) return {};
+            !stop_voice(s,raw)) return {};
         field(s, kPlayed, voice) = kInvalid;
         field(s, kFinished, voice) = 0;
         return {true, 0};
     }
-    if (!s.backend.stop(s.backend.user, static_cast<Word>(voice - 4))) return {};
+    if (!stop_voice(s,static_cast<Word>(voice-4))) return {};
     return {true, 0};
 }
 
 Result play_0258EA(State& s, Word resource, Word options,
                    Word priority, Word flags) noexcept {
-    if (!voice_room(s) || !s.backend.play) return {};
+    if (!voice_room(s) || (!s.native_registers&&!s.backend.play)) return {};
     const Word policy = static_cast<Word>(flags & 0x7FFF);
     const auto signed_priority = static_cast<std::int16_t>(priority);
     // Standard sound IDs: 0x1C578() result is returned after adding 4.
     if ((resource & 0x2000) == 0) {
-        const auto index = s.backend.play(s.backend.user, resource, options,
-                                          signed_priority, policy);
-        return {true, index == kInvalid ? kInvalid : static_cast<Word>(index + 4)};
+        const auto result=playback(s,resource,options,priority,policy);
+        if(!result.ok)return {};
+        return {true,result.value==kInvalid?kInvalid:static_cast<Word>(result.value+4)};
     }
-    if (!s.backend.resource) return {};
-    const auto sample = s.backend.resource(s.backend.user,
-                                          static_cast<Word>(resource & 0xDFFF));
+    const auto sample=resolve_resource(s,static_cast<Word>(resource&0xDFFF));
     if (!sample.has_value()) return {};
 
     std::array<bool, VoiceSlotCount> cancel{};
     if ((flags & 0x8000) != 0) {
-        if (!s.backend.active || !s.backend.stop) return {};
+        if (!s.native_registers&&(!s.backend.active || !s.backend.stop)) return {};
         for (std::size_t i = 0; i < VoiceSlotCount; ++i) {
             if (field(s, kTrack, i) != kInvalid) {
-                const auto active = s.backend.active(s.backend.user,field(s,kTrack,i));
+                const auto active = [&]() noexcept -> std::optional<bool> {
+                    if(!s.native_registers)return s.backend.active(s.backend.user,field(s,kTrack,i));
+                    const auto result=active_025B1F(s,field(s,kTrack,i));
+                    if(!result.ok)return std::nullopt;
+                    return result.value==1;
+                }();
                 if (!active.has_value()) return {};
                 if (!*active) field(s,kBusy,i) = 0;
             }
@@ -116,8 +143,9 @@ Result play_0258EA(State& s, Word resource, Word options,
     }
 
     s.ram[0x3D2F] = 8;
-    const auto sound = s.backend.play(s.backend.user,sample->sample,options,
-                                      signed_priority,policy);
+    const auto started=playback(s,sample->sample,options,priority,policy);
+    if(!started.ok)return {};
+    const auto sound=started.value;
     if (sound == kInvalid) return {true,kInvalid};
     const auto selected = last_slot_01C709(s);
     if (!selected.ok) return {};
@@ -147,6 +175,12 @@ Result play_0258EA(State& s, Word resource, Word options,
 Result dispatch(std::uint32_t word, State& s,
                 std::span<const Word> args) noexcept {
     switch (word) {
+        case 0x00A572: return args.size()==5 ?
+            start_sample_00A572(s,args[0],args[1],args[2],args[3],args[4]) : Result{};
+        case 0x00A5B6: return args.empty() ? configure_sample_00A5B6(s) : Result{};
+        case 0x00A5A2: return args.size()==1 ? hardware_stop_00A5A2(s,args[0]) : Result{};
+        case 0x01C578: return args.size()==4 ?
+            allocate_physical_01C578(s,args[0],args[1],args[2],args[3]) : Result{};
         case 0x01C4FD: return args.size()==4 ?
             replace_physical_01C4FD(s,args[0],args[1],args[2],args[3]) : Result{};
         case 0x00A77F: return args.size()==1 ?
