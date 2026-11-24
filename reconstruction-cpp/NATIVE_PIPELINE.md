@@ -366,6 +366,63 @@ Router, but it and the complete CMake/CTest gate have not been executed
 in the local environment. Original ROM boot and rendered menu remain
 unverified. No completion credit is granted merely for partial source.
 
+### Independent native main-menu diagnostic and scene-header prefix
+
+The new `care_menu_probe` target is a real native C++26 command-line
+executable. It does not depend on the unfinished care_runtime library.
+It reads the assembled image, validates all 39 mode IDs and original
+spawn descriptors, finds the B4D4 main-menu controller with constructor
+0x0186EE and config at 0x2D0C1, and executes the recovered scalar
+constructor, cursor initialization, direction-release and navigation
+state. Confirmation resolves the original ROM action-list target;
+the first choice branches on saved settings bit 0x0100. A multi-target
+action is rejected until its original random/selector input is known.
+The executable reports the target resource address and spawn constructor
+addresses, and stops before mode loading. This is a diagnostic entry at
+the main menu, NOT execution of the cartridge boot sequence or graphical
+menu. Input is supplied from stdin; sound and display side effects are
+not executed. The cursor bounds are conservative until the original
+carry-based inclusive limit is traced. The loader checks size and table
+contracts rather than a cryptographic image hash.
+
+Build without the other native modules (GCC 14 or newer):
+
+```bash
+g++ -std=c++26 -O2 -Ireconstruction-cpp/include \
+  reconstruction-cpp/src/app/care_menu_probe.cpp -o care_menu_probe
+python tools/build_rom.py LOW.bin HIGH.bin build/care.bin
+./care_menu_probe build/care.bin
+python tools/test_native_menu_probe.py ./care_menu_probe
+```
+
+Or use CMake's target `care_menu_probe` and CTest's
+`retail_native_menu_probe_cli` and `retail_menu_native_tests`.
+The commands up/down/left/right, confirm, saved, new and quit exercise
+the cursor and confirmation branches. The executable explicitly labels
+the pending audio ID and stops rather than inventing a destination
+scene. Fixture tests are not evidence that the original retail image
+has booted.
+
+RetailModeResourcePrefix.hpp reads the literal 44-word resource header
+loaded by 0x00C021. It recovers both page attribute/control ORs,
+tilemap and attribute-map words, tile dimensions, and the three raw
+segment input pairs. The first RAM prefix ends before 0x02B930
+division; the full scene loader still needs original arithmetic ABI,
+tile/palette transfer and graphics binding. The root constructor prefix
+0x024D27 assumes the settings service 0x0294D8 has completed; it writes
+the exact recovered object fields and arguments and resolves the mode
+record at index zero (not necessarily public mode ID zero). It does
+not run the full constructor or create children.
+
+Focused local validation: GCC 14.2 C++26 optimized and ASan/UBSan
+executables passed six CLI fixture scenarios, three malformed-data
+rejections, all 65,536 settings words, all 65,536 attribute words for
+each page (paired complementary attributes), 393,216 direction-mask/
+style/selection combinations and original root-prefix field checks.
+The locally compiled source hashes match the committed blobs.
+The full native runtime executable and original ROM boot are still
+unverified. The previous full CI job failed without step logs.
+
 ## Batch scheduling
 
 A native coverage audit is generated first by
