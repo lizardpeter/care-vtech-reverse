@@ -140,6 +140,7 @@ read_spg_sprite_entry(
 struct SpgSpritePosition final {
     std::uint16_t x{};
     std::uint16_t y{};
+    constexpr bool operator==(const SpgSpritePosition&) const noexcept = default;
 };
 
 inline constexpr std::uint16_t SpgSpriteCoordinateMask = 0x01FF;

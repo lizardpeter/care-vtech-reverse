@@ -1,4 +1,8 @@
 #include <array>
+// Runtime regression checks must execute in Release builds too.
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include <cassert>
 
 #include <care/activities/ActivityState.hpp>
@@ -417,11 +421,11 @@ static_assert(SequenceCount == 27);
 static_assert(VoiceSfxCount == 298);
 static_assert(SequenceVoicePointerCount == 325);
 static_assert(InstrumentTableLowByteStart == 0x101832);
-static_assert(InstrumentTableLowByteEndExclusive == 0x1018EE);
+static_assert(InstrumentTableLowByteEnd == 0x1018EE);
 static_assert(InstrumentFarSegmentMin == 0x0020);
 static_assert(InstrumentFarSegmentMax == 0x002F);
-static_assert(instrument_high_offset(0x200000) == 0);
-static_assert(instrument_high_offset(0x200123) == 0x246);
+static_assert(high_offset_from_word_address(0x200000) == 0);
+static_assert(high_offset_from_word_address(0x200123) == 0x246);
 
 static_assert(InstrumentObjectCount == 35);
 static_assert(RuntimeAudioSlotCount == 100);
@@ -1366,7 +1370,7 @@ constexpr bool hidden_audio_test_state_round_trip() {
         && state.selected_id() == 0xC000
         && effect.kind == HiddenAudioAuditionKind::EffectAudio
         && effect.reset_service_word == ResetEffectSlotServiceWord
-        && effect.playback_service_word == EffectAudioServiceWord;
+        && effect.playback_service_word == care::runtime::EffectAudioServiceWord;
 }
 
 static_assert(hidden_audio_test_state_round_trip());
@@ -1975,11 +1979,11 @@ int main() {
     assert(colored4->size() == 4);
     assert((*colored4)[0].pixel_index == 1);
     assert((*colored4)[0].palette_index == 33);
-    assert((*colored4)[0].color.rgb == care::graphics::Rgb8{255, 0, 0});
+    assert(((*colored4)[0].color.rgb == care::graphics::Rgb8{255, 0, 0}));
     assert((*colored4)[1].palette_index == 34);
-    assert((*colored4)[1].color.rgb == care::graphics::Rgb8{0, 255, 0});
+    assert(((*colored4)[1].color.rgb == care::graphics::Rgb8{0, 255, 0}));
     assert((*colored4)[2].palette_index == 42);
-    assert((*colored4)[2].color.rgb == care::graphics::Rgb8{0, 0, 255});
+    assert(((*colored4)[2].color.rgb == care::graphics::Rgb8{0, 0, 255}));
     assert((*colored4)[3].palette_index == 43);
     assert((*colored4)[3].color.transparent);
 
@@ -2709,44 +2713,33 @@ int main() {
         0x20, 0x00, 0x20, 0x00, // far pointer 0x200020 -> HIGH 0x40
         0x02, 0x00,             // metadata word 0x0002
     };
-    const auto instrument_table = parse_instrument_table(
-        synthetic_instrument_table,
-        0,
-        synthetic_instrument_table.size()
-    );
-    assert(instrument_table.has_value());
-    assert(instrument_table->entries.size() == 5);
-    assert(instrument_table->pointer_count() == 2);
-    assert(instrument_table->entries[0].kind
-        == InstrumentTableEntryKind::MetadataWord);
-    assert(instrument_table->entries[1].kind
-        == InstrumentTableEntryKind::FarPointer);
-    assert(instrument_table->entries[1].pointer->pointer_word == 0x200010);
-    assert(instrument_table->entries[1].pointer->high_byte_offset == 0x20);
-    assert(instrument_table->entries[2].metadata->value == 0xFFFF);
-    assert(instrument_table->entries[3].pointer->high_byte_offset == 0x40);
+    {
+        // One canonical mixed-table parser and pointer-resolution model.
+        const auto table = parse_instrument_pointer_table(
+            synthetic_instrument_table, 0, synthetic_instrument_table.size());
+        assert(table && table->size() == 5);
+        assert(std::get<InstrumentMetadataWord>((*table)[0]).value == 1);
+        const auto& first = std::get<InstrumentFarPointerEntry>((*table)[1]);
+        assert(first.pointer_word == 0x200010 && first.high_offset == 0x20);
+        assert(std::get<InstrumentMetadataWord>((*table)[2]).value == 0xFFFF);
+        const auto& second = std::get<InstrumentFarPointerEntry>((*table)[3]);
+        assert(second.pointer_word == 0x200020 && second.high_offset == 0x40);
+        assert(std::get<InstrumentMetadataWord>((*table)[4]).value == 2);
+        assert(!parse_instrument_pointer_table(synthetic_instrument_table, 2, 4));
 
-    std::array<std::uint8_t, 0x60> synthetic_instrument_high{};
-    for (std::size_t i = 0; i < InstrumentObjectSignature.size(); ++i) {
-        synthetic_instrument_high[0x20 + i] = InstrumentObjectSignature[i];
+        std::array<std::uint8_t, 0x60> high{};
+        std::copy(SunplusInstrumentSignature.begin(), SunplusInstrumentSignature.end(), high.begin()+0x20);
+        std::copy(ToneMakerSignature.begin(), ToneMakerSignature.end(), high.begin()+0x40);
+        assert(classify_instrument_pointer_target(high, first) == InstrumentPointerKind::Instrument);
+        assert(classify_instrument_pointer_target(high, second) == InstrumentPointerKind::ToneMaker);
+        const auto resolved = resolve_instrument_pointer_entries(*table, high);
+        const auto closure = instrument_bank_closure(resolved);
+        assert(closure.pointer_entries == 2 && closure.instruments == 1 && closure.tone_makers == 1);
+        assert(closure.unknown == 0 && closure.unique_target_offsets == 2);
+        assert(!closure.matches_retail_census());
     }
-    for (std::size_t i = 0; i < ToneMakerSignature.size(); ++i) {
-        synthetic_instrument_high[0x40 + i] = ToneMakerSignature[i];
-    }
-    assert(classify_instrument_object(synthetic_instrument_high, 0x20)
-        == ResolvedInstrumentObjectKind::Instrument);
-    assert(classify_instrument_object(synthetic_instrument_high, 0x40)
-        == ResolvedInstrumentObjectKind::ToneMaker);
-    const auto instrument_closure = instrument_table_closure(
-        synthetic_instrument_high,
-        *instrument_table
-    );
-    assert(instrument_closure.instruments == 1);
-    assert(instrument_closure.tone_makers == 1);
-    assert(instrument_closure.unknown_pointers == 0);
-    assert(!instrument_closure.retail_complete());
 
-    constexpr std::array<std::uint8_t, 20> sunmidi_stream{
+    constexpr std::array<std::uint8_t, 18> sunmidi_stream{
         0x03, 0x02,             // program: channel 2, program 3
         0x01, 0x10, 0xCD, 0xAB, // structurally valid extended command
         0x01, 0x28,             // tempo

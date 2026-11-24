@@ -75,6 +75,8 @@ parse_sunplus_instrument_header(
 // u1==u2 physical-size invariant. Do not derive an object end from this header.
 inline constexpr std::size_t InstrumentTableLowByteStart = 0x101832;
 inline constexpr std::size_t InstrumentTableLowByteEnd = 0x1018EE;
+inline constexpr std::uint16_t InstrumentFarSegmentMin = 0x0020;
+inline constexpr std::uint16_t InstrumentFarSegmentMax = 0x002F;
 
 struct InstrumentFarPointerEntry final {
     std::size_t low_byte_offset{};
@@ -119,7 +121,8 @@ parse_instrument_pointer_table(
     for (std::size_t offset = start; offset < end;) {
         const auto word = instrument_read_le_u16(low_image, offset);
 
-        if (word >= 0x0020U && word <= 0x002FU && offset + 4U <= end) {
+        if (word >= InstrumentFarSegmentMin && word <= InstrumentFarSegmentMax) {
+            if (end - offset < 4U) return std::nullopt;
             const auto offset_word = instrument_read_le_u16(
                 low_image,
                 offset + 2U

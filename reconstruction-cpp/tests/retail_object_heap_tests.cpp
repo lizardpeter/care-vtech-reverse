@@ -20,7 +20,7 @@ int main() {
     assert(a && a->handle==1 && a->header==0x1423 && a->payload==0x1425);
     assert(heap.read_word(0x1423)==1);
     assert(heap.read_word(0x1424)==0x142f);
-    assert(heap.free_word_count()==0x5fe-12);
+    assert(heap.free_word_count()==0x5fe - 12);
     const auto b=heap.allocate(20);
     assert(b && b->handle==2 && b->header==0x142f);
     assert(heap.read_word(0x1430)==0x1445);

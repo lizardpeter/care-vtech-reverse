@@ -1,4 +1,5 @@
 #include <care/runtime/RetailColorAudio.hpp>
+#include <care/audio/InstrumentBank.hpp>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -7,6 +8,9 @@ namespace mn=care::runtime::menu_native;
 namespace au=care::audio;
 int main(int argc,char** argv){
     CHECK(argc==2);mn::MenuSession s;CHECK(s.open(argv[1]));
+    const auto image=std::span<const std::uint8_t>(s.bytes);
+    const auto instruments=au::parse_instrument_pointer_table(image.first(0x400000));
+    CHECK(instruments&&au::validate_retail_instrument_bank(*instruments,image.subspan(0x400000,0x200000)));
     au::RetailPcmBank bank;CHECK(bank.load(s.bytes));
     unsigned samples=0,effects=0,notes=0;for(auto& v:bank.voices){CHECK(v.rate==11025&&!v.attack.empty());samples+=v.attack.size();}
     for(unsigned i=0;i<397;++i){auto e=bank.effect(0x2000+i);CHECK(e&&!e->empty());effects+=e->size();}CHECK(effects==1601);
