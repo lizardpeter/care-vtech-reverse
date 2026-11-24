@@ -59,6 +59,11 @@ inline std::optional<ModeRecord> read_mode(std::span<const Word> r,Word mode) no
            !room(r,d+4,2u*r[d+1]))return std::nullopt;
         const auto ctor=target(r,r[d+2]);
         if(!ctor||!target(r,r[d+3]))return std::nullopt;
+        for(unsigned j=0;j<r[d+1];++j){
+            const auto h=d+4u+2u*j;
+            if(r[h]==0&&r[h+1]==0)continue;
+            if(!target(r,r[h+1]))return std::nullopt;
+        }
         m.spawns[m.count++]={d,r[p+1],r[p+2],*ctor};
     }
     return std::nullopt;
@@ -126,6 +131,8 @@ inline DirectionResult direction_018B5C(std::span<Word> o,Word bits) noexcept {
     if(o[14]||o[13]||!o[2])return result;
     const Word dec=(o[5]&1)?0x10:1,inc=(o[5]&1)?0x20:2;
     if(bits&dec){if(o[4]>0)--o[4];}
+    // Conservative host guard: the decompiled carry test's inclusive
+    // upper bound must be reconciled with the validated choice count.
     else if(bits&inc){if(unsigned(o[4])+1<o[6])++o[4];}
     o[2]=0;result.accepted=true;result.new_index=o[4];
     result.changed=result.old_index!=result.new_index;
@@ -143,7 +150,8 @@ inline ConfirmResult confirm_main(std::span<const Word> o,const Config& c,
     const auto next_flags=static_cast<Word>((flags&0xFFF3)|((index&3)*4));
     if(index==0)return {true,false,static_cast<Word>((settings&0x100)?0x10:0x0F),0xC01C,next_flags};
     const auto& choice=c.choices[index];
-    if(!choice.count)return {true,true,0xFFFF,0xC01C,next_flags};
+    if(!choice.count||choice.count>choice.targets.size())return {true,true,0xFFFF,0xC01C,next_flags};
+    if(choice.targets[selector%choice.count]>=ModeCount)return {};
     return {true,false,choice.targets[selector%choice.count],0xC01C,next_flags};
 }
 } // namespace care::runtime::menu_native
