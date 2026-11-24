@@ -231,6 +231,68 @@ Partial candidates are reserved against duplicate generation, but the
 audit records their module separately and leaves them unresolved.
 No source count is interpreted as compiled or hardware-verified coverage.
 
+### Executable-first native startup and closed-call compiler
+
+The new `care_native` executable is a diagnostic target linked against
+`care_runtime`, not a playable game or an emulator. Build and run with
+the verified two-chip image:
+
+```bash
+python tools/build_rom.py LOW.bin HIGH.bin build/care.bin
+cmake -S reconstruction-cpp -B build/native-cpp26 -DBUILD_TESTING=ON
+cmake --build build/native-cpp26 --parallel
+build/native-cpp26/care_native --boot-probe build/care.bin
+```
+
+On Windows use the executable under the generator's configuration
+directory (e.g. `build/native-cpp26/Release/care_native.exe`).
+The loader checks image size, not checksum; use the verifying ROM
+assembler above. The mapped image is a logical word-space model,
+with the first 0x8000 words reserved for near RAM/MMIO. It does not
+execute the original CPU reset vector or a hardware-accurate BIOS.
+The probe follows the recovered 0x02B9A5 startup body, preserves the
+original initialization order and root class 0xBB62 creation arguments,
+and reports the first failed/unimplemented native entrypoint and
+its parent (including nested 0x0287DE calls). It always returns nonzero
+until actual playable startup is implemented. Reaching 0x0240CA is
+reported explicitly without running the unresolved unbounded event loop.
+
+Candidate startup table replays 0x0287E3 and 0x0287F0 read the original
+DS=2 tables at word 0x2880E and 0x28875. The first uses zero-terminated
+(destination,value) pairs; the second uses
+(destination,repeat count,word count,payload) records. The implementation
+validates complete input before writing, preserves overlapping destination
+write order, rejects zero/negative or out-of-range counts, and rejects
+writes that change the selected data segment. The near-destination and
+flat-MMIO assumptions need original instruction/trace verification.
+Both are opt-in via the startup router mode and recorded as partial,
+not completed native source coverage.
+
+The new `tools/generate_ghidra_call_cpp.py` compiler emits only complete
+scalar caller bodies with known by-value signatures and directly linked
+callees. It supports ordered calls, returned words, conditional branches,
+local definite assignment, and fixed word RAM reads/writes. An explicit
+dedicated binding table and a topological fixed-point pass close generated
+call chains without invoking a CPU interpreter or generic success callbacks.
+It rejects unknown/recursive callees, incorrect arities, pointer/register
+ambiguity, non-dominating assignments and unproven mixed-sign arithmetic.
+The generated registry records exact arity and return-value metadata for
+certified bodies; the native router enforces it. Legacy generated routines
+without certified ABI metadata retain their existing compatibility path.
+Forwarding-only wrappers can be promoted only when all callees are linked;
+the manifest records each direct edge and original source SHA-256.
+
+Focused verification: the exact committed boot-probe header, startup-table
+header, and corresponding test files passed GCC 14 C++26 optimized and
+ASan/UBSan tests. The boot test uses a call recorder to check every failed
+prefix and the root creation argument words; the startup-table test uses
+controlled fixtures, not the retail ROM. The exact committed call compiler
+and Python tests passed locally with the relevant scalar expression parser;
+a generated three-function synthetic chain passed all 65,536 input words
+and bounds-failure checks in optimized and sanitizer builds. Full-corpus
+generation, complete linked CMake/CTest, and actual ROM startup remain
+separate unverified gates.
+
 ## Batch scheduling
 
 A native coverage audit is generated first by
