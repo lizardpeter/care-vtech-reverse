@@ -49,7 +49,7 @@ struct MenuSession {
         std::optional<SpriteScene> visual;
         if(new_kind!=SceneKind::ActivityBackground){
             visual=init_sprite_scene(rom,next,c?&*c:nullptr,index);
-            if(!visual)return false;
+            if(!visual||!update_selector_visuals(rom,*visual,index,state.settings))return false;
         }
         config=c;object=o;mode=next;selection=index;kind=new_kind;sprites=visual;
         return render();
@@ -66,7 +66,12 @@ struct MenuSession {
         return frame.ok();
     }
     bool direction(Word bits){
-        if(kind==SceneKind::AdventureSelector){selection=adventure_direction(selection,bits);return true;}
+        if(kind==SceneKind::AdventureSelector){
+            const Word next=adventure_direction(selection,bits);
+            if(next==selection)return true;
+            if(!sprites||!update_selector_visuals(rom,*sprites,next,state.settings))return false;
+            selection=next;return render();
+        }
         if(!config)return true;
         if(!release_018B53(object))return false;
         const auto r=direction_018B5C(object,bits);
@@ -79,6 +84,7 @@ struct MenuSession {
         auto& a=sprites->objects[sprites->count-2];auto& b=sprites->objects[sprites->count-1];
         const auto& d=config->choices[selection].display;
         a.x=d[0];a.y=d[1];b.x=d[2];b.y=d[3];
+        if(!update_selector_visuals(rom,*sprites,selection,state.settings))return false;
         return render();
     }
     bool confirm(unsigned selector=0){
