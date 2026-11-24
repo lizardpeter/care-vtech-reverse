@@ -2,6 +2,7 @@
 #include <care/runtime/RetailStartupTables.hpp>
 #include <care/runtime/RetailStartupCore.hpp>
 #include <care/runtime/RetailVideoStartup.hpp>
+#include <care/runtime/RetailRootStartup.hpp>
 #include <care/runtime/RetailRawRegistry.hpp>
 #include <care/runtime/RetailObjectHeap.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
@@ -20,6 +21,52 @@ namespace {
 [[nodiscard]] bool route_callback(void* user, delegate::Invocation request) noexcept {
     return static_cast<Router*>(user)->invoke(request);
 }
+}
+
+bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
+                                  std::span<const delegate::Word> a) noexcept {
+    using namespace startup;
+    auto r=memory.ram;
+    if(blocked_target||!native_startup_tables||a.size()!=5||!valid_registry(r)||
+       !near_room(r,0x22F0)||r[0x1D06]>=r[RegistryCount])return false;
+    const auto record=record_at(r[0x1D06]);
+    const auto h=handler_for(r,r[0x1D06],r[0x22C2]);
+    if(r[record]!=0xBB62||r[record+4]!=handle||!h.ok||!h.slot||h.slot!=r[0x21D0]||
+       ((std::uint32_t(r[h.slot])<<16)|r[h.slot+1])!=target)return false;
+    RetailObjectHeap heap;
+    if(!heap.bind_existing(r)||heap.locked_payload(handle)!=a[0])return false;
+    auto object=heap.locked_words(handle,10);
+    if(!object)return false;
+    auto o=*object;
+    if(!std::equal(a.begin()+1,a.end(),r.begin()+0x22C5))return false;
+    auto stop=[&](std::uint32_t next){blocked_parent=target;blocked_target=next;return false;};
+    auto schedule=[&](Word delay){
+        const std::array<Word,4> args{r[0x2209],r[0x220A],delay,0};
+        const auto result=invoke_value({0x026D55,args});
+        if(!result||*result>0xFFFF)return false;
+        o[7]=static_cast<Word>(*result);return true;
+    };
+    switch(target){
+    case 0x024DC9:
+        if(!schedule(1))return stop(0x026D55);
+        o[2]=0;break;
+    case 0x024D59: {
+        o[3]=a[1];o[5]=std::max<Word>(1,a[2]&0xFF);o[6]=std::max<Word>(1,a[2]>>8);
+        if(!a[3])return stop(0x024E10);
+        if(!schedule(a[3]))return stop(0x026D55);
+        o[2]=1;
+        const std::array<Word,4> zero{};
+        if(!invoke({0x0242AE,zero}))return stop(0x0242AE);
+        if(!invoke({0x0242F1,zero}))return stop(0x0242F1);
+        r[0x22F0]=0;r[0x22EB]=0;break;
+    }
+    case 0x024DE6:
+        if(a[2]==0&&a[1]==o[7])return stop(o[2]==0?0x024EBD:0x024E10);
+        break;
+    case 0x025005:return stop(0x00D7BF);
+    default:return stop(target);
+    }
+    ++native_invocations;return true;
 }
 
 bool Router::invoke(delegate::Invocation request) noexcept {
@@ -139,7 +186,7 @@ bool Router::invoke_impl(delegate::Invocation request,
             // registration 0212CC(BB62,0,0) from 02B9A5.
             if(request.args.size()!=3||request.args[1]!=0||request.args[2]!=0)return false;
             const Word descriptor=request.args[0];
-            if(descriptor<0xB000||descriptor>=0xC000||!near_room(r,descriptor,4)||
+            if(descriptor!=0xBB62||!near_room(r,descriptor,4)||
                r[descriptor]==0||r[descriptor]>0x100||r[descriptor+1]>32)return false;
             const auto identity=invoke_value(delegate::Invocation{0x023CC1,{}});
             if(!identity||*identity==0||*identity>0xFFFF)return false;
@@ -166,19 +213,27 @@ bool Router::invoke_impl(delegate::Invocation request,
             r[0x1F07]=0;r[0x1F09]=descriptor;r[0x1F0B]=descriptor;r[0x1F0C]=0;
             r[0x1F0D]=key_low;r[0x1F0E]=key_high;
             r[0x1F0F]=static_cast<Word>(*allocation);r[0x1F10]=0;
-            const std::uint32_t callback=std::uint32_t(r[descriptor+2])|
-                (std::uint32_t(r[descriptor+3])<<16);
-            if(callback!=0){
-                const auto existing=invoke_value(delegate::Invocation{0x023E9B,
-                    std::span<const Word>(&r[record+4],1)});
+            // Descriptor[2] is a near pointer to a two-word far constructor,
+            // not a 32-bit pair with descriptor[3] (the destructor).
+            const Word slot=r[descriptor+2];
+            if(slot){
+                const auto ctor=menu_native::target(r,slot);
+                if(!ctor){blocked_parent=0x0212CC;blocked_target=0x02131A;return false;}
+                const std::array<Word,1> handle{static_cast<Word>(*allocation)};
+                const auto existing=invoke_value({0x023E9B,handle});
                 if(!existing)return false;
-                if(*existing==0){
-                    const auto locked=invoke_value(delegate::Invocation{0x023E46,
-                        std::span<const Word>(&r[record+4],1)});
-                    if(!locked)return false;
-                    if(*locked!=0&&!invoke(delegate::Invocation{0x023E69,
-                        std::span<const Word>(&r[record+4],1)}))return false;
-                }
+                const auto locked=*existing?existing:invoke_value({0x023E46,handle});
+                if(!locked||!*locked||*locked>0xFFFF)return false;
+                if(*ctor!=0x024D27){blocked_parent=0x0212CC;blocked_target=*ctor;return false;}
+                RetailObjectHeap heap;
+                if(!heap.bind_existing(r))return false;
+                auto object=heap.locked_words(handle[0],r[descriptor]);
+                if(!object)return false;
+                const auto prefix=root_constructor_prefix_024D27(r,*object,key_low,key_high);
+                blocked_parent=prefix.parent;blocked_target=prefix.target;
+                // Do not unlock or claim 0212CC returned until the constructor
+                // finishes: the original far return has not been reached.
+                return false;
             }
             if(!valid_registry(r))return false;
             if(value)*value=key;

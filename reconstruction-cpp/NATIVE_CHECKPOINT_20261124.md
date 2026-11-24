@@ -1,3 +1,27 @@
+# Correction and follow-up: root constructor and bounded event dispatch
+
+Raw cartridge instructions at 021310..02131A establish that 0212CC
+invokes the far constructor addressed by descriptor[2], not a combined
+descriptor[2:3] pointer. The earlier event-loop claim below is superseded:
+the constructor had been skipped. Native registration now keeps the
+allocated root locked while executing the recovered 024D27 prefix,
+cold settings store, first mode selection, and 00C021 geometry/segment
+setup. The actual cartridge-backed frontier is 00C1FD, parent 00C021,
+with 10 outer calls, 17 nested startup calls, 30 native router calls and
+zero external calls. The explicit CSB3 compatibility profile is still
+required; it is not original firmware.
+
+The isolated initialized-root fixture exercises real BB62 handler
+slots, native 01C278 event enqueue, event selection, payload locking,
+024DC9 scheduling, the delayed branch of 024D59, and the nonmatching
+timer branch of 024DE6. Matching timers stop at the unresolved mode
+transition, retain the lock and prevent subsequent dispatch. This
+fixture is not a completed cold boot or continuous event loop.
+
+Full local Release CTest: 52/52 passed. Windows remains unverified.
+
+---
+
 # Native checkpoint 2026-11-24 — original startup reaches the event loop
 
 The full native C++26 build was tested with the verified 6 MiB two-chip

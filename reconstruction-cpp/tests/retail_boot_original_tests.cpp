@@ -28,11 +28,11 @@ int main(int argc,char** argv){
     direct::State memory{object,ram};care::audio::retail::State audio{ram,{},true};
     native::Router router{memory};router.audio_effects=&audio;router.native_startup_tables=true;router.game_compatible_sysrom=true;
     const auto result=boot::probe_02B9A5<true>(router,ram);
-    // The probe stops at the unbounded event-loop entry, not after dispatch.
+    // The root constructor is not optional: its far call was lost in Ghidra.
     CHECK(result.completed_calls>=10&&result.completed_nested_calls>=17);
-    CHECK(router.native_invocations>=32&&router.external_invocations==0);
-    CHECK(result.blocked_target==0x0240CA);
-    CHECK(result.blocked_parent==0x02B9A5&&result.reached_event_loop);
+    CHECK(router.native_invocations>=30&&router.external_invocations==0);
+    CHECK(result.blocked_target==0x00C1FD);
+    CHECK(result.blocked_parent==0x00C021&&!result.reached_event_loop);
     CHECK(router.interrupts.accepted==startup::InterruptMask::Both&&ram[0x220B]==0x11);
     CHECK(ram[0x001A]==0&&ram[0x0009]==0xFFFF&&ram[0x0008]==0);
     CHECK(ram[0x0013]==0&&ram[0x0014]==0x31&&ram[0x0015]==0&&ram[0x0016]==0x31);
@@ -43,7 +43,7 @@ int main(int argc,char** argv){
     CHECK(ram[0x1109]==0x0F08&&ram[0x0F08]==0xFFFF);
     CHECK(ram[0x1108]==0x1118&&ram[0x1118]==0x9A90);
     CHECK(ram[0x2B00]==0x7FFF&&ram[0x2BFF]==0x7FFF);
-    CHECK(ram[0x2814]==0x0E08&&ram[0x281A]==0x0019);
+    CHECK(ram[0x2814]==0x0E08&&ram[0x2815]==0x1008&&ram[0x281A]==0x1108&&ram[0x281B]==0x1308);
     CHECK(ram[0x2816]==0&&ram[0x2817]==0&&ram[0x2818]==0&&ram[0x2819]==0x000E);
     CHECK((ram[0x3D20]&0x0006)==0&&ram[0x3D0B]==(ram[0x3D0C]&0xFFBF));
     CHECK(ram[0x2178]==1&&ram[0x2207]==0x31&&ram[0x2208]==0);
@@ -62,7 +62,12 @@ int main(int argc,char** argv){
     CHECK(ram[0x1D15]>0&&ram[0x1D15]<256&&startup::valid_registry(ram));
     CHECK(ram[0x1F0D]==0xCC02&&ram[0x1F0E]==0x003D&&ram[0x1F0F]==ram[0x1D15]);
     CHECK(ram[0x1412]==1&&(ram[0x1A23]&0x4000)!=0);
+    CHECK(ram[0xBB78]==2&&ram[0xBB79]==0x4D27&&ram[0x2131A]==0x9A92);
+    CHECK(ram[0x2209]==0xCC02&&ram[0x220A]==0x003D);
+    CHECK(ram[0x21FD]==4&&ram[0x2720]==0x8004&&ram[0x2721]==2&&ram[0x27B6]==0x8006);
+    CHECK(ram[0x1423]==0x8001&&ram[0x142A]==8&&ram[0x142B]==8&&ram[0x142E]==0x8003);
+    CHECK(ram[0x2820]==0x4000&&ram[0x2821]==0x4000&&ram[0x2822]==0x4000);
     std::cout<<"Original interrupt opcodes verified; native startup calls "<<router.native_invocations
-             <<", external calls "<<router.external_invocations<<", event-loop entry 0x"<<std::hex<<result.blocked_target
+             <<", external calls "<<router.external_invocations<<", constructor frontier 0x"<<std::hex<<result.blocked_target
              <<", registry entries "<<std::dec<<ram[0x1D05]<<"\n";
 }

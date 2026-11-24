@@ -65,7 +65,12 @@ template<bool ExpandRuntime=false,class RouterLike>
         ++out.completed_calls;
     }else if(!call(0x01D785)||!call(0x02405D))return out;
     const delegate::Word root[]={0xBB62,0,0};
-    if(!call(0x0212CC,root))return out;
+    if(!call(0x0212CC,root)){
+        if constexpr(requires{router.blocked_parent;router.blocked_target;}){
+            if(router.blocked_target){out.blocked_parent=router.blocked_parent;out.blocked_target=router.blocked_target;}
+        }
+        return out;
+    }
     out.reached_event_loop=true;
     out.blocked_parent=0x02B9A5;out.blocked_target=0x0240CA;
     return out;

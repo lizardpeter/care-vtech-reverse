@@ -10,7 +10,7 @@ namespace care::runtime::startup {
 // One bounded iteration of the original event loop, ending before an
 // unresolved indirect handler ABI. A ready handler is locked in RAM; this
 // is an execution frontier, not a successfully executed event.
-enum class StepStatus {Idle,Blocked,HandlerReady,NoObject};
+enum class StepStatus {Idle,Blocked,HandlerReady,NoObject,HandlerExecuted};
 struct EventStep {
     StepStatus status{StepStatus::Blocked};
     std::uint32_t blocked_target{},handler_target{};
@@ -71,5 +71,25 @@ template<class RouterLike>
     // Do not fabricate success or unlock as though it had executed.
     out.blocked_target=out.handler_target;
     return out;
+}
+// Raw 024143..024148 constructs a far return and invokes the selected
+// handler with the locked payload followed by four event words. Only a
+// completed native handler may reach the original unlock at 024149.
+template<class RouterLike>
+[[nodiscard]] EventStep dispatch_event_0240CA(RouterLike& router,
+                                              std::span<Word> r) noexcept {
+    if(router.blocked_target)return {StepStatus::Blocked,router.blocked_target};
+    auto step=select_event_0240CA(router,r);
+    if(step.status!=StepStatus::HandlerReady)return step;
+    const std::array<Word,5> args{step.payload,r[0x22C5],r[0x22C6],r[0x22C7],r[0x22C8]};
+    if(!router.invoke_event_handler(step.handler_target,step.handle,args)){
+        if(router.blocked_target)step.blocked_target=router.blocked_target;
+        step.status=StepStatus::Blocked;return step;
+    }
+    const std::array<Word,1> handle{step.handle};
+    if(!router.invoke({0x023E69,handle})){
+        step.status=StepStatus::Blocked;step.blocked_target=0x023E69;return step;
+    }
+    step.status=StepStatus::HandlerExecuted;step.blocked_target=0;return step;
 }
 } // namespace care::runtime::startup

@@ -1,6 +1,7 @@
 #include <care/runtime/RetailBootProbe.hpp>
 #include <care/runtime/RetailEventStep.hpp>
 #include <care/runtime/RetailNativeRouter.hpp>
+#include <care/runtime/RetailSystemRom.hpp>
 #include <array>
 #include <cstdint>
 #include <fstream>
@@ -29,9 +30,11 @@ bool load_image(const char* path,std::span<Word> memory){
 }
 }
 int main(int argc,char** argv){
-    const bool snapshot=argc==5&&std::string_view(argv[3])=="--ram-out";
-    if((argc!=3&&!snapshot)||std::string_view(argv[1])!="--boot-probe"){
-        std::cerr<<"Usage: care_native --boot-probe <verified logical cartridge image> [--ram-out snapshot.bin]\n"
+    const bool compatible=argc>=4&&std::string_view(argv[3])=="--compatible-system";
+    const int extra=compatible?4:3;
+    const bool snapshot=argc==extra+2&&std::string_view(argv[extra])=="--ram-out";
+    if((argc!=extra&&!snapshot)||argc<3||std::string_view(argv[1])!="--boot-probe"){
+        std::cerr<<"Usage: care_native --boot-probe <verified logical cartridge image> [--compatible-system] [--ram-out snapshot.bin]\n"
                  <<"Diagnostic native startup only; not yet a playable game.\n";
         return 2;
     }
@@ -46,6 +49,11 @@ int main(int argc,char** argv){
     care::runtime::native::Router router{memory};
     router.audio_effects=&audio;
     router.native_startup_tables=true;
+    if(compatible){
+        if(!care::runtime::startup::GameCompatibleSystemRom::install(ram))return 2;
+        router.game_compatible_sysrom=true;
+        std::cout<<"Using explicit non-original CSB3 compatibility profile.\n";
+    }
     const auto result=care::runtime::boot::probe_02B9A5<true>(router,ram);
     std::cout<<"Native startup probe 0x02B9A5 (candidate segmented-table replay)\n"
              <<"Completed original startup calls: "<<result.completed_calls<<"\n"
@@ -67,7 +75,7 @@ int main(int argc,char** argv){
     }
     if(snapshot){
         // Never truncate an existing file, especially the input cartridge.
-        std::ofstream out(argv[4],std::ios::binary|std::ios::noreplace);
+        std::ofstream out(argv[extra+1],std::ios::binary|std::ios::noreplace);
         if(!out){std::cerr<<"Cannot create fresh RAM snapshot.\n";return 2;}
         for(unsigned i=0;i<0x8000;++i){
             const char bytes[2]={static_cast<char>(ram[i]&0xFF),
@@ -76,7 +84,7 @@ int main(int argc,char** argv){
         }
         out.close();
         if(!out){std::cerr<<"RAM snapshot write failed.\n";return 2;}
-        std::cout<<"Saved 64 KiB near-RAM diagnostic snapshot: "<<argv[4]<<"\n"
+        std::cout<<"Saved 64 KiB near-RAM diagnostic snapshot: "<<argv[extra+1]<<"\n"
                  <<"Partial startup state may not contain a renderable scene.\n";
     }
     // A partial prefix is never reported as a successful game boot.
