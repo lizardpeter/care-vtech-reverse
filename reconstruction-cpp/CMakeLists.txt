@@ -37,6 +37,9 @@ if(BUILD_TESTING)
   add_test(NAME retail_native_frame_probe_cli COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../tools/test_native_frame_probe.py" "$<TARGET_FILE:care_frame_probe>")
   set(CARE_RETAIL_ROM "" CACHE FILEPATH "Optional verified assembled Care Bears cartridge")
   if(CARE_RETAIL_ROM)
+    add_executable(retail_menu_session_tests tests/retail_menu_session_tests.cpp)
+    target_include_directories(retail_menu_session_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    add_test(NAME retail_menu_session COMMAND retail_menu_session_tests "${CARE_RETAIL_ROM}")
     add_test(NAME retail_original_menu_and_scenes COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/../tools/test_retail_menu_and_scenes.py"
       "$<TARGET_FILE:care_menu_probe>" "$<TARGET_FILE:care_scene_probe>" "${CARE_RETAIL_ROM}")
