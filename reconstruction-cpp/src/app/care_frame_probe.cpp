@@ -51,8 +51,8 @@ int main(int argc,char** argv){
     }
     // Export logical 320x256, not a TV-visible crop. Transparent pixels
     // are black in PPM. No missing layer or UI artwork is synthesized.
-    std::ofstream out(argv[3],std::ios::binary);
-    if(!out){std::cerr<<"Cannot create output.\n";return 2;}
+    std::ofstream out(argv[3],std::ios::binary|std::ios::noreplace);
+    if(!out){std::cerr<<"Cannot create fresh output (refusing to overwrite).\n";return 2;}
     out<<"P6\n"<<cg::SpgLogicalFrameWidth<<" "<<cg::SpgLogicalFrameHeight<<"\n255\n";
     for(auto word:frame.pixels){
         const auto c=cg::decode_spg_palette_word(word);
