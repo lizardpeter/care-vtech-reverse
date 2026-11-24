@@ -1,4 +1,6 @@
 #include <care/runtime/RetailEvidenceBatch.hpp>
+#include <care/runtime/RetailDirectBatch.hpp>
+#include <care/runtime/RetailHardwareLeafBatch.hpp>
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -154,20 +156,96 @@ Result fn_0255F4(State& s,Args a) noexcept {
  for(std::uint32_t i=0;i<6;++i){s.ram[p+2*i+1]=0;s.ram[p+2*i+2]=0;}
  return done(static_cast<Word>(p+11));
 }
+// Original selected audio-handle controls. Reuse real linked callees;
+// compare the signed -1 sentinel as its original 16-bit word.
+bool selected(const State& s,Word handle) noexcept {
+ return s.ram[0x2199]!=0xFFFF && s.ram[0x2199]==handle;
+}
+Result fn_01C8E0(State& s,Args a) noexcept {
+ if(!range(s.ram,0x2199))return {};
+ if(!selected(s,a[0]))return done(0xFFFF);
+ direct::State d{s.object,s.ram};
+ const auto status=direct::fn_00A655(d,{});
+ if(!status.ok)return {};
+ if(status.value&1)return done(1);
+ if(!range(s.ram,0x219A))return {};
+ s.ram[0x2199]=0xFFFF;s.ram[0x219A]=0;
+ return done(0);
+}
+Result fn_01C91C(State& s,Args a) noexcept {
+ if(!range(s.ram,0x2199))return {};
+ if(!selected(s,a[0]))return done();
+ direct::State d{s.object,s.ram};
+ const auto level=direct::fn_01C904(d,{a[1],0x7F,0});
+ if(!level.ok)return {};
+ return {direct::fn_00A7C2(d,{level.value}).ok,0};
+}
+Result fn_01C93E(State& s,Args a) noexcept {
+ if(!range(s.ram,0x2199))return {};
+ if(!selected(s,a[0]))return done(0xFFFF);
+ direct::State d{s.object,s.ram};
+ const auto r=direct::fn_00ACB3(d,{});
+ return {r.ok,r.value};
+}
+Result fn_01C954(State& s,Args) noexcept {
+ if(!range(s.ram,0x2199))return {};
+ if(s.ram[0x2199]==0xFFFF)return done();
+ if(!range(s.ram,0x219A))return {};
+ direct::State d{s.object,s.ram};
+ if(!leaf::fn_00A3E4(d,{}).ok)return {};
+ s.ram[0x2199]=0xFFFF;s.ram[0x219A]=0;
+ return done();
+}
+Result fn_01C968(State& s,Args a) noexcept {
+ if(!range(s.ram,0x2199))return {};
+ if(!selected(s,a[0]))return done();
+ return fn_00A3A7(s,{});
+}
+Result fn_01C97B(State& s,Args a) noexcept {
+ if(!range(s.ram,0x2199))return {};
+ if(!selected(s,a[0]))return done();
+ direct::State d{s.object,s.ram};
+ return {leaf::fn_00A3CD(d,{}).ok,0};
+}
+Result fn_01C997(State& s,Args a) noexcept {
+ if(!range(s.ram,0x3401))return {};
+ direct::State d{s.object,s.ram};
+ const auto level=direct::fn_01C904(d,{a[0],0x7F,1});
+ if(!level.ok)return {};
+ s.ram[0x3401]=static_cast<Word>(level.value|(s.ram[0x3401]&0xFF80));
+ return done();
+}
+// Original 0x02B8AB: ordered SPG2xx initialization followed by 0x02B88B.
+// uRam002854 and uRam003d05 use logical word locations; physical register
+// timing is outside this flat-memory model.
+Result fn_02B8AB(State& s,Args) noexcept {
+ if(!range(s.ram,0x3D0E))return {};
+ s.ram[0x2854]=6;
+ s.ram[0x3D04]=0xFFFF;s.ram[0x3D03]=0xFFFF;
+ s.ram[0x3D00]|=1;s.ram[0x3D05]=0x0FFF;
+ s.ram[0x3D0B]|=0x0800;s.ram[0x3D0E]|=0x0800;
+ s.ram[0x3D0D]|=0x0800;s.ram[0x3D01]=0x1000;
+ direct::State d{s.object,s.ram};
+ return {direct::fn_02B88B(d,{}).ok,0};
+}
 } // namespace
 
 std::span<const Entry> functions() noexcept {
- static constexpr std::array<Entry,17> entries{{
+ static constexpr std::array<Entry,25> entries{{
   {0x00A3A7,&fn_00A3A7,0},{0x00C007,&fn_00C007,0},
   {0x014543,&fn_014543,3},{0x0174C7,&fn_0174C7,4},
   {0x0174FE,&fn_0174FE,0},{0x01C1A6,&fn_01C1A6,2},
   {0x01C6D1,&fn_01C6D1,1},
+  {0x01C8E0,&fn_01C8E0,1},{0x01C91C,&fn_01C91C,2},
+  {0x01C93E,&fn_01C93E,1},{0x01C954,&fn_01C954,0},
+  {0x01C968,&fn_01C968,1},{0x01C97B,&fn_01C97B,1},
+  {0x01C997,&fn_01C997,1},
   {0x0212AC,&fn_0212AC,0},{0x0232BD,&fn_0232BD,2},
   {0x023D42,&fn_023D42,0},{0x023E46,&fn_023E46,1},
   {0x023E9B,&fn_023E9B,1},{0x023F69,&fn_023F69,2},
   {0x023F88,&fn_023F88,3},{0x0255F4,&fn_0255F4,3},
   {0x026A70,&fn_026A70,3},
-  {0x02B24A,&fn_02B24A,2}
+  {0x02B24A,&fn_02B24A,2},{0x02B8AB,&fn_02B8AB,0}
  }};
  return entries;
 }
