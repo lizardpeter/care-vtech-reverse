@@ -1,0 +1,233 @@
+#pragma once
+#include <care/activities/ShapeSorterDispatch.hpp>
+#include <care/activities/ShapeSorterSpriteCollision.hpp>
+#include <care/runtime/RetailOpeningTransition.hpp>
+#include <care/runtime/RetailDelegateBatch.hpp>
+
+namespace care::runtime::startup {
+namespace shape = care::activities::shape_native;
+inline constexpr bool shape_sorter_mode(Word mode) noexcept {
+    return mode>=0x14&&mode<=0x17;
+}
+inline constexpr Word shape_rating_mode(Word grade) noexcept {
+    return grade==3?0x26:grade==2?0x21:grade==1?0x23:0x22;
+}
+struct ShapeFrame {std::uint32_t sequence{},header{};Word count{};};
+inline std::optional<ShapeFrame> shape_frame(std::span<const Word> r,Word index,
+                                              Word animation,Word frame) noexcept {
+    using namespace menu_native;
+    if(index>=100||!near_room(r,0xd94)||!shape::owned_sprite(r,index))return {};
+    const unsigned p=shape::sprite_record(index);
+    const auto g=far(r[p],r[p+1]);
+    if(!g||*g<0x8000||!room(r,*g,3)||animation>=r[*g+2]||
+       !room(r,*g+4+2u*animation))return {};
+    const auto s=*g+r[*g+4+2u*animation];
+    if(!room(r,s,2)||frame>=r[s+1]||!room(r,s+2u+frame))return {};
+    const auto h=s+r[s+2u+frame];
+    if(!room(r,h,11))return {};
+    return ShapeFrame{s,h,r[s+1]};
+}
+
+// Native services for the admitted Shape Sorter sprite families. The router
+// owns timers, effects, and seven-word event queuing; the original bus
+// contains sprite records, ROM frame geometry and PPU staging data.
+template<class RouterLike>
+struct ShapeSorterServices {
+    RouterLike& router;
+    std::span<Word> ram;
+    bool post(const shape::Event& e) noexcept {return router.invoke({0x01C278,e});}
+    bool effect(Word id,Word gain,Word pan,Word flags) noexcept {
+        const std::array<Word,4> args{id,gain,pan,flags};
+        return router.invoke_value({0x0258EA,args}).has_value();
+    }
+    bool rating(Word grade,Word delay) noexcept {
+        if(grade>3)return false;
+        return post({0x2003,ram[0x2209],ram[0x220a],shape_rating_mode(grade),0x0804,delay,0});
+    }
+    std::optional<Word> timer(Word low,Word high,Word delay,Word recurring) noexcept {
+        const std::array<Word,4> args{low,high,delay,recurring};
+        const auto t=router.invoke_value({0x026D55,args});
+        if(!t||*t>=50)return {};
+        return Word(*t);
+    }
+    std::optional<Word> sprite_timer(unsigned p,Word delay,Word animation) noexcept {
+        if(!delay)return {};
+        const std::array<Word,4> args{ram[p+2],ram[p+3],delay,animation};
+        const auto t=router.invoke_value({0x026E69,args});
+        if(!t||*t>=50)return {};
+        return Word(*t);
+    }
+    bool position(Word i,Word x,Word y) noexcept {
+        if(i>=100||!shape::owned_sprite(ram,i))return false;
+        const unsigned p=shape::sprite_record(i);
+        if(ram[p+4]&0x8000)return false; // camera-follow branch is separate
+        ram[p+5]=x;ram[p+6]=y;return true;
+    }
+    bool transfer(Word i) noexcept {return transfer_sprite_00DE9C(ram,i);}
+    bool set_frame(Word i,Word a,Word f) noexcept {return sprite_animation_00EF45(ram,i,a,f);}
+    std::optional<Word> create(Word g,Word lo,Word hi,Word x,Word y) noexcept {
+        auto i=allocate_sprite_00F062(ram,g,lo,hi,x,y);if(!i)return {};
+        ram[shape::sprite_record(*i)+4]|=0x2000; // 00ECB1
+        return i;
+    }
+    // F23F resolves the currently displayed frame before setting the
+    // requested pending animation. The first scheduled delay is ONE;
+    // do not replace the displayed frame early or advance it immediately.
+    bool start(Word i,Word a,Word f) noexcept {
+        if(!near_room(ram,0x3d21)||!shape_frame(ram,i,a,f))return false;
+        const unsigned p=shape::sprite_record(i);
+        const auto current=shape_frame(ram,i,ram[p+7],ram[p+8]);
+        if(!current)return false;
+        ram[p+12]=Word(current->sequence>>16);ram[p+13]=Word(current->sequence);
+        ram[p+14]=ram[0xd9b]=Word(current->header>>16);
+        ram[p+15]=ram[0xd9c]=Word(current->header);
+        const auto slot=sprite_timer(p,1,a);if(!slot)return false;
+        ram[p+11]=*slot;ram[p+9]=a;ram[p+10]=f;ram[p+4]|=0x400;return true;
+    }
+    bool stop(Word i) noexcept {
+        if(i>=100||!shape::owned_sprite(ram,i))return false;
+        const unsigned p=shape::sprite_record(i);
+        const std::array<Word,3> args{ram[p+2],ram[p+3],ram[p+11]};
+        if(!router.invoke({0x026E30,args})||
+           !remove_opening_events(ram,0x1ba4,ram[p+2],ram[p+3],0x103))return false;
+        ram[p+9]=ram[p+10]=ram[p+11]=0xffff;return true;
+    }
+    // F330, admitted frames: normal positioning, nonzero delay, no 0104
+    // frame event and either no sound or the retail C011 miss effect.
+    // Original terminal frames leave the scheduled slot until F525.
+    std::optional<bool> advance(Word i) noexcept {
+        if(i>=100||!shape::owned_sprite(ram,i))return {};
+        const unsigned p=shape::sprite_record(i);
+        const Word a=ram[p+9],f=ram[p+10];
+        if(a==0xffff||f==0xffff){ram[p+11]=0xffff;return false;}
+        const auto q=shape_frame(ram,i,a,f);if(!q)return {};
+        const auto h=q->header;const Word next=ram[h+5],cue=ram[h+3];
+        if(!ram[h]||ram[h+6]!=0xffff||(ram[p+4]&0x8000)||
+           (cue!=0xffff&&cue!=0xc011)||(next!=0xffff&&next>=q->count))return {};
+        ram[p+7]=a;ram[p+8]=f;
+        ram[p+12]=Word(q->sequence>>16);ram[p+13]=Word(q->sequence);
+        ram[p+14]=ram[0xd9b]=Word(h>>16);ram[p+15]=ram[0xd9c]=Word(h);
+        if(ram[p+4]&0x400)ram[p+4]&=0xfbff;
+        else {ram[p+5]=Word(ram[p+5]+ram[h+1]);ram[p+6]=Word(ram[p+6]+ram[h+2]);}
+        if(!transfer(i))return {};
+        if(cue!=0xffff){
+            const std::array<Word,4> args{cue,ram[h+4],0x7f,2};
+            const auto sound=router.invoke_value({0x0258EA,args});
+            if(!sound||*sound>0xffff||
+               !post({0x105,ram[p+2],ram[p+3],Word(*sound),0,0,0}))return {};
+        }
+        const auto slot=sprite_timer(p,ram[h],a);if(!slot)return {};
+        ram[p+11]=*slot;
+        if(next==0xffff){ram[p+9]=ram[p+10]=0xffff;return false;}
+        ram[p+10]=next;return true;
+    }
+    shape::Collision collision(Word i) noexcept {return shape::target_collision_live(ram,i);}
+};
+
+enum class ShapeConstruct {Failed,Created,QueuedRemoval,Unhandled};
+// 0224CC/02311C/02053C/02A01A/02A160/02AE6F/02B046.
+// The ROM type-code jump tables BE65 and BDB4 supply index 0/1/2;
+// Ghidra's switch recovery drops the assignments for cases 1 and 2.
+template<class Services>
+ShapeConstruct shape_construct_record(std::span<Word> r,std::span<Word> o,
+        Word descriptor,Word low,Word high,std::uint32_t record,Services& svc) noexcept {
+    using C=ShapeConstruct;
+    if(!near_room(r,0x21fd)||record<0x8000||!menu_native::room(r,record,7)||
+       r[record]!=descriptor||(r[record+1]!=0x4643&&r[record+1]!=0x4443)||
+       !menu_native::room(r,descriptor)||o.size()!=r[descriptor])return C::Failed;
+    const Word type=r[record+2],x=r[record+3],y=r[record+4],a=r[record+5],f=r[record+6];
+    const bool hard=r[0x21fd]&1,two=r[0x21fd]&2;
+    auto remove=[&](){return svc.post(shape::Event{0x101,low,high,low,high,0,0})?C::QueuedRemoval:C::Failed;};
+    auto create=[&](Word group,Word anim,Word frame,Word& dst){
+        auto i=svc.create(group,low,high,x,y);if(!i)return false;
+        dst=*i;return svc.set_frame(*i,anim,frame)&&svc.transfer(*i);
+    };
+    auto selected_shape=[&](unsigned player,unsigned index)->std::optional<Word>{
+        if(player>1||index>=r[0x50]||index>=3)return {};
+        const Word shape=r[14*player+0x25+index];if(shape>=6)return {};
+        return shape;
+    };
+    switch(descriptor){
+    case 0xb97e: {
+        if(o.size()!=8||(type!=0x440&&type!=0x43c))return C::Failed;
+        o[0]=low;o[1]=high;o[6]=type==0x43c;
+        if(o[6]&&!two){o[2]=0xffff;return remove();}
+        const auto sh=selected_shape(o[6],r[14*o[6]+0x24]);if(!sh)return C::Failed;
+        if(!create(0x37,r[0xb9ba+*sh],0,o[2]))return C::Failed;
+        r[0x1c+o[6]]=o[2];o[5]=o[7]=o[3]=0;break;
+    }
+    case 0xb8e1:
+        if(o.size()!=0x23||type!=0xffff)return C::Failed;
+        r[0x10]=low;r[0x11]=high;o[1]=0xffff;o[0x1a]=o[0x1b]=1;
+        if(!create(0x3c,a,0,o[0]))return C::Failed;
+        o[0x22]=0;break;
+    case 0xbeea:
+        if(o.size()!=3||(type!=0x43f&&type!=0x442))return C::Failed;
+        o[1]=type==0x442;r[0xc+2*o[1]]=low;r[0xd+2*o[1]]=high;
+        if(!create(0x3b,a,0,o[0]))return C::Failed;
+        r[0x1e + o[1]]=o[0];o[2]=0;break;
+    case 0xbf02:
+        if(o.size()!=3||type!=0xffff)return C::Failed;
+        o[0]=low;o[1]=high;o[2]=0xffff;
+        if(!create(0x39,a,f,o[2]))return C::Failed;
+        r[0x20]=o[2];break;
+    case 0xb27e:
+        if(o.size()!=8||(type!=0x441&&type!=0x43d&&type!=0x446&&type!=0x43e))return C::Failed;
+        o[0]=low;o[1]=high;o[5]=type==0x441?0:type==0x43d?1:0xffff;
+        if((type==0x43d||type==0x43e)&&!two){o[2]=0xffff;return remove();}
+        if(o[5]!=0xffff){r[8+2*o[5]]=low;r[9+2*o[5]]=high;}
+        if(!create(0x38,a,f,o[2])||!svc.start(o[2],a,f))return C::Failed;
+        o[6]=1;o[7]=o[4]=o[3]=0;break;
+    case 0xbef6: {
+        if(o.size()!=6)return C::Failed;
+        o[0]=low;o[1]=high;o[2]=0xffff;
+        const bool p2=type>=0x436&&type<=0x438;
+        if(!p2&&(type<0x443||type>0x445))return C::Failed;
+        if(p2&&!two)return remove();
+        o[4]=p2;o[5]=Word(type-(p2?0x436:0x443));
+        if(o[5]==2&&!hard)return remove();
+        const auto sh=selected_shape(o[4],o[5]);if(!sh)return C::Failed;
+        if(!create(0x3a,r[0xb9c0+*sh],0,o[2]))return C::Failed;
+        o[3]=0;break;
+    }
+    case 0xbde5: {
+        if(o.size()!=5)return C::Failed;
+        o[0]=low;o[1]=high;o[2]=0xffff;
+        const bool p2=type>=0x439&&type<=0x43b;
+        if(!p2&&(type<0x447||type>0x449))return C::Failed;
+        if(p2&&!two)return remove();
+        o[3]=p2;o[4]=Word(type-(p2?0x439:0x447));
+        if(o[4]==2&&!hard)return remove();
+        const unsigned key=0x28+14*o[3]+2*o[4];r[key]=low;r[key+1]=high;
+        auto i=svc.create(0x3d,low,high,x,y);if(!i)return C::Failed;o[2]=*i;
+        if(!svc.set_frame(*i,0,0)||!svc.start(*i,0,1)||!svc.transfer(*i))return C::Failed;
+        break;
+    }
+    default:return C::Unhandled;
+    }
+    return C::Created;
+}
+
+// Top-level BAB8 and BE45 objects. Raw 027E0D..027E16 pushes -128
+// twice for the hidden falling sprite; do not place it in the playfield.
+template<class Services>
+ShapeConstruct shape_construct_spawn(std::span<Word> r,std::span<Word> o,
+        Word descriptor,Word low,Word high,Word a,Word b,Services& svc) noexcept {
+    using C=ShapeConstruct;
+    if(!near_room(r,0x21fd)||!menu_native::room(r,descriptor)||o.size()!=r[descriptor])return C::Failed;
+    if(descriptor==0xbab8){
+        if(o.size()!=8||a>=4||b)return C::Failed;
+        o[1]=0xffff;o[0]=a;
+        const unsigned p=shape::slot_base(a);r[p]=low;r[p+1]=high;r[p+2]=0xffff;
+        auto i=svc.create(0x3a,low,high,0xff80,0xff80);if(!i)return C::Failed;
+        o[1]=*i;o[3]=o[7]=0;return C::Created;
+    }
+    if(descriptor==0xbe45){
+        if(o.size()!=15||a!=0x101||b)return C::Failed;
+        o[0]=low;o[1]=high;o[2]=0xffff;o[3]=o[4]=1;
+        o[5]=0;o[6]=0x28;o[7]=o[8]=0x40;o[9]=o[10]=o[11]=0;
+        o[12]=0x28;o[13]=o[14]=0x40;return C::Created;
+    }
+    return C::Unhandled;
+}
+} // namespace care::runtime::startup
