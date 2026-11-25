@@ -153,6 +153,22 @@ Result run(std::span<const unsigned char> bytes, unsigned board, bool hard, bool
     std::cout<<"board "<<board<<" hard "<<hard<<" two "<<two<<" catches "<<result.catches
              <<" errors "<<result.errors<<" handlers "<<result.handlers<<" native "<<result.native
              <<" rating "<<std::hex<<ram[0x21FE]<<std::dec<<"\n";
+    // Exercise rating input and the original post-game menu. For the
+    // first board, replay enters a fresh activity; the others return to
+    // the Learning Zone selector. The second controller is admitted on ties.
+    const unsigned completed_handlers=result.handlers;
+    input(0x2101,0,two&&hard?1:0);until(0x1E,8);
+    CHECK(ram[0x21FA]==mode&&heap.valid_chain());
+    if(board==0){
+        input(0x2101);until(mode,105);
+        CHECK(remaining(0)==count&&remaining(1)==(two?count:0));
+        CHECK(ram[0x31]==0&&ram[0x3F]==0&&heap.valid_chain());
+    }else{
+        input(0x2105,0x20);input(0x2107);input(0x2101);until(0x1B,105);
+        CHECK(ram[0x21FA]==mode&&heap.valid_chain());
+    }
+    CHECK(!router.blocked_target&&!router.external_invocations);
+    result.handlers=completed_handlers; // totals cover boot through rating entry
     return result;
 }
 }
@@ -170,4 +186,5 @@ int main(int argc,char** argv){
     CHECK(total.catches==300&&total.errors==16);
     std::cout<<"16 original Shape Sorter playthroughs: "<<total.catches<<" catches, "
              <<total.errors<<" errors, "<<total.handlers<<" handlers, "<<total.native<<" native calls\n";
+    std::cout<<"16 rating exits, 4 fresh replays, 12 selector returns passed\n";
 }
