@@ -121,6 +121,90 @@ struct ShapeSorterServices {
     shape::Collision collision(Word i) noexcept {return shape::target_collision_live(ram,i);}
 };
 
+// B27E: original input registration and animation-driven horizontal movement.
+// The host only posts normalized input events; it does not move the bear.
+template<class RouterLike>
+bool shape_bear_event(RouterLike& router,std::span<Word> r,std::span<Word> o,
+                      std::uint32_t target,Word a,Word b) noexcept {
+    if(o.size()!=8||o[2]>=100||(o[5]>1&&o[5]!=0xFFFF))return false;
+    ShapeSorterServices svc{router,r};
+    const Word player=o[5];const unsigned p=shape::sprite_record(o[2]);
+    auto input=[&](){
+        if(player==0xFFFF)return true;
+        const std::array<Word,4> args{o[0],o[1],Word(player?0xBF5B:0xBF5D),0x3C};
+        return router.invoke({player?0x0242F1u:0x0242AEu,args});
+    };
+    auto start=[&](Word animation){
+        if(o[6]&&!svc.stop(o[2]))return false;
+        o[6]=1;return svc.start(o[2],animation,0);
+    };
+    switch(target){
+    case 0x020678: // 00EC5C(FFFF), disable prior sprite camera focus
+        r[0xD98]=0;
+        while(r[0xD98]<100&&!(r[shape::sprite_record(r[0xD98])+4]&0x8000))++r[0xD98];
+        if(r[0xD98]<100)r[shape::sprite_record(r[0xD98])+4]&=0x7FFF;
+        if(player==0&&!svc.effect((r[0x21FD]&2)?0x213F:0x213D,0x7F,0x2F,0x8002))return false;
+        return input();
+    case 0x020704:{
+        const std::array<Word,4> zero{};
+        if(!router.invoke({0x0242AE,zero})||!router.invoke({0x0242F1,zero}))return false;
+        o[7]=1;return true;}
+    case 0x020723:
+        if(!input())return false;
+        if(o[6]&&o[7]>1&&!svc.advance(o[2]).has_value())return false;
+        o[7]=0;return true;
+    case 0x020779:
+        return o[7]||o[3]==5||svc.effect(((r[0x3D2C]+r[0x3D2D])&1)?0x2135:0x2139,0x7F,0x1F,0x8001);
+    case 0x020974:return svc.effect((r[0x21FD]&2)?0x2166:0x2165,0x7F,0x2F,0x8001);
+    case 0x020990:return o[3]==1||o[3]==2||svc.effect(0xC004,0x46,0x3F,1);
+    case 0x0208EB:
+        if(o[3]==5)return true;
+        if(a&1){if(o[3]==1)return true;o[3]=1;return start(player?3:9);}
+        if(a&2){if(o[3]==2)return true;o[3]=2;return start(player?4:10);}
+        return true;
+    case 0x0208E1:
+        if(o[3]!=1&&o[3]!=2)return true;
+        o[3]=0;return start(player?1:7);
+    case 0x0209AB:
+        if(b)return true;
+        if(a==5){if(!svc.effect(0xC019,0x46,0x3F,1))return false;o[3]=5;return start(player?3:10);}
+        if(a==3){o[3]=3;return start(player?0:6);}
+        if(a==4){o[3]=4;return start(player?2:8);}
+        return true;
+    case 0x0207A6:{
+        if(!o[6])return true;
+        if(o[7]){++o[7];return true;}
+        if(player<2){
+            Word x=r[p+5],y=r[p+6];r[0xD9D]=x;r[0xD9E]=y;
+            if(o[3]==5){
+                if(!o[4]){
+                    std::copy_n(r.begin()+0xDD6,4,r.begin()+0x140E);
+                    if(x<Word(r[0x140E]+32)||x>Word(r[0x1410]-32)){
+                        if(!svc.stop(o[2])||!svc.start(o[2],player?0:6,0))return false;
+                        o[4]=1;return true;
+                    }
+                }
+            }else{
+                if(o[3]==1&&static_cast<std::int16_t>(x)<64)x=64;
+                else if(o[3]==2&&static_cast<std::int16_t>(x)>256)x=256;
+                if(!svc.position(o[2],x,y))return false;
+                const Word catcher=r[0x1C+player];if(catcher>=100)return false;
+                const unsigned cp=shape::sprite_record(catcher);
+                r[0xD9D]=r[cp+5];r[0xD9E]=r[cp+6];
+                if(!svc.position(catcher,x,r[cp+6])||!svc.transfer(catcher))return false;
+            }
+        }
+        const auto active=svc.advance(o[2]);if(!active)return false;
+        if(!*active){
+            if(!svc.stop(o[2]))return false;
+            if(o[3]==3||o[3]==4){o[3]=0;return svc.start(o[2],player?1:7,0);}
+            o[6]=0;
+        }
+        return true;}
+    default:return false;
+    }
+}
+
 enum class ShapeConstruct {Failed,Created,QueuedRemoval,Unhandled};
 // 0224CC/02311C/02053C/02A01A/02A160/02AE6F/02B046.
 // The ROM type-code jump tables BE65 and BDB4 supply index 0/1/2;

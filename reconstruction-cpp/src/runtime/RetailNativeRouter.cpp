@@ -55,6 +55,8 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
         if(target==0x0225AA||target==0x02A263||target==0x02A122||target==0x0206D2||target==0x023207||target==0x02AF3E||target==0x02B105){
             if((target==0x0225AA||target==0x02A263||target==0x02A122||target==0x0206D2)&&a[1]==lo&&a[2]==hi&&!shape_forget_stream_00CEA0(r,lo,hi))return stop(0x00CEA0);
             if(!release_opening_object(*this,r,lo,hi))return stop(0x021338);
+        }else if(desc==0xB27E){
+            if(!shape_bear_event(*this,r,o,target,a[1],a[2]))return stop(target);
         }else if(desc==0xBDE5&&target==0x02A154){
             if(!svc.advance(o[2]).has_value())return stop(0x00F330);
         }else if(desc==0xBE45){
@@ -508,18 +510,23 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
 
 // Host input boundary: normalized 024A1C outputs, not UART or GPIO emulation.
 // The original registered target and 01C278 queue still control dispatch.
-bool Router::post_menu_input(delegate::Word event,delegate::Word bits) noexcept {
+bool Router::post_menu_input(delegate::Word event,delegate::Word bits,unsigned player) noexcept {
     auto r=memory.ram;
     if(!logical_video_waits||blocked_target||!startup::near_room(r,0x22D1))return false;
+    const bool shapes=startup::shape_sorter_mode(r[0x21FE]);
+    if(player>1||(player&&!shapes))return false;
+    const bool shape_input=shapes&&r[0x22CD+player]==(player?0xBF5B:0xBF5D);
     const bool color=r[0x21FE]==0x13&&r[0x22CD]==0xB97C;
     const bool rating=startup::rating_mode(r[0x21FE])&&r[0x22CD]==0xB581;
     if(rating&&event!=0x2101&&event!=0x2102&&event!=0x2104)return false;
-    if(!color&&!rating&&(!startup::generic_menu_mode(r[0x21FE])||r[0x22CD]!=0xB3A6))return false;
+    if(!shape_input&&!color&&!rating&&(!startup::generic_menu_mode(r[0x21FE])||r[0x22CD]!=0xB3A6))return false;
     if(color&&(event==0x2101||event==0x2102||event==0x2104))return false;
+    // The Shape Sorter modal overlay (B7DD) is still unresolved.
+    if(shape_input&&(event==0x2102||event==0x2104))return false;
     if(event!=0x2105&&event!=0x2107&&event!=0x2101&&event!=0x2103&&event!=0x2102&&event!=0x2104)return false;
     if(event==0x2105){if(bits!=0x10&&bits!=0x20&&bits!=1&&bits!=2)return false;}
     else if(bits)return false;
-    const std::array<delegate::Word,7> frame{event,r[0x22C9],r[0x22CA],bits,0,0,0};
+    const std::array<delegate::Word,7> frame{event,r[0x22C9+2*player],r[0x22CA+2*player],bits,0,0,0};
     return invoke({0x01C278,frame});
 }
 

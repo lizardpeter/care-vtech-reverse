@@ -40,7 +40,7 @@ struct Router final {
     // Passive host observation; never changes original return values or RAM.
     void* audio_observer_context{};
     void (*audio_observer)(void*,std::uint32_t,std::span<const delegate::Word>,std::uint32_t) noexcept{};
-    [[nodiscard]] bool post_menu_input(delegate::Word event,delegate::Word bits=0) noexcept;
+    [[nodiscard]] bool post_menu_input(delegate::Word event,delegate::Word bits=0,unsigned player=0) noexcept;
     [[nodiscard]] bool advance_opening_clock(bool video) noexcept;
     [[nodiscard]] bool invoke_event_handler(std::uint32_t target, delegate::Word handle,
                                              std::span<const delegate::Word> arguments) noexcept;
