@@ -27,3 +27,7 @@ animation acknowledgements and a bounded test router for timers/effects.
 Original cursor input, match/highlight object animations, event routing,
 mode admission and teardown still need integration. No complete new
 Windows build or clean full-project build was executed in this session.
+
+## Match-effect follow-up
+
+Original BA2C highlight and BBC2 two-stage match effect constructors and handlers are reconstructed. In 256 cartridge-backed effect scene runs, 384 highlight lifecycles, 768 paired-stage animations and 384 animation-generated 2034 acknowledgements passed in Release and ASan/UBSan builds. The test invokes recovered handlers with a bounded timer harness; the cursor-to-runtime integration remains outstanding. The Shape Sorter router was separately recompiled and the 16 full-playthrough regression passed again.
