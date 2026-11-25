@@ -29,7 +29,7 @@ inline constexpr std::uint16_t ShapeSorterEvent2010 = 0x2010;
 // assigning a player-facing name:
 // - BAB8 0x0103 handler 0x27E98 sends 0x2010;
 // - payload word 0 is BAB8 instance field +4;
-// - BAB8 0x201E handler 0x27F77 copies its child/resource handle from +1 to +4;
+// - BAB8 0x201E handler 0x27F77 copies payload[0] (side) into +4;
 // - the sole 0x2010 receiver is B8E1 handler 0x232BD;
 // - B8E1 performs: this[0x1A + payload0] = 1.
 inline constexpr std::uint32_t ShapeSorterBab8AudioReleasedHandlerWord = 0x27E98;
@@ -49,6 +49,7 @@ shape_sorter_event2010_write_offset(std::uint16_t payload0) noexcept {
 }
 
 struct ShapeSorterEvent2010Effect final {
+    // Legacy member name: this is the side payload, not a sprite handle.
     std::uint16_t child_handle{};
     std::uint16_t coordinator_word_offset{};
     std::uint16_t value{};
