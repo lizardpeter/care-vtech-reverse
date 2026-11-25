@@ -6,9 +6,6 @@
 
 namespace care::runtime::startup {
 namespace shape = care::activities::shape_native;
-inline constexpr bool shape_sorter_mode(Word mode) noexcept {
-    return mode>=0x14&&mode<=0x17;
-}
 inline constexpr Word shape_rating_mode(Word grade) noexcept {
     return grade==3?0x26:grade==2?0x21:grade==1?0x23:0x22;
 }

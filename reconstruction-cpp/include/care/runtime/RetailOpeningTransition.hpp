@@ -55,6 +55,36 @@ inline bool release_opening_sprite(RouterLike& router,std::span<Word> r,Word ind
     r[0xD96]=static_cast<Word>(used-count);--r[0xD97];r[0x22D5]|=1;r[0x22D3]=0;
     std::fill_n(r.begin()+p,16,Word{0});r[p+9]=r[p+10]=r[p+11]=0xFFFF;return true;
 }
+// Verified class descriptor constructor/destructor pairs from the cartridge.
+inline constexpr std::uint32_t shape_scene_ctor(Word d) noexcept {
+    switch(d){
+    case 0xB97E:return 0x0224CC;case 0xB8E1:return 0x02311C;
+    case 0xBEEA:return 0x02AE6F;case 0xBF02:return 0x02B046;
+    case 0xB27E:return 0x02053C;case 0xBEF6:return 0x02A160;
+    case 0xBDE5:return 0x02A01A;default:return 0;
+    }
+}
+inline constexpr std::uint32_t shape_scene_dtor(Word d) noexcept {
+    switch(d){
+    case 0xB97E:return 0x0225CB;case 0xB8E1:return 0x023214;
+    case 0xBEEA:return 0x02AF50;case 0xBF02:return 0x02B112;
+    case 0xB27E:return 0x0206F3;case 0xBEF6:return 0x02A284;
+    case 0xBDE5:return 0x02A143;case 0xBAB8:return 0x027E29;default:return 0;
+    }
+}
+// 00CEA0: targeted self-removal permanently disables the matching streamed
+// record. Immediate records have no slot; an absent match is valid.
+inline bool shape_forget_stream_00CEA0(std::span<Word> r,Word lo,Word hi) noexcept {
+    if(!r[0x2085])return true;
+    RetailObjectHeap heap;if(!heap.bind_existing(r))return false;
+    const Word handle=r[0x2085];const auto p=heap.lock(handle);
+    if(!p||!near_room(r,*p,3)||r[*p]>9||!near_room(r,*p,3+3u*r[*p]))return false;
+    for(unsigned i=0;i<r[*p];++i){
+        const unsigned q=*p+3+3*i;
+        if(r[q+1]==lo&&r[q+2]==hi){r[q]=2;r[q+1]=r[q+2]=0;break;}
+    }
+    return heap.unlock(handle)!=RetailObjectHeap::ReleaseResult::Missing;
+}
 // 021338: raw 21386 invokes the destructor even if its object is already
 // locked. In that case heap erase is deferred until the event-loop unlock.
 template<class RouterLike>
@@ -65,21 +95,30 @@ inline bool release_opening_object(RouterLike& router,std::span<Word> r,Word low
     unsigned i=found.value,p=record_at(i);const Word descriptor=r[p],handle=r[p+4];
     const auto key=std::uint32_t(low)|(std::uint32_t(high)<<16);
     const unsigned identity=(low&0x3FFu);
-    if((key>>10)!=descriptor||!identity||identity>512||(descriptor!=0xBC6B&&descriptor!=0xB99C&&descriptor!=0xBB92&&descriptor!=0xB4D4&&descriptor!=0xB3A8&&descriptor!=0xB9D8&&descriptor!=0xBC2F&&descriptor!=0xBE15&&descriptor!=0xBE45))return false;
+    if((key>>10)!=descriptor||!identity||identity>512||(descriptor!=0xBC6B&&descriptor!=0xB99C&&descriptor!=0xBB92&&descriptor!=0xB4D4&&descriptor!=0xB3A8&&descriptor!=0xB9D8&&descriptor!=0xBC2F&&descriptor!=0xBE15&&descriptor!=0xBE45&&!shape_scene_dtor(descriptor)))return false;
     const auto dtor=menu_native::target(r,r[descriptor+3]);
-    if(!dtor||*dtor!=(descriptor==0xBC6B?0x029789u:descriptor==0xB99C?0x028AE2u:descriptor==0xBB92?0x026CFCu:descriptor==0xB3A8?0x014DADu:descriptor==0xB9D8?0x017E7Fu:descriptor==0xBC2F?0x02B18Fu:descriptor==0xBE15?0x02741Eu:descriptor==0xBE45?0x028E1Bu:0x018744u))return false;
+    if(!dtor||*dtor!=(shape_scene_dtor(descriptor)?shape_scene_dtor(descriptor):descriptor==0xBC6B?0x029789u:descriptor==0xB99C?0x028AE2u:descriptor==0xBB92?0x026CFCu:descriptor==0xB3A8?0x014DADu:descriptor==0xB9D8?0x017E7Fu:descriptor==0xBC2F?0x02B18Fu:descriptor==0xBE15?0x02741Eu:descriptor==0xBE45?0x028E1Bu:0x018744u))return false;
     RetailObjectHeap heap;if(!heap.bind_existing(r))return false;
     const auto existing=heap.locked_payload(handle);
     const auto payload=existing?existing:heap.lock(handle);if(!payload)return false;
     const auto o=heap.locked_words(handle,r[descriptor]);
     const unsigned key_offset=descriptor==0xB3A8?12:descriptor==0xB9D8?16:(descriptor==0xBC2F||descriptor==0xBE15)?2:0;
-    if(!o||o->size()<key_offset+2||(*o)[key_offset]!=low||(*o)[key_offset+1]!=high)return false;
+    if(!o)return false;
+    if(descriptor==0xB8E1||descriptor==0xBEEA||descriptor==0xBAB8){
+        if((descriptor==0xBEEA&&(*o)[1]>1)||(descriptor==0xBAB8&&(*o)[0]>=4))return false;
+        const unsigned k=descriptor==0xB8E1?0x10:descriptor==0xBEEA?0xC+2*(*o)[1]:0x40+4*(*o)[0];
+        if(r[k]!=low||r[k+1]!=high)return false;
+    }else if(o->size()<key_offset+2||(*o)[key_offset]!=low||(*o)[key_offset+1]!=high)return false;
     auto cancel_timer=[&](unsigned k){
         if((*o)[k]==0xFFFF)return true;
         const std::array<Word,3> args{low,high,(*o)[k]};if(!router.invoke({0x026E30,args}))return false;
         (*o)[k]=0xFFFF;return true;
     };
-    if(descriptor==0xB3A8){
+    if(shape_scene_dtor(descriptor)){
+        if(descriptor==0xB8E1&&!cancel_timer(1))return false;
+        const unsigned k=descriptor==0xB8E1||descriptor==0xBEEA?0:descriptor==0xBAB8?1:2;
+        if((*o)[k]!=0xFFFF&&!release_opening_sprite(router,r,(*o)[k]))return false;
+    }else if(descriptor==0xB3A8){
         if(!cancel_timer(9)||!cancel_timer(10))return false;
         if((*o)[11]!=0xFFFF&&!release_opening_sprite(router,r,(*o)[11]))return false;
     }else if(descriptor==0xB9D8){
@@ -109,7 +148,7 @@ inline bool release_opening_object(RouterLike& router,std::span<Word> r,Word low
 // a root-targeted 102 before the fade; destruction runs on the event loop.
 template<class RouterLike>
 inline bool leave_opening_024E10(RouterLike& router,std::span<Word> r,std::span<Word> root) noexcept {
-    if(root.size()!=10||r[0x21FE]!=root[8]||(root[8]&&!generic_menu_mode(root[8])&&root[8]!=0x13&&!rating_mode(root[8]))||root[0]!=(root[8]==0x13?2:1)||(r[0x2085]&&!rating_mode(root[8]))||!root[6]||root[6]>32)return false;
+    if(root.size()!=10||r[0x21FE]!=root[8]||!admitted_scene_mode(root[8])||root[0]!=(shape_sorter_mode(root[8])?5:root[8]==0x13?2:1)||(r[0x2085]&&!rating_mode(root[8])&&!shape_sorter_mode(root[8]))||!root[6]||root[6]>32)return false;
     const auto mode=menu_native::read_mode(r,root[3]);if(!mode)return false;
     root[4]=static_cast<Word>(mode->index);
     RetailObjectHeap heap;if(!heap.bind_existing(r))return false;
