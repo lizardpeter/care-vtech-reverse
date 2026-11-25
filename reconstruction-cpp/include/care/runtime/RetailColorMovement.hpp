@@ -72,26 +72,44 @@ inline bool color_npc_01530E(RouterLike& router,std::span<Word> r,std::span<Word
         const auto moved=color_try_move_014FE7(r,o,gravity);if(!moved)return false;if(*moved){r[0x2308]=rng.seed;o[0]=0x1D;return color_player_animation_015115(router,r,o);}}
     r[0x2308]=rng.seed;return true;
 }
+// 015612: original multiplayer success/failure voice tables. The score
+// mask belongs to the round, not the current animation state.
+template<class RouterLike>
+inline bool color_round_voice_015612(RouterLike& router,std::span<Word> r,unsigned player) noexcept {
+    if(player>1)return false;
+    const Word sum=static_cast<Word>(r[0x3D2C]+r[0x3D2D]);
+    constexpr std::array<std::array<Word,5>,2> good{{{0x214B,0x214C,0x214D,0x2150,0x2151},{0x2153,0x2154,0x2155,0x2158,0x2159}}};
+    constexpr std::array<std::array<Word,2>,2> bad{{{0x214F,0x2152},{0x2157,0x215A}}};
+    const Word cue=(r[0x46]&(player?0x10:1))?good[player][sum%5]:bad[player][sum&1];
+    const std::array<Word,4> args{cue,0x7F,0x3F,0x8002};
+    return router.invoke_value({0x0258EA,args}).has_value();
+}
 // 0153B7 jump-table cases 3 (score), 5 (return slide), 6 (offboard
 // reposition). These are event-driven, not host score-on-landing rules.
 template<class RouterLike>
 inline bool color_round_player_event(RouterLike& router,std::span<Word> r,std::span<Word> o,Word command,Word gravity) noexcept {
-    if(o.size()!=26||o[4]>3||o[11]>=100||(r[0x21FD]&2))return false;
+    if(o.size()!=26||o[4]>3||o[11]>=100)return false;
     const unsigned p=o[4],s=0x655+16u*o[11];
     const int home=p<2?(int(p)-1)*64:int(p)*64+256;
     if(command==5){o[8]=0;o[0]=0x1A;return color_player_animation_015115(router,r,o);}
     if(command==6){r[s+5]=static_cast<Word>(home);r[s+6]=80;o[0]=0x1B;return color_player_animation_015115(router,r,o);}
     if(command!=3)return false;
     const bool correct=o[5]<3&&o[6]<4&&r[0x1B+4*o[5]+o[6]]==r[8];
+    const bool two=r[0x21FD]&2;
     if(correct){
         if(o[0]==0x1D)o[3]=1;
         else{o[0]=0x1C;if(!color_player_animation_015115(router,r,o))return false;}
         if(r[0x42]>=4)return false;const unsigned n=r[0x42]++;
         r[0x3E + n]=o[11];r[0x36+2*n]=o[12];r[0x37+2*n]=o[13];
-        if(p==0)++r[0x43];else if(p==3)++r[0x44];
-        return true;
+        if(p==0){++r[0x43];if(two)r[0x46]|=1;}else if(p==3){++r[0x44];if(two)r[0x46]|=0x10;}
     }
-    if(o[5]!=0xFFFF){const std::array<Word,4> cue{0x2130,0x7F,0x3F,0x8001};if(!router.invoke_value({0x0258EA,cue}))return false;}
+    if(two&&p==0){
+        if(!color_round_voice_015612(router,r,0))return false;
+        const std::array<Word,4> timer{o[12],o[13],0xBB8,0};const auto slot=router.invoke_value({0x026D55,timer});
+        if(!slot||*slot>=50)return false;o[10]=static_cast<Word>(*slot);
+    }
+    if(correct)return true;
+    if(!two&&o[5]!=0xFFFF){const std::array<Word,4> cue{0x2130,0x7F,0x3F,0x8001};if(!router.invoke_value({0x0258EA,cue}))return false;}
     if(!color_jump_begin_028411(o.subspan(15,11),static_cast<std::int16_t>(r[s+5]),static_cast<std::int16_t>(r[s+6]),home,80,gravity))return false;
     o[0]=0x19;return color_player_animation_015115(router,r,o);
 }

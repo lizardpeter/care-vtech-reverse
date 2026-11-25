@@ -67,8 +67,8 @@ struct Session {
         if((startup::alphabet_mode(mode())&&rec.table==(p?0xBF5F:0xBF61))||shape_receiver(p)||(startup::number_matching_mode(mode())&&rec.table==(p?0xB693:0xB695))||((startup::shape_sorter_mode(mode())||startup::number_matching_mode(mode())||startup::alphabet_mode(mode()))&&rec.table==(p?0xBF63:0xBF65)))return true;
         if(startup::rating_mode(mode())&&rec.table==(p?0xB57F:0xB581))
             return e==0x2101||e==0x2102||e==0x2104;
+        if(mode()==0x13&&rec.table==(p?0xB97A:0xB97C))return e!=0x2101&&e!=0x2102&&e!=0x2104;
         if(p)return false;
-        if(mode()==0x13&&rec.table==0xB97C)return e!=0x2101&&e!=0x2102&&e!=0x2104;
         return startup::generic_menu_mode(mode())&&rec.table==0xB3A6;
     }
     bool drain(){

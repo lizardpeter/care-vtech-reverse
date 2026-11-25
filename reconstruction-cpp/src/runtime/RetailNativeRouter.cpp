@@ -189,6 +189,8 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
                 if(a[1]==2){if(!o[2]&&o[9]!=0xFFFF){const std::array<Word,3> cancel{o[12],o[13],o[9]};if(!invoke({0x026E30,cancel}))return stop(0x026E30);o[9]=0xFFFF;}}
                 else if(a[1]==3||a[1]==5||a[1]==6){if(!color_round_player_event(*this,r,o,a[1],color_gravity))return stop(0x0153B7);}
                 else return stop(target);
+            }else if(target==0x01530E&&a[2]==0&&a[1]==o[10]&&o[10]!=0xFFFF){
+                if(!o[14]){if(!color_round_voice_015612(*this,r,1))return stop(0x015612);o[10]=0xFFFF;}
             }else if(target==0x01530E&&a[2]==0&&a[1]==o[9]){
                 if(!color_npc_01530E(*this,r,o,color_gravity))return stop(0x01530E);
             }else if(target==0x014E43){
@@ -288,11 +290,11 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
             }else if(target==0x017F5A&&a[2]==0&&a[1]==o[6]&&o[6]!=0xFFFF&&!o[18]){
                 o[6]=0xFFFF;r[0x35]=1;
             }else if(target==0x017F5A&&a[2]==0&&a[1]==o[3]&&o[3]!=0xFFFF&&!o[18]){
-                o[3]=0xFFFF;if(r[0x21FD]&2)return stop(0x018155);
+                o[3]=0xFFFF;
                 for(unsigned i=1;i<4;++i){const std::array<Word,7> cancel{0x2034,r[0xF+2*i],r[0x10+2*i],2,0,0xA,0};if(!invoke({0x01C278,cancel}))return stop(0x01C278);}
                 r[0x42]=0;
                 for(unsigned i=0;i<4;++i){const std::array<Word,7> score{0x2034,r[0xF+2*i],r[0x10+2*i],3,0,0,0};if(!invoke({0x01C278,score}))return stop(0x01C278);}
-                const std::array<Word,4> timer{o[16],o[17],0xA8C,0};const auto slot=invoke_value({0x026D55,timer});if(!slot||*slot>=50)return stop(0x026D55);o[0]=static_cast<Word>(*slot);
+                const std::array<Word,4> timer{o[16],o[17],Word((r[0x21FD]&2)?0x16A8:0xA8C),0};const auto slot=invoke_value({0x026D55,timer});if(!slot||*slot>=50)return stop(0x026D55);o[0]=static_cast<Word>(*slot);
             }else if(target==0x017F5A&&a[2]==0&&a[1]==o[0]&&o[0]!=0xFFFF&&!o[18]){
                 o[0]=0xFFFF;if(r[0x34]==r[0x33]){
                     const auto category=menu_native::color_rating_018469(r[0x21FD],r[0x43],r[0x44]);
@@ -612,12 +614,12 @@ bool Router::post_menu_input(delegate::Word event,delegate::Word bits,unsigned p
     auto r=memory.ram;
     if(!logical_video_waits||blocked_target||!startup::near_room(r,0x22D1))return false;
     const bool shapes=startup::shape_sorter_mode(r[0x21FE]),numbers=startup::number_matching_mode(r[0x21FE]),letters=startup::alphabet_mode(r[0x21FE]);
-    if(player>1||(player&&!shapes&&!numbers&&!letters&&!startup::rating_mode(r[0x21FE])))return false;
+    if(player>1||(player&&!shapes&&!numbers&&!letters&&r[0x21FE]!=0x13&&!startup::rating_mode(r[0x21FE])))return false;
     const bool shape_input=(shapes||numbers||letters)&&(r[0x22CD+player]==(letters?(player?0xBF5F:0xBF61):numbers?(player?0xB693:0xB695):(player?0xBF5B:0xBF5D))||r[0x22CD+player]==(player?0xBF63:0xBF65));
-    const bool color=r[0x21FE]==0x13&&r[0x22CD]==0xB97C;
+    const bool color=r[0x21FE]==0x13&&r[0x22CD+player]==(player?0xB97A:0xB97C);
     const bool rating=startup::rating_mode(r[0x21FE])&&r[0x22CD+player]==(player?0xB57F:0xB581);
     if(rating&&event!=0x2101&&event!=0x2102&&event!=0x2104)return false;
-    if(player&&!shape_input&&!rating)return false;
+    if(player&&!shape_input&&!rating&&!color)return false;
     if(!shape_input&&!color&&!rating&&(!startup::generic_menu_mode(r[0x21FE])||r[0x22CD]!=0xB3A6))return false;
     if(color&&(event==0x2101||event==0x2102||event==0x2104))return false;
     if(event!=0x2105&&event!=0x2107&&event!=0x2101&&event!=0x2103&&event!=0x2102&&event!=0x2104)return false;
