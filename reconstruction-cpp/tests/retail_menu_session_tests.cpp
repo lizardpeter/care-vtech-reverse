@@ -6,6 +6,22 @@ namespace mn=care::runtime::menu_native;
 int main(int argc,char** argv){
     CHECK(argc==2);
     mn::MenuSession s;CHECK(s.open(argv[1]));CHECK(s.mode==0x1D);
+    // B448 selector prompt sequence and the original Funshine parity split.
+    const auto saved_selector_state=s.state;
+    s.state.cursor_flags=0;
+    CHECK(s.enter(5)&&s.menu_prompt.id==0x202C);
+    CHECK(s.direction(2)&&s.menu_prompt.id==0x202E);
+    CHECK(s.direction(2)&&s.menu_prompt.id==0x202D);
+    CHECK(s.direction(0x20)&&s.menu_prompt.id==0x202F);
+    CHECK(s.direction(1)&&s.menu_prompt.id==0x2030);
+    s.state.cursor_flags=0x41;
+    CHECK(s.enter(5)&&s.selection==4);
+    CHECK(s.confirm(0)&&s.mode==0x08);
+    s.state.cursor_flags=0x41;
+    CHECK(s.enter(5)&&s.selection==4);
+    CHECK(s.confirm(1)&&s.mode==0x06);
+    s.state=saved_selector_state;
+    CHECK(s.enter(0x1D));
     // Every original ordinary menu/selector/activity entry in this interval.
     for(unsigned mode=5;mode<=0x20;++mode)CHECK(s.enter(static_cast<mn::Word>(mode)));
     CHECK(s.enter(0x1D));
