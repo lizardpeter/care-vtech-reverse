@@ -19,7 +19,7 @@ inline constexpr unsigned sprite_record(unsigned i) noexcept {return 0x655+16*i;
 inline bool owned_sprite(std::span<const Word> r,unsigned i) noexcept {
     return i<100&&(r[sprite_record(i)+2]||r[sprite_record(i)+3]);
 }
-inline SpriteGeometry sprite_geometry(std::span<const Word> r,unsigned i) noexcept {
+inline SpriteGeometry sprite_geometry(std::span<const Word> r,unsigned i,bool allow_zero_tag=false) noexcept {
     if(i>=100||r.size()<=0xd94)return {};
     if(!owned_sprite(r,i))return {true,false,{}};
     const auto p=sprite_record(i);
@@ -32,7 +32,7 @@ inline SpriteGeometry sprite_geometry(std::span<const Word> r,unsigned i) noexce
     if(source<0x8000||source>=r.size()||off>r.size()-source||
        r.size()-source-off<10)return {};
     const auto a=source+off;
-    if(r[a]||!r[a+5]||!std::equal(r.begin()+a+1,r.begin()+a+5,r.begin()+a+6))return {};
+    if(r[a]||(!allow_zero_tag&&!r[a+5])||!std::equal(r.begin()+a+1,r.begin()+a+5,r.begin()+a+6))return {};
     const Word l=word(unsigned(r[p+5])+r[a+1]),t=word(unsigned(r[p+6])+r[a+2]);
     const Word u=word(unsigned(r[p+5])+r[a+3]),v=word(unsigned(r[p+6])+r[a+4]);
     // An interval crossing the 16-bit seam is outside this slice.
@@ -60,13 +60,14 @@ class PairedSpriteKernels {
     std::array<std::array<Word,8>,100> results_{};
     std::array<Word,100> indices_{};
     unsigned count_{},cursor_{};
+    bool allow_zero_tag_{};
 public:
-    explicit PairedSpriteKernels(std::span<Word> ram):ram_(ram){}
+    explicit PairedSpriteKernels(std::span<Word> ram,bool allow_zero_tag=false):ram_(ram),allow_zero_tag_(allow_zero_tag){}
     std::optional<bool> begin_sprites(Word sprite,Word dx,Word dy) noexcept {
         if(ram_.size()<=0x2053||dx||dy)return {};
         ram_[0xd9f]=sprite;ram_[0xdd1]=ram_[0xdd2]=0;count_=cursor_=0;
         if(sprite>=100||!owned_sprite(ram_,sprite))return false;
-        const auto source=sprite_geometry(ram_,sprite);
+        const auto source=sprite_geometry(ram_,sprite,allow_zero_tag_);
         if(!source.ok)return {};
         if(!source.has_box)return false;
         source_=source.box;
@@ -75,7 +76,7 @@ public:
         for(unsigned i=0;i<100;++i){
             const auto p=sprite_record(i);
             if(i==sprite||!owned_sprite(ram_,i)||!(ram_[p+4]&0x800))continue;
-            const auto candidate=sprite_geometry(ram_,i);
+            const auto candidate=sprite_geometry(ram_,i,allow_zero_tag_);
             if(!candidate.ok)return {};
             if(!candidate.has_box||!sprite_overlap(source_,candidate.box))continue;
             indices_[count_]=word(i);

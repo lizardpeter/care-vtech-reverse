@@ -95,7 +95,7 @@ struct ShapeSorterServices {
     // F330, admitted frames: normal positioning, nonzero delay, no 0104
     // frame event and either no sound or the retail C011 miss effect.
     // Original terminal frames leave the scheduled slot until F525.
-    std::optional<bool> advance(Word i) noexcept {
+    std::optional<bool> advance(Word i,Word extra_cue=0xffff) noexcept {
         if(i>=100||!shape::owned_sprite(ram,i))return {};
         const unsigned p=shape::sprite_record(i);
         const Word a=ram[p+9],f=ram[p+10];
@@ -103,7 +103,7 @@ struct ShapeSorterServices {
         const auto q=shape_frame(ram,i,a,f);if(!q)return {};
         const auto h=q->header;const Word next=ram[h+5],cue=ram[h+3];
         if(!ram[h]||ram[h+6]!=0xffff||(ram[p+4]&0x8000)||
-           (cue!=0xffff&&cue!=0xc011)||(next!=0xffff&&next>=q->count))return {};
+           (cue!=0xffff&&cue!=0xc011&&cue!=extra_cue)||(next!=0xffff&&next>=q->count))return {};
         ram[p+7]=a;ram[p+8]=f;
         ram[p+12]=Word(q->sequence>>16);ram[p+13]=Word(q->sequence);
         ram[p+14]=ram[0xd9b]=Word(h>>16);ram[p+15]=ram[0xd9c]=Word(h);
