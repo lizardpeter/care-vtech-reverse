@@ -173,7 +173,24 @@ int main() {
             rt::ModeId::AllAdventureActivitiesComplete));
     }
 
+    // Exhaust every persisted 16-bit word against all five completion paths.
+    // Completion must OR exactly the activity's bit and preserve all other settings.
+    for (std::uint32_t raw = 0; raw <= 0xFFFF; ++raw) {
+        for (std::uint8_t index = 0; index < 5; ++index) {
+            const auto activity = static_cast<rt::LearningAdventureActivity>(index);
+            const auto expected_raw = static_cast<std::uint16_t>(raw | completion_masks[index]);
+            const auto completion = rt::complete_learning_adventure(
+                rt::PersistentState{static_cast<std::uint16_t>(raw)}, activity);
+            CHECK(completion.persistent.raw() == expected_raw);
+            const auto expected_final = (expected_raw & rt::PersistentState::AdventureCompletionMask)
+                == rt::PersistentState::AdventureCompletionMask
+                ? rt::ModeId::AllAdventureActivitiesComplete : rt::ModeId::PostActivityMenu;
+            CHECK(completion.post_interstitial_mode == expected_final);
+            CHECK(completion.immediate_mode == interstitials[index].value_or(expected_final));
+        }
+    }
+
     std::cout << "5 selector entries, objective contracts, completion routing, prompt/resource mappings, "
                  "all completion combinations, navigation transitions, Funshine parity, and all "
-                 "65,536 persistent words passed\n";
+                 "65,536 persistent words / 327,680 completion transitions passed\\n";
 }
