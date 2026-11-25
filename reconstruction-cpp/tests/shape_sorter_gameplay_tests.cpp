@@ -113,7 +113,7 @@ int main(){
     assert(pair==before);
     // B97E: wrong shape, correct shape, delayed target publication,
     // and completion for both one-player and two-player games.
-    for(Word mode=0;mode<4;++mode)for(Word player=0;player<2;++player){
+    for(Word mode=0;mode<4;++mode)for(Word player=0;player<(mode&2?2:1);++player){
         ram[0x21fd]=mode;const unsigned n=mode&1?3:2;
         assert(initialize_02B4C7(ram,std::span(draws).first(2*n),{0,0}));
         const unsigned base=14*player;
