@@ -11,9 +11,10 @@ inline constexpr bool generic_menu_mode(Word mode) noexcept {
 inline constexpr bool rating_mode(Word mode) noexcept {
     return mode==0x21||mode==0x22||mode==0x23||mode==0x26;
 }
+inline constexpr bool number_matching_mode(Word mode) noexcept {return mode==0x18||mode==0x19;}
 inline constexpr bool shape_sorter_mode(Word mode) noexcept {return mode>=0x14&&mode<=0x17;}
 inline constexpr bool admitted_scene_mode(Word mode) noexcept {
-    return !mode||generic_menu_mode(mode)||mode==0x13||shape_sorter_mode(mode)||rating_mode(mode);
+    return !mode||generic_menu_mode(mode)||mode==0x13||shape_sorter_mode(mode)||number_matching_mode(mode)||rating_mode(mode);
 }
 // 0294D8 -> 0160EE/016182/01610D: cold, empty settings-store path.
 // Existing saved records stop here; packed-record update and eviction are
@@ -159,7 +160,7 @@ inline std::optional<SceneEntry> scene_entry_00C3C6(std::span<Word> r,
 // selects the loaded resource tables. No sample playback is implied.
 inline bool start_opening_music_01C7D1(std::span<Word> r,Word id,Word gain,Word priority=0x7FF0) noexcept {
     using namespace menu_native;
-    if(!near_room(r,0x3405)||r[0x2178]!=1||(r[0x2232]&1)||r[0x2199]!=0xFFFF||(id!=0x8003&&id!=0x8006&&id!=0x8001&&id!=0x800E&&id!=0x800F&&!(id>=0x8013&&id<=0x801A&&id!=0x8017))||!room(r,0x80BE5,2))return false;
+    if(!near_room(r,0x3405)||r[0x2178]!=1||(r[0x2232]&1)||r[0x2199]!=0xFFFF||(id!=0x8004&&id!=0x8003&&id!=0x8006&&id!=0x8001&&id!=0x800E&&id!=0x800F&&!(id>=0x8013&&id<=0x801A&&id!=0x8017))||!room(r,0x80BE5,2))return false;
     const auto table=far(r[0x80BE6],r[0x80BE5]);
     const unsigned slot=2u*(id&0x7FFF);
     if(!table||!room(r,*table+slot,2))return false;
