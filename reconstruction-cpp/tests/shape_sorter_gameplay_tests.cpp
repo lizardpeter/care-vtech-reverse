@@ -1,4 +1,7 @@
 #include <care/activities/ShapeSorterGameplay.hpp>
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include <cassert>
 #include <vector>
 #include <iostream>
@@ -30,7 +33,7 @@ int main(){
         for(unsigned i=0;i<3;++i){
             assert(ram[0x25+i]==(i<n?2*i:Empty));
             assert(ram[0x33+i]==(i<n?2*i+1:Empty));
-            assert(ram[0x2e+i]==(i<n?5:0));
+            assert(ram[0x2e + i]==(i<n?5:0));
             assert(ram[0x3c+i]==(i<n&&(settings&2)?5:0));
         }
         for(unsigned mask=0;mask<16;++mask)

@@ -30,7 +30,7 @@ inline bool initialize_02B4C7(std::span<Word> ram, std::span<const Word> draws,
     for (unsigned i=0;i<3;++i) {
         ram[0x25+i] = i<n ? draws[2*i] : Empty;
         ram[0x33+i] = i<n ? draws[2*i+1] : Empty;
-        ram[0x2e+i] = i<n ? 5 : 0;
+        ram[0x2e + i] = i<n ? 5 : 0;
         ram[0x3c+i] = i<n && two ? 5 : 0;
     }
     ram[0x24]=target_indices[0]; ram[0x32]=target_indices[1];
@@ -109,7 +109,7 @@ Spawn select_0232CA(std::span<const Word> ram, std::span<const Word> obj,
     }
     const Word speed=speed3>1?(hard?4:word(2+(parity&1))):3;
     const unsigned b=slot_base(*free);
-    const Word x=obj[0x1e+side];
+    const Word x=obj[0x1e + side];
     return {SpawnResult::Ready,*free,side,shape,speed,
             {0x201e,ram[b],ram[b+1],side,0,x,sign_word(x)}};
 }
@@ -125,7 +125,7 @@ bool commit_0232CA(std::span<Word> ram,std::span<Word> obj,
        s.shape>=6 || s.speed<2 || s.speed>4 || ram.size()<=0x4f ||
        obj.size()<=0x22 || !obj[0x1a+s.side])return false;
     const auto b=slot_base(s.slot);
-    const Word x=obj[0x1e+s.side];
+    const Word x=obj[0x1e + s.side];
     if(ram[b+2]!=Empty || s.event!=Event{0x201e,ram[b],ram[b+1],s.side,0,x,sign_word(x)})
         return false;
     ram[b+2]=s.shape;ram[b+3]=s.speed;
