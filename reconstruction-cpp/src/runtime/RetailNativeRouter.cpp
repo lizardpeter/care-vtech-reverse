@@ -166,6 +166,10 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
     if(r[0x21FE]==0x13&&logical_video_waits){
         const Word desc=r[record];
         auto stop=[&](std::uint32_t next){blocked_parent=target;blocked_target=next;return false;};
+        if(desc==0xB7DD){
+            const auto object=heap.locked_words(handle,10);if(!object||!shape_modal_event(*this,r,*object,target,a[1]))return stop(target);
+            ++native_invocations;return true;
+        }
         if(desc==0xB3A8){
             const auto object=heap.locked_words(handle,26);if(!object)return stop(target);auto o=*object;
             if(target==0x014DF4){if(!release_opening_object(*this,r,o[12],o[13]))return stop(0x021338);}
@@ -176,6 +180,10 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
                 o[1]=0;
                 if(o[4]==0||(o[4]==3&&(r[0x21FD]&2))){const std::array<Word,4> input{o[12],o[13],Word(o[4]?0xB97A:0xB97C),0};
                     if(!invoke({o[4]?0x0242F1u:0x0242AEu,input}))return stop(0x0242AE);}
+            }else if(target==0x02950A||target==0x029580){
+                if(!shape_open_modal(*this,r,target==0x02950A?0x1B:0x1A))return stop(target);
+            }else if(target==0x015557||target==0x015588){
+                if(!color_player_modal(*this,r,o,target==0x015588))return stop(target);
             }else if(target==0x0153B7&&a[1]==2&&a[2]==0&&a[3]==0xE&&a[4]==0){
                 if(!o[2]){
                     o[8]=0;
@@ -236,7 +244,10 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
         }
         if(desc==0xB9D8){
             const auto object=heap.locked_words(handle,19);if(!object)return stop(target);auto o=*object;
-            if(target==0x017F34){
+            if(target==0x0184E5||target==0x018643){
+                if(!color_round_modal(*this,o,target==0x018643))return stop(target);
+            }else if(target==0x017F5A&&o[18]){ // retail pause gate
+            }else if(target==0x017F34){
                 r[0x140B]=1;if(!color_round_begin_0181DE(r))return stop(0x0181DE);
                 o[14]=1;o[13]=0;
                 const std::array<Word,4> timer{o[16],o[17],0x8C,1};const auto slot=invoke_value({0x026D55,timer});
@@ -617,11 +628,12 @@ bool Router::post_menu_input(delegate::Word event,delegate::Word bits,unsigned p
     if(player>1||(player&&!shapes&&!numbers&&!letters&&r[0x21FE]!=0x13&&!startup::rating_mode(r[0x21FE])))return false;
     const bool shape_input=(shapes||numbers||letters)&&(r[0x22CD+player]==(letters?(player?0xBF5F:0xBF61):numbers?(player?0xB693:0xB695):(player?0xBF5B:0xBF5D))||r[0x22CD+player]==(player?0xBF63:0xBF65));
     const bool color=r[0x21FE]==0x13&&r[0x22CD+player]==(player?0xB97A:0xB97C);
+    const bool color_modal=r[0x21FE]==0x13&&r[0x22CD+player]==(player?0xBF63:0xBF65);
     const bool rating=startup::rating_mode(r[0x21FE])&&r[0x22CD+player]==(player?0xB57F:0xB581);
     if(rating&&event!=0x2101&&event!=0x2102&&event!=0x2104)return false;
-    if(player&&!shape_input&&!rating&&!color)return false;
-    if(!shape_input&&!color&&!rating&&(!startup::generic_menu_mode(r[0x21FE])||r[0x22CD]!=0xB3A6))return false;
-    if(color&&(event==0x2101||event==0x2102||event==0x2104))return false;
+    if(player&&!shape_input&&!rating&&!color&&!color_modal)return false;
+    if(!shape_input&&!color&&!color_modal&&!rating&&(!startup::generic_menu_mode(r[0x21FE])||r[0x22CD]!=0xB3A6))return false;
+    if(color&&event==0x2101)return false;
     if(event!=0x2105&&event!=0x2107&&event!=0x2101&&event!=0x2103&&event!=0x2102&&event!=0x2104)return false;
     if(event==0x2105){if(bits!=0x10&&bits!=0x20&&bits!=1&&bits!=2)return false;}
     else if(bits)return false;
@@ -804,7 +816,7 @@ bool Router::invoke_impl(delegate::Invocation request,
             const bool numbers=number_matching_mode(r[0x21FE]),letters=alphabet_mode(r[0x21FE]);
             const bool alphabet_child=letters&&descriptor==0xBE35&&!request.args[1]&&!request.args[2]&&menu_stack_record.size()==3;
             const bool number_finish=numbers&&descriptor==0xBC1B&&!request.args[1]&&!request.args[2]&&menu_stack_record.size()==5;
-            const bool shape_modal=(shape_sorter_mode(r[0x21FE])||numbers||letters)&&descriptor==0xB7DD&&!r[0x21FB]&&!r[0x21FC]&&!request.args[2]&&(request.args[1]==0x1B||request.args[1]==0x1A);
+            const bool shape_modal=(shape_sorter_mode(r[0x21FE])||numbers||letters||r[0x21FE]==0x13)&&descriptor==0xB7DD&&!r[0x21FB]&&!r[0x21FC]&&!request.args[2]&&(request.args[1]==0x1B||request.args[1]==0x1A);
             bool shape_record=false,shape_spawn=false;
             std::uint32_t shape_constructor=0;
             if(shape_sorter_mode(r[0x21FE])||numbers||letters){

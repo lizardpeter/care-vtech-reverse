@@ -124,4 +124,42 @@ inline bool color_player_tick_014E43(RouterLike& router,std::span<Word> r,std::s
     }else if(o[0]==0x1A){if(o[8]>19){o[5]=0xFFFF;o[6]=o[4];o[0]=0x17;return color_player_animation_015115(router,r,o);}++o[8];r[s+5]=static_cast<Word>(r[s+5]+(o[4]<2?8:-8));}
     Word active=1;if(!advance_opening_animation_00F330(router,r,o[11],active))return false;o[1]=!active;return true;
 }
+// 015557/015588: pause counts pending sprite ticks and restores only the
+// two actual controller roles. The original resume advances a frame without
+// taking another movement step, or restarts an already-terminal animation.
+template<class RouterLike>
+inline bool color_player_modal(RouterLike& router,std::span<Word> r,std::span<Word> o,bool resume) noexcept {
+    if(o.size()!=26||o[4]>3||o[11]>=100)return false;
+    const bool human=o[4]==0||(o[4]==3&&(r[0x21FD]&2));
+    if(human){const std::array<Word,4> input{Word(resume?o[12]:0),Word(resume?o[13]:0),Word(resume?(o[4]?0xB97A:0xB97C):0),0};
+        if(!router.invoke({o[4]?0x0242F1u:0x0242AEu,input}))return false;}
+    if(!resume){o[14]=1;return true;}
+    const Word pending=o[14];o[14]=0;
+    if(pending==1)return true;
+    if(!o[1]){Word active=1;if(!advance_opening_animation_00F330(router,r,o[11],active))return false;o[1]=!active;return true;}
+    const unsigned p=0x655+16u*o[11];
+    const std::array<Word,3> cancel{o[12],o[13],r[p+11]};
+    if(!router.invoke({0x026E30,cancel})||!remove_opening_events(r,0x1BA4,o[12],o[13],0x103))return false;
+    r[p+9]=r[p+10]=r[p+11]=0xFFFF;
+    if(o[0]==0x1D)o[0]=0x17;
+    return color_player_animation_015115(router,r,o);
+}
+// 0184E5/018643: the original stores remaining time for six one-shot
+// round timers, clamping values <= 99 to 200. The recurring reveal timer
+// (word 4) is deliberately left scheduled, with 017F5A ignoring paused ticks.
+template<class RouterLike>
+inline bool color_round_modal(RouterLike& router,std::span<Word> o,bool resume) noexcept {
+    if(o.size()!=19)return false;
+    constexpr std::array<unsigned,6> slots{0,1,2,3,5,6};
+    o[18]=resume?0:1;
+    for(unsigned i=0;i<slots.size();++i){auto& slot=o[slots[i]];auto& duration=o[7+i];
+        if(resume){if(!duration)continue;const std::array<Word,4> args{o[16],o[17],duration,0};
+            const auto result=router.invoke_value({0x026D55,args});if(!result||*result>=50)return false;slot=Word(*result);}
+        else {if(slot==0xFFFF){duration=0;continue;}
+            const std::array<Word,3> args{o[16],o[17],slot};const auto remaining=router.invoke_value({0x026DF6,args});
+            if(!remaining||*remaining>0xFFFF)return false;duration=Word(*remaining<=99?200:*remaining);
+            if(!router.invoke({0x026E30,args}))return false;slot=0xFFFF;}
+    }
+    return true;
+}
 } // namespace care::runtime::startup
