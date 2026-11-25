@@ -1,5 +1,6 @@
 #pragma once
 #include <care/runtime/RetailMenuNative.hpp>
+#include <care/runtime/LearningAdventureSelector.hpp>
 
 namespace care::runtime::menu_native {
 // State word semantics recovered from the original mode-specific branches
@@ -79,23 +80,18 @@ inline MenuTransition confirm_new_game_transition(MenuFlowState& s) noexcept {
 }
 // 0x256DA: horizontal wrap, vertical jumps and clamp at index four.
 inline Word adventure_direction(Word index,Word bits) noexcept {
-    if(index>4)return index;
-    if(bits==1)return index?static_cast<Word>(index-1):4;
-    if(bits==2)return index==4?0:static_cast<Word>(index+1);
-    if(bits==0x10&&index>=3)return static_cast<Word>(index-3);
-    if(bits==0x20&&index<=2)return static_cast<Word>(std::min<unsigned>(4,index+3));
-    return index;
+    if(index>0xFF)return index;
+    return static_cast<Word>(care::runtime::learning_adventure_next_index(
+        static_cast<std::uint8_t>(index),bits));
 }
-inline MenuTransition adventure_confirm(Word index,MenuFlowState& s,bool parity) noexcept {
-    Word mode{};
-    switch(index){
-    case 0:mode=0x0A;break;
-    case 1:mode=(s.settings&1)?0x0C:0x0B;break;
-    case 2:mode=0x0E;break;
-    case 3:mode=0x0D;break;
-    case 4:mode=parity?0x08:0x06;break;
-    default:return {};
-    }
+inline MenuTransition adventure_confirm(Word index,MenuFlowState& s,bool odd_hardware_parity) noexcept {
+    if(index>=care::runtime::LearningAdventureSelectorEntryCount)return {};
+    const care::runtime::PersistentState persistent{s.settings};
+    const auto resolved=care::runtime::learning_adventure_mode_for_index(
+        static_cast<std::uint8_t>(index),persistent,0,
+        static_cast<std::uint16_t>(odd_hardware_parity?1:0));
+    if(!resolved)return {};
+    const Word mode=care::runtime::to_underlying(*resolved);
     s.cursor_flags=static_cast<Word>((s.cursor_flags&0xFF8F)|(index*16));
     s.last_activity=mode;return {true,mode};
 }

@@ -96,11 +96,79 @@ funshine_variant_mode(
         : ModeId::FunshineB;
 }
 
+[[nodiscard]] constexpr std::uint8_t
+learning_adventure_next_index(std::uint8_t index, std::uint16_t direction_bits) noexcept {
+    if (index >= LearningAdventureSelectorEntryCount) {
+        return index;
+    }
+    switch (direction_bits) {
+    case 0x0001: return index ? static_cast<std::uint8_t>(index - 1U) : 4U;
+    case 0x0002: return index == 4U ? 0U : static_cast<std::uint8_t>(index + 1U);
+    case 0x0010:
+        return index >= 3U ? static_cast<std::uint8_t>(index - 3U) : index;
+    case 0x0020:
+        return index <= 2U
+            ? static_cast<std::uint8_t>(index + 3U > 4U ? 4U : index + 3U)
+            : index;
+    default: return index;
+    }
+}
+
+[[nodiscard]] constexpr std::optional<ModeId>
+learning_adventure_mode_for_index(
+    std::uint8_t index,
+    const PersistentState& persistent,
+    std::uint16_t io_3d2c,
+    std::uint16_t io_3d2d
+) noexcept {
+    const auto activity = learning_adventure_activity_for_index(index);
+    if (!activity) {
+        return std::nullopt;
+    }
+    switch (*activity) {
+    case LearningAdventureActivity::Friend:
+        return ModeId::FriendMatching;
+    case LearningAdventureActivity::Share:
+        return share_variant_mode(persistent);
+    case LearningAdventureActivity::Tenderheart:
+        return ModeId::TenderheartColors;
+    case LearningAdventureActivity::Bedtime:
+        return ModeId::BedtimeNumbers;
+    case LearningAdventureActivity::Funshine:
+        return funshine_variant_mode(io_3d2c, io_3d2d);
+    }
+    return std::nullopt;
+}
+
 struct LearningAdventureSelectorState final {
     std::uint8_t selected_index{};
 
     [[nodiscard]] constexpr bool valid() const noexcept {
         return selected_index < LearningAdventureSelectorEntryCount;
+    }
+
+    [[nodiscard]] constexpr bool move(std::uint16_t direction_bits) noexcept {
+        if (!valid()) {
+            return false;
+        }
+        selected_index = learning_adventure_next_index(selected_index, direction_bits);
+        return true;
+    }
+
+    [[nodiscard]] constexpr std::optional<LearningAdventurePrompt>
+    prompt() const noexcept {
+        return learning_adventure_prompt_for_index(selected_index);
+    }
+
+    [[nodiscard]] constexpr std::optional<ModeId>
+    selected_mode(
+        const PersistentState& persistent,
+        std::uint16_t io_3d2c,
+        std::uint16_t io_3d2d
+    ) const noexcept {
+        return learning_adventure_mode_for_index(
+            selected_index, persistent, io_3d2c, io_3d2d
+        );
     }
 
     [[nodiscard]] constexpr std::optional<LearningAdventureActivity>

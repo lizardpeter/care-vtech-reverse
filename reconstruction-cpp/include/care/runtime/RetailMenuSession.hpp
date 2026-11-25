@@ -18,9 +18,14 @@ struct MenuAudioCue {
     void issue(Word next)noexcept {id=next;++serial;}
 };
 inline constexpr bool menu_announces(Word mode)noexcept{return mode>=0x0F&&mode<=0x20;}
-// 025816 dispatches through the six entries at near ROM BE9A; the
-// decompiler only retained its first arm. Slot five is not selectable.
-inline constexpr std::array<Word,6> adventure_prompts{0x2031,0x202E,0x202D,0x2030,0x202F,0x2032};
+// Prompt IDs are shared with the independently reconstructed B448 selector.
+inline std::optional<Word> adventure_prompt(Word index) noexcept {
+    if(index>0xFF)return {};
+    const auto prompt=care::runtime::learning_adventure_prompt_for_index(
+        static_cast<std::uint8_t>(index));
+    if(!prompt)return {};
+    return prompt->event_id;
+}
 // Direct-entry native session. The original dispatcher, audio, save backend
 // and full gameplay controllers are not invoked. Unsupported activity
 // objects are explicitly labeled as background-only, never as playable.
@@ -80,7 +85,7 @@ struct MenuSession {
             // 025641 first entry uses parity of hardware counters 3D2C/2D.
             // The host accepts explicit parity; default zero is deterministic.
             if(!(state.cursor_flags&1)){menu_prompt.issue(intro_parity&1?0x202B:0x202C);state.cursor_flags|=1;}
-            else menu_prompt.issue(adventure_prompts[index]);
+            else {const auto prompt=adventure_prompt(index);if(!prompt)return false;menu_prompt.issue(*prompt);}
         }
         return render();
     }
@@ -126,8 +131,9 @@ struct MenuSession {
         if(kind==SceneKind::AdventureSelector){
             const Word next=adventure_direction(selection,bits);
             if(next==selection)return true;
+            const auto prompt=adventure_prompt(next);if(!prompt)return false;
             if(!sprites||!update_selector_visuals(rom,*sprites,next,state.settings))return false;
-            selection=next;menu_sfx.issue(0xC01B);menu_prompt.issue(adventure_prompts[next]);return render();
+            selection=next;menu_sfx.issue(0xC01B);menu_prompt.issue(*prompt);return render();
         }
         if(!config)return true;
         if(!release_018B53(object))return false;
