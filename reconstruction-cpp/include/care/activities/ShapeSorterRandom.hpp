@@ -61,7 +61,7 @@ inline Word walk_02720A(std::span<Word> ram,Word cursor,Word& direction,
     return word(x);
 }
 
-inline constexpr bool admitted_permutation_size(Word n) noexcept {return n==4||n==5||n==6||n==10;}
+inline constexpr bool admitted_permutation_size(Word n) noexcept {return n==4||n==5||n==6||n==9||n==10||n==15||n==26;}
 
 inline bool init_permutation_027370(std::span<Word> ram,Word n) noexcept {
     if(ram.size()<=0x2308||!admitted_permutation_size(n))return false;
