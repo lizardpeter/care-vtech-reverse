@@ -208,4 +208,140 @@ bool resume_027E6C(std::span<Word> ram,std::span<Word> obj,Services& svc) {
     if(obj[3] && obj[7]>1 && !advance_027E98(ram,obj,svc))return false;
     obj[7]=0;return true;
 }
+// 02324A, called only on reaching the preceding coordinate target.
+// The caller supplies the original modulo operation (including any
+// hardware-register side effects); do not substitute a host PRNG.
+template<class Modulo>
+bool retarget_02324A(std::span<Word> obj,Word side,Modulo&& modulo) {
+    if(obj.size()<=0x22||side>1)return false;
+    auto m=modulo(0x41);if(!m||*m>=0x41)return false;
+    const Word target=word(unsigned(*m)+(side?0xb8:0x48));
+    obj[0x1c+side]=target;
+    const int x=signed_word(obj[0x1e + side]), t=signed_word(target);
+    obj[0x20+side]=t>x?1:t<x?Empty:0;
+    return true;
+}
+
+// Complete coordinator tick, including the original timer payload gate,
+// motion/sprite transfers, retarget, candidate policy and event posting.
+template<class Services,class Modulo,class Parity>
+bool tick_0232CA(std::span<Word> ram,std::span<Word> obj,const Event& event,
+                 Services& svc,Modulo&& modulo,Parity&& parity) {
+    if(ram.size()<=0x21fd||obj.size()<=0x22||event[0]!=1)return false;
+    if(obj[0x22]||event[4]||event[3]!=obj[1])return true;
+    std::array<Word,2> aligned{};unsigned count=0;
+    for(Word side=0;side<2;++side) {
+        if(!obj[0x1a+side])continue;
+        auto& x=obj[0x1e + side];
+        x=word(unsigned(x)+obj[0x20+side]);
+        if(!svc.position(ram[0x1e + side],x,0x38) ||
+           !svc.transfer(ram[0x1e + side]))return false;
+        if(x==obj[0x1c+side]&&!retarget_02324A(obj,side,modulo))return false;
+        if(!(x&3))aligned[count++]=side;
+    }
+    if(!count)return true;
+    const auto selected=select_0232CA(ram,obj,std::span(aligned).first(count),parity(),modulo);
+    return commit_0232CA(ram,obj,selected,svc);
+}
+
+inline constexpr Word completion_grade_022839(bool two,Word errors1,Word errors2) noexcept {
+    return two?(errors1<errors2?2:errors1==errors2?1:0):
+               (errors1<5?2:errors1<11?1:0);
+}
+
+// B97E's target collision handler, 022673..0228EC. The seven-word
+// queue frames are reconstructed from the pushes before 0226E2,
+// 02278B, 022804 and 0228DC. ROM tables retain original addresses.
+template<class Services,class Modulo,class Parity>
+bool score_022673(std::span<Word> ram,std::span<Word> obj,
+                  std::span<const Word> rom,const Event& event,
+                  Services& svc,Modulo&& modulo,Parity&& parity) {
+    if(ram.size()<=0x21fd||obj.size()<8||obj[6]>1||event[0]!=0x2004)return false;
+    const unsigned player=obj[6], b=14*player;
+    const Word index=ram[b+0x24], n=ram[0x50];
+    if(index==Empty)return true;
+    if(n<2||n>3||index>=n)return false;
+    const Word shape=ram[b+0x25+index];
+    if(shape>=6||rom.size()<=0xb9d7)return false;
+    const bool two=ram[0x21fd]&2;
+    auto post_feedback=[&](Word code){
+        return svc.post(Event{0x2029,ram[8+2*player],ram[9+2*player],code,0,0,0});
+    };
+    auto speech=[&](Word cue){return svc.effect(cue,0x7f,0x3f,0x8002);};
+    if(event[6]||event[5]!=shape) {
+        ram[b+0x31]=word(unsigned(ram[b+0x31])+1);
+        if(!svc.effect((parity()&1)?0xc006:0xc005,0x46,0x3f,1))return false;
+        const Word cue=!two?0x2130:(parity()&1)?0x2140:0x213a;
+        return post_feedback(4)&&speech(cue);
+    }
+    auto m=modulo(3);if(!m||*m>=3)return false;
+    constexpr std::array<Word,3> cues{0xc00f,0xc010,0xc015};
+    if(!svc.effect(cues[*m],0x46,0x3f,1))return false;
+    const unsigned key=b+0x28+2*index;
+    if(!svc.post(Event{0x200b,ram[key],ram[key+1],0,0,0,0}))return false;
+    auto& count=ram[b+0x2e + index];
+    count=word(unsigned(count)-1u);
+    unsigned remaining_count=0,alternative_count=0;
+    std::array<Word,3> alternatives{};
+    for(Word i=0;i<n;++i) {
+        if(!ram[b+0x2e + i])continue;
+        ++remaining_count;
+        if(i!=index)alternatives[alternative_count++]=i;
+    }
+    auto animation=[&](Word a){
+        if(obj[5]&&!svc.stop(obj[2]))return false;
+        if(!svc.start(obj[2],a,0))return false;
+        obj[5]=1;return true;
+    };
+    if(!remaining_count) {
+        const Word cue=two?word(0x2136+(parity()&1)):rom[0xb9cc+2*shape+(parity()&1)];
+        ram[b+0x24]=Empty;obj[3]=2;
+        if(!animation(1)||!post_feedback(5))return false;
+        bool other=false;
+        for(unsigned i=0;i<n;++i)if(ram[14*(1-player)+0x2e + i])other=true;
+        if(!other&&!svc.rating(completion_grade_022839(two,ram[0x31],ram[0x3f]),0xfa0))
+            return false;
+        return speech(cue);
+    }
+    if(alternative_count) {
+        ram[b+0x24]=Empty;
+        auto next=modulo(word(alternative_count));if(!next||*next>=alternative_count)return false;
+        obj[4]=alternatives[*next];obj[3]=1;
+        if(!animation(0))return false;
+    }
+    if(!post_feedback(3))return false;
+    const Word cue=two?word(0x2136+(parity()&1)):rom[0xb9c6+shape];
+    return speech(cue);
+}
+
+// B97E's animation tick: the next shape is intentionally unavailable
+// while animation 0 is playing. Only its terminal callback publishes
+// the new target index and applies the retail static animation table.
+template<class Services>
+bool target_tick_022608(std::span<Word> ram,std::span<Word> obj,
+                         std::span<const Word> rom,Services& svc) {
+    if(obj.size()<8||obj[6]>1||ram.size()<=0x50)return false;
+    if(!obj[5])return true;
+    if(obj[7]){obj[7]=word(unsigned(obj[7])+1);return true;}
+    auto active=svc.advance(obj[2]);if(!active)return false;
+    if(*active)return true;
+    obj[5]=0;
+    if(!svc.stop(obj[2]))return false;
+    if(obj[3]==1) {
+        const unsigned b=14*obj[6];const Word next=obj[4];
+        if(next>=ram[0x50]||next>=3)return false;
+        const Word shape=ram[b+0x25+next];
+        if(shape>=6||rom.size()<=0xb9ba+unsigned(shape))return false;
+        obj[3]=0;ram[b+0x24]=next;
+        if(!svc.set_frame(obj[2],rom[0xb9ba+shape],0)||!svc.transfer(obj[2]))return false;
+    }
+    return true;
+}
+
+template<class Services>
+bool target_resume_0225E5(std::span<Word> obj,Services& svc) {
+    if(obj.size()<8)return false;
+    if(obj[5]&&obj[7]>1&&!svc.advance(obj[2]).has_value())return false;
+    obj[7]=0;return true;
+}
 } // namespace care::activities::shape_native

@@ -10,6 +10,11 @@ struct Services {
     std::vector<Event> events;
     std::vector<std::array<Word,3>> starts, positions;
     unsigned advances{},stops{},transfers{},collisions{};
+    std::vector<std::array<Word,4>> effects;
+    std::vector<std::array<Word,2>> ratings;
+    bool effect(Word id,Word gain,Word pan,Word flags){effects.push_back({id,gain,pan,flags});return true;}
+    bool rating(Word grade,Word wait){ratings.push_back({grade,wait});return true;}
+    bool set_frame(Word h,Word a,Word f){return start(h,a,f);}
     bool running=true, fail_post=false;
     Collision hit{true,{}};
     bool post(const Event& e){events.push_back(e);return !fail_post;}
@@ -89,5 +94,63 @@ int main(){
     o[7]=1;auto count=svc.advances;assert(tick_027E98(ram,o,svc));assert(o[7]==2&&svc.advances==count);
     svc.running=false;assert(resume_027E6C(ram,o,svc));assert(!o[3]&&!o[7]&&ram[b+2]==Empty);
     assert(!spawn_027F77(ram,o,rom,Event{0x201e},svc));
+    // Full coordinator tick; two sprite updates, retarget and spawn.
+    ram[0x21fd]=0;
+    assert(initialize_02B4C7(ram,std::span(draws).first(4),{0,0}));
+    for(unsigned i=0;i<4;++i){ram[slot_base(i)+2]=Empty;}
+    pair.fill(0);pair[1]=0x35;pair[0x1a]=pair[0x1b]=1;
+    pair[0x1e]=75;pair[0x1f]=191;pair[0x1c]=76;pair[0x1d]=192;
+    pair[0x20]=pair[0x21]=1;ram[0x1e]=7;ram[0x1f]=8;
+    auto mod0=[](Word){return std::optional<Word>(0);};
+    auto parity0=[](){return Word(0);};
+    Services moving;
+    assert(tick_0232CA(ram,pair,Event{1,0xabcd,0x1234,0x35,0,0,0},moving,mod0,parity0));
+    assert(pair[0x1e]==76&&pair[0x1f]==192&&pair[0x1a]==0&&pair[0x1b]==1);
+    assert(pair[0x1c]==0x48&&pair[0x20]==Empty&&pair[0x1d]==0xb8&&pair[0x21]==Empty);
+    assert(moving.positions.size()==2&&moving.transfers==2&&moving.events.size()==1);
+    auto before=pair;
+    assert(tick_0232CA(ram,pair,Event{1,0,0,0x35,1,0,0},moving,mod0,parity0));
+    assert(pair==before);
+    // B97E: wrong shape, correct shape, delayed target publication,
+    // and completion for both one-player and two-player games.
+    for(Word mode=0;mode<4;++mode)for(Word player=0;player<2;++player){
+        ram[0x21fd]=mode;const unsigned n=mode&1?3:2;
+        assert(initialize_02B4C7(ram,std::span(draws).first(2*n),{0,0}));
+        const unsigned base=14*player;
+        ram[8+2*player]=0x1234;ram[9+2*player]=0x5678;
+        ram[base+0x28]=0x1111;ram[base+0x29]=0x2222;
+        const Word target=ram[base+0x25];
+        rom[0xb9c6+target]=0x206d;rom[0xb9cc+2*target]=0x2182;
+        rom[0xb9ba+ram[base+0x26]]=0x7;
+        std::array<Word,8> target_obj{};target_obj[2]=19;target_obj[6]=player;
+        Services scoring;
+        ram[base+0x2e]=5;
+        assert(score_022673(ram,target_obj,rom,Event{0x2004,0,0,0,0,target,1},scoring,mod0,parity0));
+        assert(ram[base+0x31]==1&&ram[base+0x2e]==5);
+        assert((scoring.events.back()==Event{0x2029,0x1234,0x5678,4,0,0,0}));
+        assert(scoring.effects[0][0]==0xc005&&scoring.effects[1][0]==((mode&2)?0x213a:0x2130));
+        assert(score_022673(ram,target_obj,rom,Event{0x2004,0,0,0,0,target,0},scoring,mod0,parity0));
+        assert(ram[base+0x2e]==4&&ram[base+0x24]==Empty&&target_obj[3]==1&&target_obj[4]==1);
+        assert((scoring.events[1]==Event{0x200b,0x1111,0x2222,0,0,0,0}));
+        const auto event_count=scoring.events.size();
+        assert(score_022673(ram,target_obj,rom,Event{0x2004,0,0,0,0,target,0},scoring,mod0,parity0));
+        assert(scoring.events.size()==event_count);
+        scoring.running=false;assert(target_tick_022608(ram,target_obj,rom,scoring));
+        assert(ram[base+0x24]==1&&!target_obj[3]&&!target_obj[5]);
+        // Finish player; an unfinished second player must defer the rating.
+        ram[base+0x24]=0;ram[base+0x2e]=1;ram[base+0x2f]=ram[base+0x30]=0;
+        const unsigned other=14*(1-player);
+        ram[other+0x2e]=1;ram[other+0x2f]=ram[other+0x30]=0;
+        assert(score_022673(ram,target_obj,rom,Event{0x2004,0,0,0,0,target,0},scoring,mod0,parity0));
+        assert(ram[base+0x24]==Empty&&target_obj[3]==2&&scoring.ratings.empty());
+        // Re-arm a final isolated count to exercise the completion branch.
+        ram[base+0x24]=0;ram[base+0x2e]=1;ram[other+0x2e]=0;
+        assert(score_022673(ram,target_obj,rom,Event{0x2004,0,0,0,0,target,0},scoring,mod0,parity0));
+        assert(scoring.ratings.size()==1&&scoring.ratings[0][1]==4000);
+    }
+    for(Word e1=0;e1<32;++e1)for(Word e2=0;e2<32;++e2){
+        assert(completion_grade_022839(false,e1,e2)==(e1<5?2:e1<11?1:0));
+        assert(completion_grade_022839(true,e1,e2)==(e1<e2?2:e1==e2?1:0));
+    }
     std::cout<<checks<<" candidate states and lifecycle checks passed\n";
 }
