@@ -72,7 +72,7 @@ Spawn select_0232CA(std::span<const Word> ram, std::span<const Word> obj,
         return ram[b+1+i];
     };
     const auto t1=target(0x24),t2=target(0x32);
-    if(!t1 || !t2 || (r1&&*t1==Empty) || (two&&r2&&*t2==Empty)) return {};
+    if(!t1 || !t2) return {};
     unsigned total=0,c1=0,c2=0,speed3=0;
     std::optional<unsigned> free;
     for(unsigned i=0;i<4;++i) {
@@ -87,7 +87,7 @@ Spawn select_0232CA(std::span<const Word> ram, std::span<const Word> obj,
     if(!free || total >= (hard||two?4u:3u)) return {SpawnResult::Idle};
     Word shape=Empty;
     if(!two) {
-        if(c1==0 && *t1!=Empty) shape=*t1;
+        if(c1==0) {if(*t1==Empty)return {SpawnResult::Idle};shape=*t1;}
         else {
             if(!(parity&1)) return {SpawnResult::Idle};
             auto m=modulo(6); if(!m||*m>=6)return {};
@@ -99,14 +99,15 @@ Spawn select_0232CA(std::span<const Word> ram, std::span<const Word> obj,
         shape=*t2;
     } else {
         if(!(parity&1))return {SpawnResult::Idle};
-        // Retail scratch holds four alternatives. Do not invent behavior
-        // for malformed/duplicate or absent target IDs in this branch.
-        if(*t1>=6 || *t2>=6 || *t1==*t2) return {};
-        std::array<Word,4> options{}; unsigned n=0;
+        // The raw stack has two additional unused words after the four
+        // normal alternatives. Preserve the 5/6 alternatives when a
+        // target is temporarily absent or a player has finished.
+        std::array<Word,6> options{}; unsigned n=0;
         for(Word s=0;s<6;++s)if(s!=*t1&&s!=*t2)options[n++]=s;
         auto m=modulo(word(n));if(!m||*m>=n)return {};
         shape=options[*m];
     }
+    if(shape==Empty)return {SpawnResult::Idle};
     const Word speed=speed3>1?(hard?4:word(2+(parity&1))):3;
     const unsigned b=slot_base(*free);
     const Word x=obj[0x1e + side];
