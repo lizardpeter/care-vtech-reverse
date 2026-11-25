@@ -8,7 +8,7 @@ namespace care::runtime::startup {
 // with tag zero; those are legitimate non-target sprites in this scene.
 struct AlphabetContact {bool ok{};Word type{};std::array<Word,2> key{};bool any{};};
 inline AlphabetContact alphabet_contact(std::span<Word> r,Word sprite) noexcept {
-    shape::PairedSpriteKernels k(r,true);
+    shape::PairedSpriteKernels k(r,true,true);
     const auto begin=shape::collision_begin_00F559(r,sprite,k);if(!begin)return {};
     if(!*begin)return {true};
     for(unsigned i=0;i<101;++i){const auto next=shape::collision_next_00F596(r,k);if(!next)return {};

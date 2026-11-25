@@ -11,10 +11,11 @@ inline constexpr bool generic_menu_mode(Word mode) noexcept {
 inline constexpr bool rating_mode(Word mode) noexcept {
     return mode==0x21||mode==0x22||mode==0x23||mode==0x26;
 }
+inline constexpr bool alphabet_mode(Word mode) noexcept {return mode==0x12;}
 inline constexpr bool number_matching_mode(Word mode) noexcept {return mode==0x18||mode==0x19;}
 inline constexpr bool shape_sorter_mode(Word mode) noexcept {return mode>=0x14&&mode<=0x17;}
 inline constexpr bool admitted_scene_mode(Word mode) noexcept {
-    return !mode||generic_menu_mode(mode)||mode==0x13||shape_sorter_mode(mode)||number_matching_mode(mode)||rating_mode(mode);
+    return !mode||generic_menu_mode(mode)||mode==0x13||alphabet_mode(mode)||shape_sorter_mode(mode)||number_matching_mode(mode)||rating_mode(mode);
 }
 // 0294D8 -> 0160EE/016182/01610D: cold, empty settings-store path.
 // Existing saved records stop here; packed-record update and eviction are
@@ -160,7 +161,7 @@ inline std::optional<SceneEntry> scene_entry_00C3C6(std::span<Word> r,
 // selects the loaded resource tables. No sample playback is implied.
 inline bool start_opening_music_01C7D1(std::span<Word> r,Word id,Word gain,Word priority=0x7FF0) noexcept {
     using namespace menu_native;
-    if(!near_room(r,0x3405)||r[0x2178]!=1||(r[0x2232]&1)||r[0x2199]!=0xFFFF||(id!=0x8004&&id!=0x8003&&id!=0x8006&&id!=0x8001&&id!=0x800E&&id!=0x800F&&!(id>=0x8013&&id<=0x801A&&id!=0x8017))||!room(r,0x80BE5,2))return false;
+    if(!near_room(r,0x3405)||r[0x2178]!=1||(r[0x2232]&1)||r[0x2199]!=0xFFFF||(id!=0x8004&&id!=0x8003&&id!=0x8006&&id!=0x8001&&id!=0x800C&&id!=0x800E&&id!=0x800F&&!(id>=0x8013&&id<=0x801A&&id!=0x8017))||!room(r,0x80BE5,2))return false;
     const auto table=far(r[0x80BE6],r[0x80BE5]);
     const unsigned slot=2u*(id&0x7FFF);
     if(!table||!room(r,*table+slot,2))return false;
@@ -178,13 +179,13 @@ inline bool start_opening_music_01C7D1(std::span<Word> r,Word id,Word gain,Word 
 // rings are admitted by this path.
 inline bool finish_opening_pages_00C809(std::span<Word> r) noexcept {
     using namespace menu_native;
-    if(!near_room(r,0x3E03)||!admitted_scene_mode(r[0x2052])||r[0x201A]||(r[0x2085]&&!rating_mode(r[0x2052])&&!shape_sorter_mode(r[0x2052])))return false;
+    if(!near_room(r,0x3E03)||!admitted_scene_mode(r[0x2052])||r[0x201A]||(r[0x2085]&&!rating_mode(r[0x2052])&&!shape_sorter_mode(r[0x2052])&&!alphabet_mode(r[0x2052])))return false;
     std::array<std::uint32_t,2> source{};
     for(unsigned i=0;i<2;++i){
         const auto p=0x201D+16*i,cam=0xDDE + 8*i;
         const auto src=far(r[0x2043+i],r[0x2041+i]);
         if(!src||*src<0x8000||!room(r,*src,512)||r[p+6]!=16||r[p+7]!=16||(r[p+8]<16||r[p+9]!=32)||
-           r[cam]||r[cam+1]||(r[0x2052]!=0x13&&(r[cam+4]||r[cam+5]))||r[p]>=0x2800||512u>0x2800u-r[p])return false;
+           r[cam]||(!alphabet_mode(r[0x2052])&&r[cam+1])||(r[0x2052]!=0x13&&!alphabet_mode(r[0x2052])&&(r[cam+4]||r[cam+5]))||r[p]>=0x2800||512u>0x2800u-r[p])return false;
         source[i]=*src;
     }
     // Explicit logical video clock quantum, not an original ISR or timing claim.
@@ -196,7 +197,9 @@ inline bool finish_opening_pages_00C809(std::span<Word> r) noexcept {
         r[0x208C]=static_cast<Word>(source[i]);r[0x208D]=static_cast<Word>(source[i]>>16);
         r[0x208E]=32;r[0x208F]=16;r[0x2090]=dest;r[0x2091]=32;r[0x2092]=16;
         r[0x2093]=32;r[0x2094]=16;r[0x2095]=r[0x2096]=r[0x2097]=r[0x2098]=0;
-        for(unsigned y=0;y<16;++y)std::copy_n(r.begin()+source[i]+32*y,32,r.begin()+dest+32*y);
+        if(alphabet_mode(r[0x2052])){const unsigned cam=0xDDE + 8*i;
+            if(!copy_ring_00C982(r,r,{source[i],dest,r[p+9],r[p+8],32,16,unsigned(r[cam]/16)%r[p+9],unsigned(r[cam+1]/16)%r[p+8],0,0,32,16}))return false;
+        }else for(unsigned y=0;y<16;++y)std::copy_n(r.begin()+source[i]+32*y,32,r.begin()+dest+32*y);
         r[0x3E00]=static_cast<Word>(source[i]+512);r[0x3E01]=static_cast<Word>((source[i]+512)>>16);
         r[0x3E02]=0;r[0x3E03]=static_cast<Word>(dest+512);r[p+4]=r[p+5]=0;
     }

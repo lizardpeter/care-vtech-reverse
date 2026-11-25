@@ -60,10 +60,11 @@ struct Session {
     bool shape_receiver(unsigned p)const noexcept {
         return p<2&&startup::shape_sorter_mode(mode())&&receiver(p).table==(p?0xBF5B:0xBF5D);
     }
+    bool held_receiver(unsigned p)const noexcept {return shape_receiver(p)||(p<2&&startup::alphabet_mode(mode())&&receiver(p).table==(p?0xBF5F:0xBF61));}
     bool accepts(unsigned p,Word e)const noexcept {
         if(p>1||failed||!opened)return false;
         const auto rec=receiver(p);
-        if(shape_receiver(p)||(startup::number_matching_mode(mode())&&rec.table==(p?0xB693:0xB695))||((startup::shape_sorter_mode(mode())||startup::number_matching_mode(mode()))&&rec.table==(p?0xBF63:0xBF65)))return true;
+        if((startup::alphabet_mode(mode())&&rec.table==(p?0xBF5F:0xBF61))||shape_receiver(p)||(startup::number_matching_mode(mode())&&rec.table==(p?0xB693:0xB695))||((startup::shape_sorter_mode(mode())||startup::number_matching_mode(mode())||startup::alphabet_mode(mode()))&&rec.table==(p?0xBF63:0xBF65)))return true;
         if(startup::rating_mode(mode())&&rec.table==(p?0xB57F:0xB581))
             return e==0x2101||e==0x2102||e==0x2104;
         if(p)return false;
@@ -111,7 +112,7 @@ struct Session {
     bool reconcile(unsigned p){
         auto& c=controls[p];const auto rec=receiver(p);
         if(c.owner!=rec){c.sent=0;c.owner=rec;}
-        if(!shape_receiver(p)){c.sent=0;return true;}
+        if(!held_receiver(p)){c.sent=0;return true;}
         const Word desired=c.count?c.held[c.count-1]:0;
         if(c.sent==desired)return true;
         if(c.sent){c.sent=0;if(!post(p,0x2107))return false;}
@@ -126,8 +127,8 @@ struct Session {
             const Word e=event(key);if(!down||!e||!accepts(p,e))return true;
             // Release active movement before modal takeover. Held keys remain
             // tracked and can be re-applied when the original receiver returns.
-            if(shape_receiver(p)&&(e==0x2102||e==0x2104))for(unsigned i=0;i<2;++i){
-                if(shape_receiver(i)&&controls[i].sent){controls[i].sent=0;if(!post(i,0x2107))return false;}
+            if(held_receiver(p)&&(e==0x2102||e==0x2104))for(unsigned i=0;i<2;++i){
+                if(held_receiver(i)&&controls[i].sent){controls[i].sent=0;if(!post(i,0x2107))return false;}
             }
             return post(p,e);
         }
@@ -137,7 +138,7 @@ struct Session {
             if(found<c.count)return true; // host repeats never double-press
             if(c.count==c.held.size())return fail("Direction state overflow");
             c.held[c.count++]=d;
-            if(shape_receiver(p))return reconcile(p);
+            if(held_receiver(p))return reconcile(p);
             // Menu and Color Champion use original discrete press/release.
             if(!accepts(p,0x2105))return true;
             const auto before=receiver(p);
@@ -174,6 +175,7 @@ struct Session {
         std::ostringstream s;s<<"Care Bears - Original native runtime [mode 0x"<<std::hex<<unsigned(mode())<<std::dec;
         if(mode()==0x13)s<<" round "<<ram[0x34]<<'/'<<ram[0x33]<<(ram[0x35]?" waiting":" MOVE")<<" score "<<ram[0x43];
         if(startup::shape_sorter_mode(mode())){s<<" Shape Sorter remaining "<<unsigned(ram[0x2E]+ram[0x2F]+ram[0x30]);if(ram[0x21FD]&2)s<<" / "<<unsigned(ram[0x3C]+ram[0x3D]+ram[0x3E]);}
+        if(startup::alphabet_mode(mode())){s<<" Alphabet Adventure score "<<ram[0x8a]<<" remaining "<<ram[0x88];if(ram[0x21FD]&2)s<<" / "<<ram[0x89];}
         if(startup::number_matching_mode(mode())){s<<" Number Matching remaining "<<ram[0x18];if(ram[0x21FD]&2)s<<" / "<<ram[0x19];}
         s<<']';if(failed)s<<" [stopped]";return s.str();
     }

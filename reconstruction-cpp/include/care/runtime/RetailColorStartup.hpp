@@ -46,7 +46,7 @@ inline bool color_display_construct(std::span<Word> r,std::span<Word> o,
 // 01441F, admitted positive coordinates of mode 13. Keep existing
 // page window until its viewport crosses the aligned ring boundary.
 inline bool color_page_position_01441F(std::span<Word> r,unsigned page,Word x,Word y) noexcept {
-    if(page>=2||!near_room(r,0x22D5)||(r[0x21FE]!=0x13&&!shape_sorter_mode(r[0x21FE])&&!number_matching_mode(r[0x21FE])))return false;
+    if(page>=2||!near_room(r,0x22D5)||(r[0x21FE]!=0x13&&!shape_sorter_mode(r[0x21FE])&&!number_matching_mode(r[0x21FE])&&!alphabet_mode(r[0x21FE])))return false;
     const unsigned p=0xDDE + 8*page;
     if(x>=0x7E00||y>=0x7F00||r[0xDFC+2*page]!=16||r[0xDFD+2*page]!=16)return false;
     auto origin=[](unsigned pos,unsigned old,unsigned view,unsigned window,unsigned unit){
@@ -64,7 +64,7 @@ inline bool color_page_position_01441F(std::span<Word> r,unsigned page,Word x,Wo
 // the complete 32x16 window only when its aligned origin changes;
 // hardware's incremental DMA scheduling is not asserted here.
 inline bool sync_color_pages(std::span<Word> r) noexcept {
-    if((r[0x21FE]!=0x13&&!shape_sorter_mode(r[0x21FE])&&!number_matching_mode(r[0x21FE])))return false;
+    if((r[0x21FE]!=0x13&&!shape_sorter_mode(r[0x21FE])&&!number_matching_mode(r[0x21FE])&&!alphabet_mode(r[0x21FE])))return false;
     for(unsigned i=0;i<2;++i){
         const unsigned p=0x201D+16*i,cam=0xDDE + 8*i;
         if(r[cam+4]==r[p+12]&&r[cam+5]==r[p+13]&&r[cam]==r[p+14]&&r[cam+1]==r[p+15])continue;
