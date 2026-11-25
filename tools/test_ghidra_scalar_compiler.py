@@ -134,6 +134,60 @@ int main() {
         self.assertEqual(metadata['return_type'], 'bool')
         self.assertIn('(a[0] != 0)', code)
 
+    def test_generated_branch_bounds_exhaustive(self):
+        compiler = shutil.which('g++-14') or shutil.which('g++')
+        self.assertIsNotNone(compiler, 'A C++26 compiler is required')
+        source = """uint FUN_010001(uint param_1) {
+ if (DAT_002010 == param_1) {
+   return 1;
+ }
+ return 0;
+}"""
+        code, _ = compile_fn(0x010001, source)
+        boolean, _ = compile_scalar(0x010002, """bool FUN_010002(bool param_1) {
+ return param_1 == 1;
+}""")
+        program = '''#include <array>
+#include <cstdint>
+#include <span>
+using Word=std::uint16_t;
+using Args=std::array<Word,4>;
+struct State {std::span<Word> object;std::span<Word> ram;};
+struct Result {bool ok{};Word value{};};
+''' + code + boolean + '''
+int main() {
+ std::array<Word,1> object{};
+ std::array<Word,0x2011> ram{};
+ State state{object,ram};
+ for(unsigned x=0;x<65536;++x) {
+  ram[0x2010]=static_cast<Word>(x);
+  const auto hit=fn_010001(state,{static_cast<Word>(x)});
+  const auto miss=fn_010001(state,{static_cast<Word>(x+1)});
+  const auto truth=fn_010002(state,{static_cast<Word>(x)});
+  if(!hit.ok||hit.value!=1||!miss.ok||miss.value!=0)return 1;
+  if(!truth.ok||truth.value!=(x!=0))return 2;
+ }
+ for(unsigned n=0;n<=0x2010;++n) {
+  State short_state{object,std::span(ram).first(n)};
+  if(fn_010001(short_state,{0}).ok)return 3;
+ }
+ return 0;
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            directory=Path(temp)
+            src=directory/'abi.cpp'
+            src.write_text(program,encoding='utf-8')
+            for settings in [['-O2'],['-O1','-g','-fsanitize=address,undefined',
+                                       '-fno-omit-frame-pointer','-no-pie']]:
+                binary=directory/'abi'
+                built=subprocess.run([compiler,'-std=c++26','-Wall','-Wextra',
+                                      '-Werror','-pedantic',*settings,str(src),
+                                      '-o',str(binary)],capture_output=True,text=True)
+                self.assertEqual(built.returncode,0,built.stderr)
+                ran=subprocess.run([str(binary)],capture_output=True,text=True)
+                self.assertEqual(ran.returncode,0,ran.stderr)
+
     def test_parser_and_rejection_rules(self):
         self.assertEqual(parenthesize(['1','+','2','*','3']),'(1 + (2 * 3))')
         self.assertEqual(parenthesize(['1','&','3','|','4']),'((1 & 3) | 4)')
