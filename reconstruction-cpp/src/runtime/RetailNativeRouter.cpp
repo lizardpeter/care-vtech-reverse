@@ -43,7 +43,7 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
     RetailObjectHeap heap;
     if(!heap.bind_existing(r)||heap.locked_payload(handle)!=a[0])return false;
     if(!std::equal(a.begin()+1,a.end(),r.begin()+0x22C5))return false;
-    if(shape_sorter_mode(r[0x21FE])&&logical_video_waits&&(shape_scene_dtor(r[record])||r[record]==0xBE45)){
+    if(shape_sorter_mode(r[0x21FE])&&logical_video_waits&&(shape_scene_dtor(r[record])||r[record]==0xBE45||r[record]==0xB7DD)){
         const Word desc=r[record],lo=r[record+2],hi=r[record+3];
         auto stop=[&](std::uint32_t next){blocked_parent=target;blocked_target=next;return false;};
         const auto object=heap.locked_words(handle,r[desc]);if(!object)return stop(target);auto o=*object;
@@ -55,8 +55,11 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
         if(target==0x0225AA||target==0x02A263||target==0x02A122||target==0x0206D2||target==0x023207||target==0x02AF3E||target==0x02B105){
             if((target==0x0225AA||target==0x02A263||target==0x02A122||target==0x0206D2)&&a[1]==lo&&a[2]==hi&&!shape_forget_stream_00CEA0(r,lo,hi))return stop(0x00CEA0);
             if(!release_opening_object(*this,r,lo,hi))return stop(0x021338);
+        }else if(desc==0xB7DD){
+            if(!shape_modal_event(*this,r,o,target,a[1]))return stop(target);
         }else if(desc==0xB27E){
-            if(!shape_bear_event(*this,r,o,target,a[1],a[2]))return stop(target);
+            if(target==0x02950A||target==0x029580){if(!shape_open_modal(*this,r,target==0x02950A?0x1B:0x1A))return stop(target);}
+            else if(!shape_bear_event(*this,r,o,target,a[1],a[2]))return stop(target);
         }else if(desc==0xBDE5&&target==0x02A154){
             if(!svc.advance(o[2]).has_value())return stop(0x00F330);
         }else if(desc==0xBE45){
@@ -519,15 +522,13 @@ bool Router::post_menu_input(delegate::Word event,delegate::Word bits,unsigned p
     if(!logical_video_waits||blocked_target||!startup::near_room(r,0x22D1))return false;
     const bool shapes=startup::shape_sorter_mode(r[0x21FE]);
     if(player>1||(player&&!shapes&&!startup::rating_mode(r[0x21FE])))return false;
-    const bool shape_input=shapes&&r[0x22CD+player]==(player?0xBF5B:0xBF5D);
+    const bool shape_input=shapes&&(r[0x22CD+player]==(player?0xBF5B:0xBF5D)||r[0x22CD+player]==(player?0xBF63:0xBF65));
     const bool color=r[0x21FE]==0x13&&r[0x22CD]==0xB97C;
     const bool rating=startup::rating_mode(r[0x21FE])&&r[0x22CD+player]==(player?0xB57F:0xB581);
     if(rating&&event!=0x2101&&event!=0x2102&&event!=0x2104)return false;
     if(player&&!shape_input&&!rating)return false;
     if(!shape_input&&!color&&!rating&&(!startup::generic_menu_mode(r[0x21FE])||r[0x22CD]!=0xB3A6))return false;
     if(color&&(event==0x2101||event==0x2102||event==0x2104))return false;
-    // The Shape Sorter modal overlay (B7DD) is still unresolved.
-    if(shape_input&&(event==0x2102||event==0x2104))return false;
     if(event!=0x2105&&event!=0x2107&&event!=0x2101&&event!=0x2103&&event!=0x2102&&event!=0x2104)return false;
     if(event==0x2105){if(bits!=0x10&&bits!=0x20&&bits!=1&&bits!=2)return false;}
     else if(bits)return false;
@@ -707,6 +708,7 @@ bool Router::invoke_impl(delegate::Invocation request,
                     request.args[2]==m->spawns[0].arg1&&r[RegistryCount]==count+1&&r[RegistryBase]==0xBB62;
             }
             const bool marker=descriptor==0xBB92&&generic_menu_mode(r[0x21FE])&&!request.args[1]&&!request.args[2]&&menu_stack_record.size()==4;
+            const bool shape_modal=shape_sorter_mode(r[0x21FE])&&descriptor==0xB7DD&&!r[0x21FB]&&!r[0x21FC]&&!request.args[2]&&(request.args[1]==0x1B||request.args[1]==0x1A);
             bool shape_record=false,shape_spawn=false;
             std::uint32_t shape_constructor=0;
             if(shape_sorter_mode(r[0x21FE])){
@@ -730,7 +732,7 @@ bool Router::invoke_impl(delegate::Invocation request,
             const bool color_scroll=color&&descriptor==0xBE45&&request.args[1]==0x101&&!request.args[2]&&r[RegistryCount]==6;
             const bool color_game=color&&descriptor==0xB9D8&&!request.args[1]&&!request.args[2]&&r[RegistryCount]==7;
             const bool color_display=color&&!request.args[2]&&((descriptor==0xBC2F&&!request.args[1]&&r[RegistryCount]==8)||(descriptor==0xBE15&&request.args[1]==10&&r[RegistryCount]==9));
-            if((!root&&!child&&!intro&&!menu_child&&!menu&&!marker&&!color_player&&!color_scroll&&!color_game&&!color_display&&!shape_record&&!shape_spawn)||!near_room(r,descriptor,4)||
+            if((!root&&!child&&!intro&&!menu_child&&!menu&&!marker&&!color_player&&!color_scroll&&!color_game&&!color_display&&!shape_record&&!shape_spawn&&!shape_modal)||!near_room(r,descriptor,4)||
                r[descriptor]==0||r[descriptor]>0x100||r[descriptor+1]>32)return false;
             const auto identity=invoke_value(delegate::Invocation{0x023CC1,{}});
             if(!identity||*identity==0||*identity>0xFFFF)return false;
@@ -769,12 +771,12 @@ bool Router::invoke_impl(delegate::Invocation request,
                 if(!existing)return false;
                 const auto locked=*existing?existing:invoke_value({0x023E46,handle});
                 if(!locked||!*locked||*locked>0xFFFF)return false;
-                if(*ctor!=((shape_record||shape_spawn)?shape_constructor:root?0x024D27u:child?0x02964Cu:intro?0x028A27u:(menu_child||marker)?0x026AD5u:color_player?0x014C58u:color_scroll?0x028D44u:color_game?0x017DF8u:color_display?(descriptor==0xBC2F?0x02B123u:0x0273E7u):0x0186EEu)){blocked_parent=0x0212CC;blocked_target=*ctor;return false;}
+                if(*ctor!=(shape_modal?0x028194u:(shape_record||shape_spawn)?shape_constructor:root?0x024D27u:child?0x02964Cu:intro?0x028A27u:(menu_child||marker)?0x026AD5u:color_player?0x014C58u:color_scroll?0x028D44u:color_game?0x017DF8u:color_display?(descriptor==0xBC2F?0x02B123u:0x0273E7u):0x0186EEu)){blocked_parent=0x0212CC;blocked_target=*ctor;return false;}
                 RetailObjectHeap heap;
                 if(!heap.bind_existing(r))return false;
                 auto object=heap.locked_words(handle[0],r[descriptor]);
                 if(!object)return false;
-                if(shape_record||shape_spawn){
+                if(shape_record||shape_spawn||shape_modal){
                     blocked_parent=*ctor;blocked_target=*ctor;
                     ShapeSorterServices svc{*this,r};
                     const auto result=shape_record?shape_construct_record(r,*object,descriptor,key_low,key_high,0x40000u+request.args[2]-1,svc):

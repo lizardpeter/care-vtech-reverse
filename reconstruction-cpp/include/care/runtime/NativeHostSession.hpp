@@ -63,7 +63,7 @@ struct Session {
     bool accepts(unsigned p,Word e)const noexcept {
         if(p>1||failed||!opened)return false;
         const auto rec=receiver(p);
-        if(shape_receiver(p))return e!=0x2102&&e!=0x2104;
+        if(shape_receiver(p)||(startup::shape_sorter_mode(mode())&&rec.table==(p?0xBF63:0xBF65)))return true;
         if(startup::rating_mode(mode())&&rec.table==(p?0xB57F:0xB581))
             return e==0x2101||e==0x2102||e==0x2104;
         if(p)return false;
@@ -122,7 +122,15 @@ struct Session {
     bool key(Input key,bool down,unsigned p=0){
         if(p>1||!opened||failed)return false;
         const Word d=direction(key);
-        if(!d){const Word e=event(key);return !down||!e||!accepts(p,e)||post(p,e);}
+        if(!d){
+            const Word e=event(key);if(!down||!e||!accepts(p,e))return true;
+            // Release active movement before modal takeover. Held keys remain
+            // tracked and can be re-applied when the original receiver returns.
+            if(shape_receiver(p)&&(e==0x2102||e==0x2104))for(unsigned i=0;i<2;++i){
+                if(shape_receiver(i)&&controls[i].sent){controls[i].sent=0;if(!post(i,0x2107))return false;}
+            }
+            return post(p,e);
+        }
         auto& c=controls[p];
         unsigned found=0;while(found<c.count&&c.held[found]!=d)++found;
         if(down){

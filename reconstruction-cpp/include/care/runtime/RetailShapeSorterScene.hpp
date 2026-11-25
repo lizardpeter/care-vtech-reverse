@@ -205,6 +205,71 @@ bool shape_bear_event(RouterLike& router,std::span<Word> r,std::span<Word> o,
     }
 }
 
+// B7DD pause/exit modal; raw 028194 pushes group 0F, owner key,
+// x=0 and y=-16. Its original screen-relative six-sprite artwork is
+// allocated on the same live sprite bus as the activity.
+template<class Services>
+bool shape_modal_construct(std::span<Word> o,Word lo,Word hi,Word next,Services& svc) noexcept {
+    if(o.size()!=10||(next!=0x1b&&next!=0x1a))return false;
+    o[0]=lo;o[1]=hi;o[8]=next;o[6]=0xffff;
+    std::fill_n(o.begin()+2,4,Word{0});o[7]=0;
+    auto i=svc.create(0xf,lo,hi,0,0xfff0);if(!i)return false;
+    o[6]=*i;return svc.set_frame(*i,0,0)&&svc.transfer(*i);
+}
+// 02950A / 029580. The modal is created before the broadcast pause and
+// targeted 2013 activation events; do not replace the original queue.
+template<class RouterLike>
+bool shape_open_modal(RouterLike& router,std::span<Word> r,Word next) noexcept {
+    if(r[0x21fb]||r[0x21fc])return true;
+    if(next!=0x1b&&next!=0x1a)return false;
+    if(next==0x1b){const std::array<Word,1> stop{15};if(!router.invoke({0x025B3F,stop}))return false;}
+    const std::array<Word,3> args{0xb7dd,next,0};
+    const auto key=router.invoke_value({0x0212CC,args});if(!key||!*key)return false;
+    r[0x21fb]=Word(*key);r[0x21fc]=Word(*key>>16);
+    ShapeSorterServices svc{router,r};
+    return svc.post({0x2014,0,0,0,0,0,0})&&svc.post({0x2013,r[0x21fb],r[0x21fc],0,0,0,0});
+}
+// Raw 0281F2..028349. Pause/resume and exit are real queued events.
+// All sprite, input registration and heap actions are the existing services.
+template<class RouterLike>
+bool shape_modal_event(RouterLike& router,std::span<Word> r,std::span<Word> o,
+                       std::uint32_t target,Word a) noexcept {
+    if(o.size()!=10||o[0]!=r[0x21fb]||o[1]!=r[0x21fc]||o[6]>=100||o[7]>1||
+       (o[8]!=0x1b&&o[8]!=0x1a))return false;
+    ShapeSorterServices svc{router,r};
+    auto cue=[&](Word id){return svc.effect(id,0x7f,0x2f,0x8002);};
+    auto sound=[&](Word id){return svc.effect(id,0x46,0x3f,1);};
+    auto close=[&](bool leave){
+        if(leave){
+            if(o[8]==0x1a)r[0x21ff]=Word((r[0x21ff]&0xfff3)+4);
+            if(!svc.post({0x2003,r[0x2209],r[0x220a],o[8],0x2008,0,0}))return false;
+        }else if(!svc.post({0x2015,0,0,0,0,0,0}))return false;
+        // 021338 removes the current object; don't dereference o afterwards.
+        if(!release_opening_object(router,r,r[0x21fb],r[0x21fc]))return false;
+        r[0x21fb]=r[0x21fc]=0;return true;
+    };
+    switch(target){
+    case 0x0281f2:{
+        o[9]=1;const std::array<Word,4> first{o[0],o[1],0xbf65,0};
+        if(!router.invoke({0x0242ae,first}))return false;
+        if((r[0x21fd]&2)&&(r[0x21ff]&0xc)==4){const std::array<Word,4> second{o[0],o[1],0xbf63,0};if(!router.invoke({0x0242f1,second}))return false;}
+        return true;}
+    case 0x028223:return sound(0xc01c)&&close(o[7]!=0);
+    case 0x02827e:return cue(0x200b);
+    case 0x028291:return close(false);
+    case 0x0282ae:o[9]=1;return true;
+    case 0x0282b7:{
+        if(!o[9])return true;
+        const Word old=o[7];
+        if(a&0x10)o[7]=0;else if(a&0x20)o[7]=1;
+        o[9]=0;
+        if(old==o[7])return sound(0xc004);
+        return sound(0xc01b)&&cue(o[7]?0x2007:0x2006)&&svc.set_frame(o[6],0,o[7])&&svc.transfer(o[6]);}
+    case 0x028349:return sound(0xc004);
+    default:return false;
+    }
+}
+
 enum class ShapeConstruct {Failed,Created,QueuedRemoval,Unhandled};
 // 0224CC/02311C/02053C/02A01A/02A160/02AE6F/02B046.
 // The ROM type-code jump tables BE65 and BDB4 supply index 0/1/2;
@@ -296,6 +361,7 @@ ShapeConstruct shape_construct_spawn(std::span<Word> r,std::span<Word> o,
         Word descriptor,Word low,Word high,Word a,Word b,Services& svc) noexcept {
     using C=ShapeConstruct;
     if(!near_room(r,0x21fd)||!menu_native::room(r,descriptor)||o.size()!=r[descriptor])return C::Failed;
+    if(descriptor==0xb7dd)return !b&&shape_modal_construct(o,low,high,a,svc)?C::Created:C::Failed;
     if(descriptor==0xbab8){
         if(o.size()!=8||a>=4||b)return C::Failed;
         o[1]=0xffff;o[0]=a;

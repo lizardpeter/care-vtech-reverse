@@ -95,9 +95,9 @@ inline bool release_opening_object(RouterLike& router,std::span<Word> r,Word low
     unsigned i=found.value,p=record_at(i);const Word descriptor=r[p],handle=r[p+4];
     const auto key=std::uint32_t(low)|(std::uint32_t(high)<<16);
     const unsigned identity=(low&0x3FFu);
-    if((key>>10)!=descriptor||!identity||identity>512||(descriptor!=0xBC6B&&descriptor!=0xB99C&&descriptor!=0xBB92&&descriptor!=0xB4D4&&descriptor!=0xB3A8&&descriptor!=0xB9D8&&descriptor!=0xBC2F&&descriptor!=0xBE15&&descriptor!=0xBE45&&!shape_scene_dtor(descriptor)))return false;
+    if((key>>10)!=descriptor||!identity||identity>512||(descriptor!=0xBC6B&&descriptor!=0xB99C&&descriptor!=0xBB92&&descriptor!=0xB4D4&&descriptor!=0xB3A8&&descriptor!=0xB9D8&&descriptor!=0xBC2F&&descriptor!=0xBE15&&descriptor!=0xBE45&&descriptor!=0xB7DD&&!shape_scene_dtor(descriptor)))return false;
     const auto dtor=menu_native::target(r,r[descriptor+3]);
-    if(!dtor||*dtor!=(shape_scene_dtor(descriptor)?shape_scene_dtor(descriptor):descriptor==0xBC6B?0x029789u:descriptor==0xB99C?0x028AE2u:descriptor==0xBB92?0x026CFCu:descriptor==0xB3A8?0x014DADu:descriptor==0xB9D8?0x017E7Fu:descriptor==0xBC2F?0x02B18Fu:descriptor==0xBE15?0x02741Eu:descriptor==0xBE45?0x028E1Bu:0x018744u))return false;
+    if(!dtor||*dtor!=(shape_scene_dtor(descriptor)?shape_scene_dtor(descriptor):descriptor==0xBC6B?0x029789u:descriptor==0xB99C?0x028AE2u:descriptor==0xBB92?0x026CFCu:descriptor==0xB3A8?0x014DADu:descriptor==0xB9D8?0x017E7Fu:descriptor==0xBC2F?0x02B18Fu:descriptor==0xBE15?0x02741Eu:descriptor==0xBE45?0x028E1Bu:descriptor==0xB7DD?0x0281E1u:0x018744u))return false;
     RetailObjectHeap heap;if(!heap.bind_existing(r))return false;
     const auto existing=heap.locked_payload(handle);
     const auto payload=existing?existing:heap.lock(handle);if(!payload)return false;
@@ -114,7 +114,9 @@ inline bool release_opening_object(RouterLike& router,std::span<Word> r,Word low
         const std::array<Word,3> args{low,high,(*o)[k]};if(!router.invoke({0x026E30,args}))return false;
         (*o)[k]=0xFFFF;return true;
     };
-    if(shape_scene_dtor(descriptor)){
+    if(descriptor==0xB7DD){
+        if((*o)[6]!=0xFFFF&&!release_opening_sprite(router,r,(*o)[6]))return false;
+    }else if(shape_scene_dtor(descriptor)){
         if(descriptor==0xB8E1&&!cancel_timer(1))return false;
         const unsigned k=descriptor==0xB8E1||descriptor==0xBEEA?0:descriptor==0xBAB8?1:2;
         if((*o)[k]!=0xFFFF&&!release_opening_sprite(router,r,(*o)[k]))return false;
