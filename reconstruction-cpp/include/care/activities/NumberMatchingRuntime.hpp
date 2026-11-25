@@ -106,4 +106,52 @@ inline Selection classify_013C04(std::span<const Word> r,std::span<const Word> o
     if(r[b]==Empty)return Selection::Invalid;
     return r[a+1]==r[b+1]?Selection::Match:Selection::Mismatch;
 }
+// State writes in 013C04, split from the audio, sprite and queued-event
+// operations. Match effects retain both cell indices for their later 2036
+// animations; those operations are not performed by this state-only slice.
+struct SelectionChange {
+    Selection result{Selection::Invalid};
+    Cell current{},first{};
+    Word identity{Empty};
+};
+inline SelectionChange apply_selection_state_013C04(std::span<Word> r,std::span<Word> o) noexcept {
+    const auto result=classify_013C04(r,o);
+    if(result==Selection::Invalid||result==Selection::Busy||result==Selection::NoCursor||result==Selection::Removed)return {result};
+    const unsigned player=o[4];
+    const Cell current{player,o[10],o[9]},first{player,o[12],o[11]};
+    const auto a=cell_word(current);const Word identity=r[a+1];
+    if(identity>=((r[0x21fd]&1)?10:5))return {};
+    switch(result){
+    case Selection::First:o[11]=o[9];o[12]=o[10];break;
+    case Selection::Cancel:o[11]=o[12]=Empty;break;
+    case Selection::Mismatch:++r[0x16+player];break;
+    case Selection::Match:
+        if(!r[0x18+player])return {};
+        r[a]=r[cell_word(first)]=Empty;
+        o[11]=o[9];o[12]=o[10];o[9]=o[10]=Empty;o[3]=0;
+        --r[0x18+player];++r[0x1a+player];break;
+    default:return {};
+    }
+    return {result,current,first,identity};
+}
+// 013EA5: the animation acknowledgement decides whether to keep the
+// board, redeal after three matches, or finish the player. A paused
+// receiver defers the acknowledgement in object word 15h.
+enum class Ack {Invalid,Deferred,ContinueBoard,Redeal,PlayerFinished,GameFinished};
+inline Ack acknowledge_013EA5(std::span<Word> r,std::span<Word> o) noexcept {
+    if(r.size()<=0x21fd||o.size()!=22||o[4]>1||(o[4]&&!(r[0x21fd]&2)))return Ack::Invalid;
+    if(o[0x14]){o[0x15]=1;return Ack::Deferred;}
+    const unsigned p=o[4];
+    if(!r[0x18+p]||r[0x1a+p]%3==0){o[9]=o[10]=o[11]=o[12]=Empty;}
+    if(!r[0x18+p]){o[5]=1;return r[0x19-p]?Ack::PlayerFinished:Ack::GameFinished;}
+    if(r[0x1a+p]%3==0)return Ack::Redeal;
+    const Cell previous{p,o[12],o[11]};
+    if(!valid_cell(previous,bool(r[0x21fd]&2)))return Ack::Invalid;
+    o[3]=1;o[9]=o[11];o[10]=o[12];o[11]=o[12]=Empty;
+    return Ack::ContinueBoard;
+}
+inline constexpr Word rating_013EA5(bool two,Word errors0,Word errors1) noexcept {
+    if(two)return errors0==errors1?1:errors0<errors1?2:0;
+    return errors0<2?2:errors0<5?1:0;
+}
 } // namespace care::activities::number_native

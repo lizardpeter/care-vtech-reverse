@@ -47,6 +47,9 @@ struct ShapeSorterServices {
         if(!t||*t>=50)return {};
         return Word(*t);
     }
+    bool cancel_timer(Word low,Word high,Word slot) noexcept {
+        const std::array<Word,3> args{low,high,slot};return router.invoke({0x026E30,args});
+    }
     std::optional<Word> sprite_timer(unsigned p,Word delay,Word animation) noexcept {
         if(!delay)return {};
         const std::array<Word,4> args{ram[p+2],ram[p+3],delay,animation};
