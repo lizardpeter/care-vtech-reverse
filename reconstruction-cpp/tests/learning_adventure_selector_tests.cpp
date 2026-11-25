@@ -1,4 +1,5 @@
 #include <care/runtime/RetailMenuFlow.hpp>
+#include <care/runtime/LearningAdventureRuntime.hpp>
 
 #include <array>
 #include <cstdint>
@@ -108,6 +109,71 @@ int main() {
     CHECK(rt::learning_adventure_mode_for_index(5, rt::PersistentState{}, 0, 0) ==
           std::nullopt);
 
-    std::cout << "5 selector entries, prompt/resource mappings, all completion combinations, "
-                 "navigation transitions, Funshine parity, and all 65,536 persistent words passed\n";
+    // One source-backed contract ties each selected character to its objective,
+    // saved completion bit, and activity-specific completion interstitial.
+    constexpr std::array<rt::LearningAdventureObjectiveKind, 5> objective_kinds{
+        rt::LearningAdventureObjectiveKind::MatchingPairs,
+        rt::LearningAdventureObjectiveKind::Kites,
+        rt::LearningAdventureObjectiveKind::MissingColors,
+        rt::LearningAdventureObjectiveKind::RequestedNumber,
+        rt::LearningAdventureObjectiveKind::Letters,
+    };
+    constexpr std::array<std::uint16_t, 5> easy_min{9, 12, 4, 8, 12};
+    constexpr std::array<std::uint16_t, 5> easy_max{9, 12, 4, 10, 12};
+    constexpr std::array<std::uint16_t, 5> difficult_min{15, 18, 6, 11, 16};
+    constexpr std::array<std::uint16_t, 5> difficult_max{15, 18, 6, 20, 16};
+    constexpr std::array<std::uint16_t, 5> completion_masks{
+        0x0008, 0x0010, 0x0020, 0x0040, 0x0080
+    };
+    constexpr std::array<std::optional<rt::ModeId>, 5> interstitials{
+        rt::ModeId::FriendCompletionInterstitial,
+        rt::ModeId::ShareCompletionInterstitial,
+        rt::ModeId::TenderheartCompletionInterstitial,
+        std::nullopt,
+        rt::ModeId::FunshineCompletionInterstitial,
+    };
+    for (bool difficult : {false, true}) {
+        rt::PersistentState persistent{};
+        persistent.set_difficult(difficult);
+        for (std::uint8_t index = 0; index < 5; ++index) {
+            const auto contract = rt::learning_adventure_contract_for_index(
+                index, persistent, 0, 0);
+            CHECK(contract.has_value());
+            CHECK(contract->objective == objective_kinds[index]);
+            CHECK(contract->target_min == (difficult ? difficult_min[index] : easy_min[index]));
+            CHECK(contract->target_max == (difficult ? difficult_max[index] : easy_max[index]));
+            CHECK(contract->completion_mask == completion_masks[index]);
+            CHECK(contract->completion_interstitial == interstitials[index]);
+            CHECK(contract->mode == static_cast<rt::ModeId>(
+                index == 0 ? 0x0A : index == 1 ? (difficult ? 0x0C : 0x0B)
+                : index == 2 ? 0x0E : index == 3 ? 0x0D : 0x08));
+        }
+    }
+    const auto odd_funshine=rt::learning_adventure_contract_for_index(
+        4,rt::PersistentState{},0,1);
+    CHECK(odd_funshine&&odd_funshine->mode==rt::ModeId::FunshineA);
+    CHECK(rt::learning_adventure_contract_for_index(5,rt::PersistentState{},0,0)==std::nullopt);
+
+    // Completion routing preserves the five one-hot flags and sends the four
+    // interstitial activities through their original 0x01..0x04 modes.
+    for (std::uint8_t index = 0; index < 5; ++index) {
+        const auto activity=static_cast<rt::LearningAdventureActivity>(index);
+        const auto ordinary=rt::complete_learning_adventure(rt::PersistentState{},activity);
+        CHECK(ordinary.persistent.adventure_complete(
+            static_cast<rt::AdventureActivity>(index)));
+        CHECK(ordinary.immediate_mode==interstitials[index].value_or(rt::ModeId::PostActivityMenu));
+        CHECK(ordinary.post_interstitial_mode==rt::ModeId::PostActivityMenu);
+        rt::PersistentState all_but_one{};
+        for(std::uint8_t other=0;other<5;++other)if(other!=index)
+            all_but_one.set_adventure_complete(static_cast<rt::AdventureActivity>(other));
+        const auto final=rt::complete_learning_adventure(all_but_one,activity);
+        CHECK(final.persistent.all_adventure_activities_complete());
+        CHECK(final.post_interstitial_mode==rt::ModeId::AllAdventureActivitiesComplete);
+        CHECK(final.immediate_mode==interstitials[index].value_or(
+            rt::ModeId::AllAdventureActivitiesComplete));
+    }
+
+    std::cout << "5 selector entries, objective contracts, completion routing, prompt/resource mappings, "
+                 "all completion combinations, navigation transitions, Funshine parity, and all "
+                 "65,536 persistent words passed\n";
 }

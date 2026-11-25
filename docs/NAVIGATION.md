@@ -58,7 +58,21 @@ The official manual's labeled Learning Adventure screen has the same three-over-
 The branch conditions are also explicit:
 
 - Share: saved-state bit `[0x21FD] & 1` selects `0x0B` versus `0x0C`.
-- Funshine: parity/status from `[0x3D2C] + [0x3D2D]` selects `0x06` versus `0x08`.
+- Funshine: parity/status from `[0x3D2C] + [0x3D2D]` selects `0x06` versus `0x08`; even parity selects `0x08`, odd parity selects `0x06`.
+
+### C++26 activity-contract coverage
+
+The native reconstruction now has a shared, source-backed contract for each of the five Learning Adventure entries. It carries the resolved mode, objective kind/range, persistent completion bit, and any activity-specific interstitial:
+
+| activity | objective | Easy | Difficult | completion bit | interstitial |
+|---|---|---:|---:|---:|---:|
+| Friend | matching pairs | 9 | 15 | `0x08` | `0x02` |
+| Share | kites | 12 | 18 | `0x10` | `0x03` |
+| Tenderheart | missing colors | 4 | 6 | `0x20` | `0x04` |
+| Bedtime | requested number | 8–10 | 11–20 | `0x40` | none |
+| Funshine | letters | 12 | 16 | `0x80` | `0x01` |
+
+This is a state/flow contract, not a claim that all five gameplay controller classes have been integrated into the native event router. The direct-entry `MenuSession` remains a menu/visual diagnostic path. Native-host support for class `B448` and the five Learning Adventure gameplay-controller families is still a separate reconstruction task; their handler targets and instance layouts must be recovered before claiming full native playability.
 
 ### Voice-prompt corroboration
 
