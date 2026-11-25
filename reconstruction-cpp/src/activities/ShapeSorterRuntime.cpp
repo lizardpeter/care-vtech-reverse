@@ -47,8 +47,8 @@ std::int16_t retail_b8e1_direction_02324A(
     std::uint16_t generated,
     std::uint16_t reference
 ) noexcept {
-    if (generated > reference) return 1;
-    if (generated < reference) return -1;
+    if (static_cast<std::int16_t>(generated) > static_cast<std::int16_t>(reference)) return 1;
+    if (static_cast<std::int16_t>(generated) < static_cast<std::int16_t>(reference)) return -1;
     return 0;
 }
 
@@ -82,15 +82,15 @@ ShapeSorterPairTick retail_b8e1_advance_pair_0232CA(
 
 bool retail_bab8_begin_201E(
     std::span<std::uint16_t> instance_words,
-    std::uint16_t routing_context0,
-    std::uint16_t payload0
+    std::uint16_t side,
+    std::uint16_t x
 ) noexcept {
     if (instance_words.size() <= 7) return false;
-    // 027F77: state=2, context0->+4, payload0->+5, velocity/step +6=0x28;
+    // 027F77: state=2, payload[0]->+4, payload[2]->+5, initial y +6=0x28;
     // the caller has already prepared the child sprite in +1.
     instance_words[2] = 2;
-    instance_words[4] = routing_context0;
-    instance_words[5] = payload0;
+    instance_words[4] = side;
+    instance_words[5] = x;
     instance_words[6] = 0x28;
     instance_words[3] = 1;
     return true;
@@ -103,7 +103,7 @@ retail_bab8_audio_released_emission(
     if (instance_words.size() <= 4) return std::nullopt;
     return ShapeSorter2010Emission{
         .event_id = ShapeSorterEvent2010,
-        .routing_context0 = instance_words[4],
+        .side = instance_words[4],
     };
 }
 
@@ -114,8 +114,8 @@ ShapeSorter2010DispatchResult retail_b8e1_dispatch_2010(
     if (frame.event_id != ShapeSorterEvent2010) {
         return ShapeSorter2010DispatchResult::IgnoredEvent;
     }
-    // 0232BD consumes param_2, i.e. routing_context[0], not payload[0].
-    const auto offset = shape_sorter_event2010_write_offset(frame.routing_context[0]);
+    // 0232BD consumes param_2, i.e. payload[0], not the receiver key.
+    const auto offset = shape_sorter_event2010_write_offset(frame.payload[0]);
     if (static_cast<std::size_t>(offset) >= coordinator_instance.size()) {
         return ShapeSorter2010DispatchResult::InstanceOutOfBounds;
     }
@@ -156,6 +156,8 @@ bool retail_bab8_pause_2014(std::span<std::uint16_t> instance) noexcept {
 
 bool retail_bab8_resume_2015(std::span<std::uint16_t> instance) noexcept {
     if (instance.size() <= 7) return false;
+    // The active multi-tick resume path requires the animation services.
+    if (instance[3] != 0 && instance[7] > 1) return false;
     instance[7] = 0;
     return true;
 }

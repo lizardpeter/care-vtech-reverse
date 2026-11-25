@@ -11,12 +11,12 @@
 namespace care::activities {
 
 // The 201E and 2010 ABI is expressed in the original seven-word event
-// frame. In particular, BAB8 +4 receives routing_context[0] (param_2),
-// not the BAB8 child handle. B8E1 232BD indexes +0x1A with that same
-// routing-context word.
+// frame. In particular, BAB8 +4 receives payload[0] (param_2),
+// while +5 receives payload[2] (param_4). B8E1 232BD indexes +0x1A
+// with payload[0]; the routing pair identifies the receiver.
 struct ShapeSorter2010Emission final {
     std::uint16_t event_id{ShapeSorterEvent2010};
-    std::uint16_t routing_context0{};
+    std::uint16_t side{};
 };
 
 [[nodiscard]] bool retail_b8e1_construct_prefix(
@@ -57,8 +57,8 @@ struct ShapeSorterPairTick final {
 
 [[nodiscard]] bool retail_bab8_begin_201E(
     std::span<std::uint16_t> instance_words,
-    std::uint16_t routing_context0,
-    std::uint16_t payload0
+    std::uint16_t side,
+    std::uint16_t x
 ) noexcept;
 
 [[nodiscard]] std::optional<ShapeSorter2010Emission>

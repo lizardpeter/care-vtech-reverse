@@ -33,6 +33,8 @@ int main() {
     require(retail_b8e1_direction_02324A(0x60, 0x40) == 1);
     require(retail_b8e1_direction_02324A(0x40, 0x60) == -1);
     require(retail_b8e1_direction_02324A(0x40, 0x40) == 0);
+    require(retail_b8e1_direction_02324A(0xFFFF, 1) == -1);
+    require(retail_b8e1_direction_02324A(1, 0xFFFF) == 1);
     coordinator[0x1A] = coordinator[0x1B] = 1;
     coordinator[0x1C] = 0x4C; coordinator[0x1E] = 0x4B; coordinator[0x20] = 1;
     coordinator[0x1D] = 0xBC; coordinator[0x1F] = 0xBB; coordinator[0x21] = 1;
@@ -48,7 +50,7 @@ int main() {
     require(coordinator[0x1E] == 0x4C && coordinator[0x1F] == 0xBC);
     require(retail_b8e1_resume_2015(coordinator));
 
-    // 027F77 copies event routing_context[0] to BAB8 +4 and payload[0]
+    // 027F77 copies event payload[0] to BAB8 +4 and payload[2]
     // to +5; it does not copy the child handle from +1.
     std::array<std::uint16_t, 8> bab8{};
     bab8[ShapeSorterBab8ChildHandleOffset] = 0x0033;
@@ -58,15 +60,15 @@ int main() {
     require(bab8[1] == 0x0033);
     const auto emitted = retail_bab8_audio_released_emission(bab8);
     require(emitted && emitted->event_id == ShapeSorterEvent2010);
-    require(emitted->routing_context0 == 1);
+    require(emitted->side == 1);
     require(!retail_bab8_begin_201E(std::span(bab8).first(7), 0, 0));
     require(!retail_bab8_audio_released_emission(
         std::span<const std::uint16_t>(bab8).first(4)).has_value());
 
-    // 0232BD uses param_2/routing_context[0], not event payload[0].
+    // 0232BD uses param_2/payload[0], not the receiver key.
     std::array<std::uint16_t, 0x24> b8e1{};
     const auto event = retail_event_frame(
-        emitted->event_id, {emitted->routing_context0, 0}, {9, 8, 7, 6}
+        emitted->event_id, {0x1234, 0x5678}, {emitted->side, 8, 7, 6}
     );
     require(retail_b8e1_dispatch_2010(b8e1, event)
         == ShapeSorter2010DispatchResult::Applied);
@@ -79,11 +81,11 @@ int main() {
     require(retail_b8e1_resume_2015(b8e1));
     b8e1[1] = 0x0042;
     require(retail_b8e1_tick_gate_0001(
-        b8e1, retail_event_frame(1, {0x0042, 0}, {})) == ShapeSorterTickGate::Ready);
+        b8e1, retail_event_frame(1, {0x1234, 0x5678}, {0x0042, 0, 0, 0})) == ShapeSorterTickGate::Ready);
     require(retail_b8e1_tick_gate_0001(
-        b8e1, retail_event_frame(1, {0x0041, 0}, {})) == ShapeSorterTickGate::WrongTimer);
+        b8e1, retail_event_frame(1, {0x0042, 0}, {0x0041, 0, 0, 0})) == ShapeSorterTickGate::WrongTimer);
     require(retail_b8e1_tick_gate_0001(
-        b8e1, retail_event_frame(1, {0x0042, 1}, {})) == ShapeSorterTickGate::NonzeroSecondaryContext);
+        b8e1, retail_event_frame(1, {}, {0x0042, 1, 0, 0})) == ShapeSorterTickGate::NonzeroSecondaryContext);
     require(retail_b8e1_tick_gate_0001(
         b8e1, retail_event_frame(0x2011, {}, {})) == ShapeSorterTickGate::IgnoredEvent);
     require(retail_b8e1_tick_gate_0001(
@@ -93,15 +95,19 @@ int main() {
     // 23238/23241 and 27E63/27E6C are pause/resume latches.
     require(retail_bab8_pause_2014(bab8));
     require(bab8[7] == 1);
+    bab8[7] = 3;
+    require(!retail_bab8_resume_2015(bab8));
+    require(bab8[7] == 3);
+    bab8[7] = 1;
     require(retail_bab8_resume_2015(bab8));
     require(bab8[7] == 0);
 
     // The original CPU's 16-bit indexed address wraps: 0x1A+0xFFFF=0x19.
     require(retail_b8e1_dispatch_2010(
-        b8e1, retail_event_frame(ShapeSorterEvent2010, {0xFFFF, 0}, {})
+        b8e1, retail_event_frame(ShapeSorterEvent2010, {}, {0xFFFF, 0, 0, 0})
     ) == ShapeSorter2010DispatchResult::Applied);
     require(b8e1[0x19] == 1);
     require(retail_b8e1_dispatch_2010(
-        b8e1, retail_event_frame(ShapeSorterEvent2010, {0x20, 0}, {})
+        b8e1, retail_event_frame(ShapeSorterEvent2010, {}, {0x20, 0, 0, 0})
     ) == ShapeSorter2010DispatchResult::InstanceOutOfBounds);
 }
