@@ -142,9 +142,9 @@ ShapeSorterTickGate retail_b8e1_tick_gate_0001(
     if (frame.event_id != 0x0001) return ShapeSorterTickGate::IgnoredEvent;
     if (instance.size() <= ShapeSorterCoordinatorState22Offset
         || instance.size() <= 1) return ShapeSorterTickGate::InstanceTooSmall;
-    if (frame.routing_context[1] != 0) return ShapeSorterTickGate::NonzeroSecondaryContext;
-    if (frame.routing_context[0] != instance[1]) return ShapeSorterTickGate::WrongTimer;
     if (instance[ShapeSorterCoordinatorState22Offset] != 0) return ShapeSorterTickGate::Paused;
+    if (frame.payload[1] != 0) return ShapeSorterTickGate::NonzeroSecondaryContext;
+    if (frame.payload[0] != instance[1]) return ShapeSorterTickGate::WrongTimer;
     return ShapeSorterTickGate::Ready;
 }
 
