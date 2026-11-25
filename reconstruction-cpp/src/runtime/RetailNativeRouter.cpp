@@ -935,7 +935,7 @@ after_startup_core:
         [](const bulk::Entry& e,std::uint32_t addr) noexcept {return e.original_word<addr;});
     if(simple_entry!=simple_entries.end()&&simple_entry->original_word==target){
         if(request.args.size()>bulk::Args{}.size()||
-           (simple_entry->arity!=0xff&&request.args.size()!=simple_entry->arity))return false;
+           request.args.size()!=simple_entry->arity)return false;
         bulk::Args arguments{};
         std::copy(request.args.begin(),request.args.end(),arguments.begin());
         bulk::State state{memory.object,memory.ram};

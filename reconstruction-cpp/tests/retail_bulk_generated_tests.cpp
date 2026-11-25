@@ -13,6 +13,7 @@ int main() {
     CHECK(!table.empty());
     for(std::size_t i=0;i<table.size();++i){
         CHECK(table[i].implementation!=nullptr);
+        CHECK(table[i].arity<=Args{}.size());
         CHECK(table[i].original_word<=0x3fffff);
         if(i)CHECK(table[i-1].original_word<table[i].original_word);
     }
@@ -28,6 +29,7 @@ int main() {
         const auto found=std::lower_bound(table.begin(),table.end(),address,
             [](const Entry& e,std::uint32_t sought){return e.original_word<sought;});
         if(found==table.end()||found->original_word!=address)return false;
+        CHECK(found->arity==0 && found->returns_value);
         const auto result=found->implementation(state,Args{});
         CHECK(result.ok&&result.value==expected);
         return true;

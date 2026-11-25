@@ -74,7 +74,7 @@ def convert_expr(source: str, locals_: dict[str, str], param_types: list[str]) -
             i = int(tok[-1])-1
             if i >= len(param_types): raise ValueError('Invalid parameter number')
             out.append(f'static_cast<std::int16_t>(a[{i}])' if param_types[i] == 'int'
-                       else f'a[{i}]')
+                       else f'(a[{i}] != 0)' if param_types[i] == 'bool' else f'a[{i}]')
         elif tok in locals_:
             out.append(tok)
         elif re.fullmatch(r'(?:0x[0-9a-fA-F]+|[0-9]+)[uU]?', tok):
@@ -167,7 +167,7 @@ def compile_fixed_loop(addr: int, text: str):
     return '\n'.join(code)+'\n', {
         'address': f'0x{addr:06X}', 'sha256': digest,
         'kind': ['bounded_word_loop'], 'ram': addresses, 'object': [],
-        'lines': len(text.splitlines()), 'generator': 'bounded_word_loop_v1'}
+        'lines': len(text.splitlines()), 'generator': 'bounded_word_loop_v1', 'arity': 0, 'return_type': 'void'}
 
 
 def compile_scalar(addr: int, text: str):
@@ -291,4 +291,4 @@ def compile_scalar(addr: int, text: str):
     guard=''
     if addresses: guard=f'  if(s.ram.size() <= 0x{max(addresses):04X}) return {{}};\n'
     cpp=f'// Ghidra source SHA-256: {hashlib.sha256(text.encode()).hexdigest()}\nResult fn_{addr:06X}(State& s, Args a) noexcept {{\n  (void)s; (void)a;\n'+guard+'\n'.join(code)+'\n}\n'
-    return cpp, {'address':f'0x{addr:06X}', 'sha256':hashlib.sha256(text.encode()).hexdigest(), 'kind':['scalar_control'], 'ram':sorted(addresses),'object':[], 'lines':len(lines),'generator':'scalar_control_v1'}
+    return cpp, {'address':f'0x{addr:06X}', 'sha256':hashlib.sha256(text.encode()).hexdigest(), 'kind':['scalar_control'], 'ram':sorted(addresses),'object':[], 'lines':len(lines),'generator':'scalar_control_v1','arity':len(params),'return_type':return_type}

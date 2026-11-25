@@ -9,6 +9,7 @@ import tempfile
 import tarfile
 import unittest
 from generate_ghidra_scalar_cpp import compile_scalar, compile_fixed_loop, parenthesize
+from generate_ghidra_simple_cpp import compile_fn
 
 ROOT=Path(__file__).resolve().parents[1]
 CORPUS=ROOT/'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
@@ -103,6 +104,35 @@ int main() {
             self.assertIn(old,original)
             with self.subTest(old=old,new=new), self.assertRaises(ValueError):
                 compile_fixed_loop(0x028758,original.replace(old,new,1))
+
+    def test_generated_abi_and_condition_guard(self):
+        source = """uint FUN_010001(uint param_1) {
+ if (DAT_002010 == param_1) {
+   return 1;
+ }
+ return 0;
+}"""
+        code, metadata = compile_fn(0x010001, source)
+        self.assertEqual(metadata['arity'], 1)
+        self.assertEqual(metadata['return_type'], 'uint')
+        self.assertEqual(metadata['ram'], [0x2010])
+        self.assertIn('s.ram.size() <= 0x2010', code)
+        for malformed in (
+            source.replace('uint param_1', 'void'),
+            source.replace('return 0;', ''),
+            source.replace('uint FUN_', 'void FUN_'),
+            source.replace('DAT_002010', 'DAT_012010'),
+        ):
+            with self.subTest(source=malformed):
+                with self.assertRaises(ValueError):
+                    compile_fn(0x010001, malformed)
+        boolean = """bool FUN_010002(bool param_1) {
+ return param_1 == 1;
+}"""
+        code, metadata = compile_scalar(0x010002, boolean)
+        self.assertEqual(metadata['arity'], 1)
+        self.assertEqual(metadata['return_type'], 'bool')
+        self.assertIn('(a[0] != 0)', code)
 
     def test_parser_and_rejection_rules(self):
         self.assertEqual(parenthesize(['1','+','2','*','3']),'(1 + (2 * 3))')

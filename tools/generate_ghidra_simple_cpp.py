@@ -52,7 +52,18 @@ def compile_fn(addr,text):
     if 'WARNING:' in text or FUN.search(text.split('{',1)[1]):raise ValueError('not direct')
     if re.search(r'\b(?:goto|while|for|do|switch|break|continue)\b',text):raise ValueError('complex control')
     head=text.split('{',1)[0]
-    if '*' in head or '[' in head:raise ValueError('pointer parameter type')
+    header=re.fullmatch(r'\s*(void|uint|undefined2)\s+FUN_([0-9a-fA-F]{6})\s*\((.*?)\)\s*',head,re.S)
+    if not header or int(header.group(2),16)!=addr:
+        raise ValueError('unsupported simple signature')
+    return_type=header.group(1)
+    parameters=header.group(3).strip()
+    arity=0
+    if parameters and parameters!='void':
+        for arity,parameter in enumerate(parameters.split(','),1):
+            if arity>4 or not re.fullmatch(r'\s*(?:uint|undefined2)\s+param_'+str(arity)+r'\s*',parameter):
+                raise ValueError('unsupported simple parameter ABI')
+    if any(int(n)>arity for n in re.findall(r'\bparam_(\d+)\b',text.split('{',1)[1])):
+        raise ValueError('undeclared argument')
     body=text.split('{',1)[1].rsplit('}',1)[0]
     # Support precisely delimited statements on complete lines. No implicit return.
     lines=[x.strip() for x in body.replace('} else {','}\nelse {').splitlines() if x.strip()]
@@ -89,14 +100,15 @@ def compile_fn(addr,text):
         match=re.fullmatch(r'return(?: (.*))?;',line)
         if match:
             value=match.group(1)
+            if (value is None)!=(return_type=='void'):raise ValueError('return type mismatch')
             if value is None:cpp.append('return {true, 0};')
             else:
                 x=expr(value);cpp.append(f'return {{true, static_cast<Word>({x})}};')
                 needs_ram|=set(int(k,16) for k in re.findall(r's\.ram\[0x([0-9a-f]+)\]',x))
                 style.append('return_value');ops+=1
-            ret=True;continue
+            ret=depth==0;continue
         raise ValueError('unhandled: '+line[:80])
-    if not ret or depth!=0:raise ValueError('missing return/unbalanced')
+    if not ret or depth!=0 or not cpp[-1].startswith('return '):raise ValueError('missing unconditional return/unbalanced')
     if not ops or not any(x in style for x in ('return_value','object_write','ram_write')):raise ValueError('empty routine')
     # Reject Ghidra placeholders that merely `return;` with no behavior.
     if ops==1 and style==['return_value'] and 'return {true, static_cast<Word>(0)}' not in cpp[-1] and 'return {true, static_cast<Word>(1)}' not in cpp[-1]:
@@ -108,7 +120,7 @@ def compile_fn(addr,text):
     if needs_obj:guards.append(f's.object.size() <= 0x{max(needs_obj):X}')
     guard=f"if ({' || '.join(guards)}) return {{}};" if guards else ''
     code=f"// Actual Ghidra SHA-256: {hashlib.sha256(text.encode()).hexdigest()}\nResult fn_{addr:06X}(State& s, Args a) noexcept {{\n  {guard}\n  "+'\n  '.join(cpp)+'\n}\n'
-    return code, {"address":f'0x{addr:06X}',"sha256":hashlib.sha256(text.encode()).hexdigest(),"kind":sorted(set(style)),"ram":sorted(needs_ram),"object":sorted(needs_obj),"lines":len(lines)}
+    return code, {"address":f'0x{addr:06X}',"sha256":hashlib.sha256(text.encode()).hexdigest(),"kind":sorted(set(style)),"ram":sorted(needs_ram),"object":sorted(needs_obj),"lines":len(lines),"arity":arity,"return_type":return_type}
 
 
 def main():
@@ -179,14 +191,14 @@ using Args=std::array<Word,4>;
 struct State{std::span<Word> object;std::span<Word> ram;};
 struct Result{bool ok{};Word value{};};
 using Fn=Result (*)(State&,Args) noexcept;
-struct Entry{std::uint32_t original_word;Fn implementation;std::uint8_t arity{0xff};bool returns_value{};};
+struct Entry{std::uint32_t original_word;Fn implementation;std::uint8_t arity;bool returns_value;};
 '''
     header+=''.join(f'Result fn_{addr:06X}(State&,Args) noexcept;\n' for addr,_,_ in entries)
     header+='std::span<const Entry> functions() noexcept;\ninline constexpr std::size_t FunctionCount='+str(len(entries))+';\n}\n'
     source='#include <care/runtime/RetailBulkReconstruction.hpp>\n#include <care/runtime/RetailDirectBatch.hpp>\n#include <care/runtime/RetailHardwareLeafBatch.hpp>\n#include <array>\nnamespace care::runtime::bulk {\n'
     source+='\n'.join(code for _,code,_ in entries)
     source+='std::span<const Entry> functions() noexcept {\nstatic constexpr std::array<Entry,FunctionCount> entries{{\n'
-    source+=''.join(f'  {{0x{addr:06X},&fn_{addr:06X},{meta.get("arity",255)},{str(meta.get("return_type","void")!="void").lower()}}},\n' for addr,_,meta in entries)
+    source+=''.join(f'  {{0x{addr:06X},&fn_{addr:06X},{meta["arity"]},{str(meta["return_type"]!="void").lower()}}},\n' for addr,_,meta in entries)
     source+='}};return entries;}\n}\n'
     (include_dir/'RetailBulkReconstruction.hpp').write_text(header)
     (out/'RetailBulkReconstruction.cpp').write_text(source)
