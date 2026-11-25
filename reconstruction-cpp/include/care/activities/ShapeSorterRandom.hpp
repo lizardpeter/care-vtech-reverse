@@ -61,8 +61,10 @@ inline Word walk_02720A(std::span<Word> ram,Word cursor,Word& direction,
     return word(x);
 }
 
+inline constexpr bool admitted_permutation_size(Word n) noexcept {return n==4||n==5||n==6||n==10;}
+
 inline bool init_permutation_027370(std::span<Word> ram,Word n) noexcept {
-    if(ram.size()<=0x2308||(n!=4&&n!=6))return false;
+    if(ram.size()<=0x2308||!admitted_permutation_size(n))return false;
     ram[0x21f3]=n;
     const Word random=random_0271C0(ram,0x7fff);
     // 02B96E is signed division; both operands in this channel are positive.
@@ -81,7 +83,7 @@ inline bool init_permutation_027370(std::span<Word> ram,Word n) noexcept {
 inline std::optional<Word> next_permutation_0272F6(std::span<Word> ram) noexcept {
     if(ram.size()<=0x2308)return {};
     const Word n=ram[0x21f3],stride=ram[0x21f4];
-    if((n!=4&&n!=6)||stride<2||stride>n||
+    if(!admitted_permutation_size(n)||stride<2||stride>n||
        (ram[0x21f8]!=Empty&&ram[0x21f8]!=1)||
        (ram[0x21f9]!=Empty&&ram[0x21f9]!=1)||
        ram[0x21f7]>=n)return {};
