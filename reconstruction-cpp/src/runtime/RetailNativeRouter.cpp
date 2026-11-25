@@ -246,7 +246,7 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
             else if(mode==0x10)prompt=0x2003;
             else if(mode==0x11||mode==0x1C){
                 prompt=0x2010;
-                if((r[0x22B8]&3)!=3){r[0x2BB1]=0x56FA;r[0x2BB2]=0x6B9E;selected=0;o[6]=1;}
+                if(!host_second_controller&&(r[0x22B8]&3)!=3){r[0x2BB1]=0x56FA;r[0x2BB2]=0x6B9E;selected=0;o[6]=1;}
             }else if(mode==0x20)prompt=0x214A;
             if(!selected||*selected>=o[6])return stop(target);
             o[4]=*selected;
@@ -302,7 +302,7 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
                     const auto n=shape::counter_modulo(r,Word(choice.count));if(!n)return stop(0x02BB0B);selector=*n;
                 }
                 if(mode!=0x1D&&mode!=0x1A&&mode!=0x1C&&mode!=0x1B&&mode!=0x1E)return stop(target);
-                menu_native::MenuFlowState flow{r[0x21FD],r[0x21FF],0xFFFF,bool(r[0x3D0B]&0x20)};
+                menu_native::MenuFlowState flow{r[0x21FD],r[0x21FF],0xFFFF,bool(host_second_controller||(r[0x3D0B]&0x20))};
                 // Raw 18B21..18B3C: index ONE returns to the selector; index ZERO replays.
                 const auto selected=mode==0x1E?menu_native::MenuTransition{r[0x21FA]==0x13||shape_sorter_mode(r[0x21FA]),Word(o[4]?0x1B:r[0x21FA])}:menu_native::confirm_menu(mode,*config,o[4],flow,selector);
                 if(!selected.ok)return stop(target);
@@ -379,11 +379,15 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
             };
             if(target==0x028A45){
                 const Word mode=r[0x21FE];
-                const Word cue=mode==0?0x2000:mode==0x21?0x2172:mode==0x22?0x2173:mode==0x23?0x2171:0x218C;
+                const Word cue=mode==0?0x2000:mode==0x21?Word((r[0x21FD]&2)?0x2174:0x2172):mode==0x22?Word((r[0x21FD]&2)?0x2175:0x2173):mode==0x23?0x2171:0x218C;
                 const std::array<Word,4> effect{cue,0x7F,0x2F,0x8002};
                 if(!invoke_value({0x0258EA,effect}))return stop(0x0258EA);
                 const std::array<Word,4> input{o[0],o[1],0xB581,0};
                 if(!invoke({0x0242AE,input}))return stop(0x0242AE);
+                if((r[0x21FD]&2)&&(mode==0x21||mode==0x23||mode==0x26)){
+                    const std::array<Word,4> second{o[0],o[1],0xB57F,0};
+                    if(!invoke({0x0242F1,second}))return stop(0x0242F1);
+                }
                 if(o[2]){
                     const std::array<Word,4> timer{o[0],o[1],o[2],0};
                     const auto slot=invoke_value({0x026D55,timer});
@@ -441,7 +445,7 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
             if(!mode||!admitted_scene_mode(mode->raw[0])||!mode->raw[0])return stop(0x024EBD);
             const bool shapes=shape_sorter_mode(mode->raw[0]);
             if((shapes?(mode->raw[3]!=2||mode->raw[4]!=0xB4B5):(mode->raw[3]||mode->raw[4]))||
-               (rating_mode(mode->raw[0])?(mode->count!=1||mode->spawns[0].descriptor!=0xB99C||mode->spawns[0].arg0!=0x1B58||(r[0x21FD]&2)):mode->raw[0]==0x13?(mode->count!=2||mode->spawns[0].descriptor!=0xBE45||mode->spawns[1].descriptor!=0xB9D8):
+               (rating_mode(mode->raw[0])?(mode->count!=1||mode->spawns[0].descriptor!=0xB99C||mode->spawns[0].arg0!=0x1B58):mode->raw[0]==0x13?(mode->count!=2||mode->spawns[0].descriptor!=0xBE45||mode->spawns[1].descriptor!=0xB9D8):
                shapes?(mode->count!=5||mode->spawns[0].descriptor!=0xBE45||mode->spawns[0].arg0!=0x101||mode->spawns[0].arg1):(mode->count!=1||mode->spawns[0].descriptor!=0xB4D4||mode->spawns[0].arg0!=2)))return stop(0x024EBD);
             if(shapes)for(unsigned i=1;i<5;++i)if(mode->spawns[i].descriptor!=0xBAB8||mode->spawns[i].arg0!=i-1||mode->spawns[i].arg1)return stop(0x024EBD);
             const auto header=decode_resource_header(r,mode->resource);if(!header)return stop(0x00C021);
@@ -514,11 +518,12 @@ bool Router::post_menu_input(delegate::Word event,delegate::Word bits,unsigned p
     auto r=memory.ram;
     if(!logical_video_waits||blocked_target||!startup::near_room(r,0x22D1))return false;
     const bool shapes=startup::shape_sorter_mode(r[0x21FE]);
-    if(player>1||(player&&!shapes))return false;
+    if(player>1||(player&&!shapes&&!startup::rating_mode(r[0x21FE])))return false;
     const bool shape_input=shapes&&r[0x22CD+player]==(player?0xBF5B:0xBF5D);
     const bool color=r[0x21FE]==0x13&&r[0x22CD]==0xB97C;
-    const bool rating=startup::rating_mode(r[0x21FE])&&r[0x22CD]==0xB581;
+    const bool rating=startup::rating_mode(r[0x21FE])&&r[0x22CD+player]==(player?0xB57F:0xB581);
     if(rating&&event!=0x2101&&event!=0x2102&&event!=0x2104)return false;
+    if(player&&!shape_input&&!rating)return false;
     if(!shape_input&&!color&&!rating&&(!startup::generic_menu_mode(r[0x21FE])||r[0x22CD]!=0xB3A6))return false;
     if(color&&(event==0x2101||event==0x2102||event==0x2104))return false;
     // The Shape Sorter modal overlay (B7DD) is still unresolved.
@@ -675,7 +680,7 @@ bool Router::invoke_impl(delegate::Invocation request,
             const bool root=descriptor==0xBB62&&request.args[1]==0&&request.args[2]==0&&r[RegistryCount]==0;
             bool child=descriptor==0xBC6B&&request.args[1]==4&&request.args[2]>=0x8132&&request.args[2]<=0x819B&&(request.args[2]-0x8132)%7==0&&r[RegistryCount]==1+(request.args[2]-0x8132)/7&&r[RegistryBase]==0xBB62;
             bool intro=descriptor==0xB99C&&request.args[1]==0xFA0&&request.args[2]==0&&r[RegistryCount]==17&&r[RegistryBase]==0xBB62;
-            if(rating_mode(r[0x21FE])&&!(r[0x21FD]&2)){
+            if(rating_mode(r[0x21FE])){
                 const auto m=menu_native::read_mode(r,r[0x21FE]);if(!m)return false;
                 const auto h=menu_native::decode_resource_header(r,m->resource);if(!h)return false;
                 const auto data=h->address+std::uint32_t(h->raw[0x22])+(std::uint32_t(h->raw[0x23])<<16);
