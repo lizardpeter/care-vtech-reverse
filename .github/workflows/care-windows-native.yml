@@ -1,4 +1,4 @@
-name: Care native Windows x64 diagnostic
+name: Care native Windows x64
 on:
   workflow_dispatch:
   push:
@@ -6,12 +6,18 @@ on:
       - 'reconstruction-cpp/**'
       - 'tools/test_native_*'
       - 'tools/build_rom.py'
+      - 'tools/generate_ghidra_*'
+      - 'tools/native_source_registry.py'
+      - 'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
       - '.github/workflows/care-windows-native.yml'
   pull_request:
     paths:
       - 'reconstruction-cpp/**'
       - 'tools/test_native_*'
       - 'tools/build_rom.py'
+      - 'tools/generate_ghidra_*'
+      - 'tools/native_source_registry.py'
+      - 'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
       - '.github/workflows/care-windows-native.yml'
 permissions:
   contents: read
@@ -33,7 +39,7 @@ jobs:
       - name: Build C++26 native frontend and diagnostics
         shell: msys2 {0}
         run: |
-          cmake -S reconstruction-cpp -B build/windows -G Ninja -DCARE_DIAGNOSTICS_ONLY=ON -DCARE_WINDOWS_MENU_WINDOW=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+          cmake -S reconstruction-cpp -B build/windows -G Ninja -DCARE_DIAGNOSTICS_ONLY=OFF -DCARE_WINDOWS_MENU_WINDOW=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
           cmake --build build/windows --parallel 2
       - name: Run synthetic diagnostics and offscreen GDI self-test
         shell: msys2 {0}
@@ -41,15 +47,17 @@ jobs:
       - name: Check executable architecture and imports
         shell: msys2 {0}
         run: |
-          objdump -f build/windows/care_menu_windows.exe | tee windows-architecture.txt
-          grep -q 'i386:x86-64' windows-architecture.txt
-          objdump -p build/windows/care_menu_windows.exe | grep 'DLL Name:' | tee windows-imports.txt
-          if grep -Ei 'SDL|vulkan|libgcc|libstdc\+\+|libwinpthread' windows-imports.txt; then exit 1; fi
-      - name: Package native diagnostic without cartridge data
+          for exe in care_native_windows care_menu_windows; do
+            objdump -f "build/windows/$exe.exe" | tee "$exe-architecture.txt"
+            grep -q 'i386:x86-64' "$exe-architecture.txt"
+            objdump -p "build/windows/$exe.exe" | grep 'DLL Name:' | tee "$exe-imports.txt"
+            if grep -Ei 'SDL|vulkan|libgcc|libstdc\+\+|libwinpthread' "$exe-imports.txt"; then exit 1; fi
+          done
+      - name: Package native runtime and diagnostic without cartridge data
         shell: msys2 {0}
         run: |
           mkdir -p windows-dist
-          cp build/windows/care_menu_windows.exe tools/build_rom.py reconstruction-cpp/WINDOWS_NATIVE.md windows-imports.txt windows-dist/
+          cp build/windows/care_native_windows.exe build/windows/care_menu_windows.exe tools/build_rom.py reconstruction-cpp/WINDOWS_NATIVE.md care_*-imports.txt care_*-architecture.txt windows-dist/
       - uses: actions/upload-artifact@v4
         with:
           name: care-native-windows-x64

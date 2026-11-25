@@ -96,8 +96,9 @@ LRESULT CALLBACK procedure(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         if(dc)draw_frame(dc,rect,a->pixels);EndPaint(hwnd,&ps);return 0;}
     case WM_ERASEBKGND:return 1;
     case WM_SIZE:InvalidateRect(hwnd,nullptr,FALSE);return 0;
-    case WM_KILLFOCUS:if(!a->session.release_all())a->fail(hwnd);return 0;
+    case WM_KILLFOCUS:if(a->running&&!a->session.release_all())a->fail(hwnd);return 0;
     case WM_KEYDOWN:case WM_KEYUP:{
+        if(!a->running)return 0;
         const bool down=msg==WM_KEYDOWN;
         if(down&&wp==VK_ESCAPE){DestroyWindow(hwnd);return 0;}
         if(auto k=translate(wp)){
@@ -185,7 +186,12 @@ int rom_test(HINSTANCE instance,const std::filesystem::path& rom){
     SendMessageW(hwnd,WM_KILLFOCUS,0,0);
     if(!a->running||s.controls[0].sent||s.controls[1].sent||s.inputs!=inputs+4||!release(VK_RIGHT)||!release('J'))return 3;
     std::array<std::int16_t,9600> pcm{};s.mixer.render(pcm);
-    return s.audio_ready&&std::any_of(pcm.begin(),pcm.end(),[](auto x){return x!=0;})&&!s.router.external_invocations?0:3;
+    if(!s.audio_ready||!std::any_of(pcm.begin(),pcm.end(),[](auto x){return x!=0;}))return 3;
+    const auto shape_mode=s.mode();
+    if(!tap(VK_BACK)||!advance(1)||!s.ram[0x21FB]||!check_blit(a->pixels))return 3;
+    if(!tap(VK_DOWN)||!tap(VK_UP)||!tap(VK_RETURN)||!advance(1)||s.ram[0x21FB]||s.mode()!=shape_mode)return 3;
+    if(!tap('Z')||!advance(1)||!s.ram[0x21FB]||!tap(VK_DOWN)||!tap(VK_RETURN)||!until(0x1A))return 3;
+    return a->running&&!s.router.external_invocations?0:3;
 }
 }
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
