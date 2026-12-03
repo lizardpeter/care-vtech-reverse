@@ -15,7 +15,7 @@ DECL = re.compile(r'(bool|int|uint|undefined2)\s+([a-zA-Z][a-zA-Z0-9_]*)\s*;')
 TYPE = {'bool': 'bool', 'int': 'std::int16_t', 'uint': 'Word', 'undefined2': 'Word'}
 
 
-def parenthesize(tokens: list[str]) -> str:
+def parenthesize(tokens: list[str], *, check_word_operators: bool = False) -> str:
     """Pratt parser preserving C operator precedence with explicit grouping."""
     precedence = {'||': 1, '&&': 2, '|': 3, '^': 4, '&': 5,
                   '==': 6, '!=': 6, '<': 7, '>': 7, '<=': 7, '>=': 7,
@@ -46,6 +46,18 @@ def parenthesize(tokens: list[str]) -> str:
                 break
             pointer += 1
             rhs = expression(level + 1)
+            if check_word_operators and operator in ('<<', '>>', '%'):
+                # Check the entire RHS, not merely its first lexical token.
+                # A source such as x << 1 + 31 is a 32-bit host shift even
+                # though the initial literal is within the guest word.
+                literal = rhs.strip('()').rstrip('uU')
+                if not re.fullmatch(r'(?:0x[0-9a-fA-F]+|[0-9]+)', literal):
+                    raise ValueError('Unproven shift or remainder operand')
+                amount = int(literal, 16 if literal.startswith('0x') else 10)
+                if operator in ('<<', '>>') and amount > 15:
+                    raise ValueError('Unsafe shift amount')
+                if operator == '%' and not 1 <= amount <= 0xffff:
+                    raise ValueError('Unsafe remainder divisor')
             lhs = f'({lhs} {operator} {rhs})'
         return lhs
     result = expression()
@@ -86,13 +98,7 @@ def convert_expr(source: str, locals_: dict[str, str], param_types: list[str]) -
             raise ValueError('Unsupported symbol: ' + tok)
     if not out or out.count('(') != out.count(')'):
         raise ValueError('Invalid expression grouping')
-    if '<<' in out or '>>' in out:
-        for i, tok in enumerate(out):
-            if tok in ('<<','>>') and (i+1>=len(out) or not re.fullmatch(r'(?:0x[0-9a-fA-F]+|[0-9]+)',out[i+1])):
-                raise ValueError('Unbounded shift amount')
-            if tok in ('<<','>>') and int(out[i+1],0)>15:
-                raise ValueError('Unsafe shift amount')
-    return parenthesize(out),addresses
+    return parenthesize(out, check_word_operators=True),addresses
 
 
 # Ghidra emits this carry-tested induction idiom for an original fixed-bank
