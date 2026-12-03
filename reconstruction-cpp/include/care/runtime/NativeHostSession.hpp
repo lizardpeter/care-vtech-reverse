@@ -39,7 +39,7 @@ struct Session {
     care::audio::RetailPcmMixer mixer{bank};
     care::audio::NativeRuntimeAudio audio_bridge{mixer};
     bool audio_ready{},opened{},failed{};
-    std::uint32_t blocked{};
+    std::uint32_t blocked{},blocked_parent{};
     std::string error;
     std::uint64_t quanta{},handlers{},inputs{};
     struct Receiver {Word mode{},table{},lo{},hi{};bool operator==(const Receiver&)const=default;};
@@ -51,7 +51,22 @@ struct Session {
     Session()=default;
     Session(const Session&)=delete;
     Session& operator=(const Session&)=delete;
-    bool fail(const char* why,std::uint32_t address=0){failed=true;error=why;blocked=address;return false;}
+    bool fail(const char* why,std::uint32_t address=0,std::uint32_t parent=0){
+        if(!failed){failed=true;error=why;blocked=address;blocked_parent=parent;}
+        return false;
+    }
+    std::string diagnostic_report() const {
+        std::ostringstream out;
+        out<<"status="<<(failed?"failed":opened?"open":"not-open")<<"\nerror="<<error
+           <<"\nmode=0x"<<std::hex<<unsigned(mode())<<"\nblocked_target=0x"<<blocked
+           <<"\nblocked_parent=0x"<<blocked_parent<<"\nrouter_target=0x"<<router.blocked_target
+           <<"\nrouter_parent=0x"<<router.blocked_parent<<std::dec
+           <<"\nquanta="<<quanta<<"\nhandlers="<<handlers<<"\ninputs="<<inputs
+           <<"\nnative_invocations="<<router.native_invocations
+           <<"\nexternal_invocations="<<router.external_invocations
+           <<"\naudio_ready="<<audio_ready<<"\n";
+        return out.str();
+    }
     void disable_audio() noexcept {audio_ready=false;router.audio_observer=nullptr;router.audio_observer_context=nullptr;}
     Word mode()const noexcept{return ram[0x21FE];}
     Receiver receiver(unsigned p)const noexcept {
@@ -79,7 +94,7 @@ struct Session {
             if(audio_ready&&!audio_bridge.sync(ram))disable_audio();
             if(step.status==startup::StepStatus::Idle)return true;
             if(step.status!=startup::StepStatus::HandlerExecuted)
-                return fail("Native event dispatch stopped",step.blocked_target);
+                return fail("Native event dispatch stopped",step.blocked_target,router.blocked_parent);
             ++handlers;
         }
         return fail("Native event drain budget exhausted",0x0240CA);
@@ -101,11 +116,11 @@ struct Session {
         audio_ready=decode_audio&&bank.load(std::span<const std::uint8_t>(bytes).first(static_cast<std::size_t>(size)));
         if(audio_ready)audio_bridge.attach(router);
         const auto result=boot::probe_02B9A5<true>(router,ram);
-        if(!result.reached_event_loop)return fail("Native startup stopped",result.blocked_target);
+        if(!result.reached_event_loop)return fail("Native startup stopped",result.blocked_target,result.blocked_parent);
         opened=true;return drain()&&refresh();
     }
     bool post(unsigned p,Word e,Word bits=0){
-        if(!router.post_menu_input(e,bits,p))return fail("Native input rejected",router.blocked_target);
+        if(!router.post_menu_input(e,bits,p))return fail("Native input rejected",router.blocked_target,router.blocked_parent);
         ++inputs;return drain();
     }
     // Latest still-held direction wins. Release the old direction before
@@ -158,7 +173,7 @@ struct Session {
     bool advance(unsigned count){
         if(!opened||failed)return false;
         for(unsigned i=0;i<count;++i){
-            if(!router.advance_opening_clock(quanta%4==0))return fail("Native clock stopped",router.blocked_target);
+            if(!router.advance_opening_clock(quanta%4==0))return fail("Native clock stopped",router.blocked_target,router.blocked_parent);
             ++quanta;
             if(!drain()||!reconcile(0)||!reconcile(1))return false;
         }
