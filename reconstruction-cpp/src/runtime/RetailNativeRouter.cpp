@@ -458,10 +458,38 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
         else return stop(target);
         ++native_invocations;return true;
     }
+    // BC1B is also the original new-game scene actor, not only a
+    // Number Matching celebration. Dispatch it through its live owner.
+    if(r[0x21FE]==0x1F&&r[record]==0xBC1B&&logical_video_waits){
+        auto stop=[&](std::uint32_t next){blocked_parent=target;blocked_target=next;return false;};
+        auto object=heap.locked_words(handle,9);if(!object)return stop(target);
+        auto o=*object;ShapeSorterServices svc{*this,r};
+        if(target==0x02672E){
+            if(!release_opening_object(*this,r,o[0],o[1]))return stop(0x021338);
+        }else if(target==0x026711){
+            if(!svc.start(o[2],o[4],o[7]))return stop(0x00F23F);
+            o[8]=1;
+        }else if(target==0x02675F){
+            if(o[8]){
+                // 046D has a distinct scroll/timer phase. Do not silently
+                // substitute the ordinary animation terminal branch.
+                if(o[5]==0x46D)return stop(0x014543);
+                const auto active=svc.advance(o[2]);if(!active)return stop(0x00F330);
+                if(!*active){
+                    o[8]=0;if(!svc.stop(o[2]))return stop(0x00F525);
+                    if(o[5]!=0x8002){
+                        if(!update_single_settings_01610D(r,Word(r[0x21FD]|0x100)))return stop(0x01610D);
+                        if(!svc.post({0x2039,0,0,0,0,0,0}))return stop(0x01C278);
+                    }
+                }
+            }
+        }else return stop(target);
+        ++native_invocations;return true;
+    }
     if(r[record]!=0xBB62){
         auto object=heap.locked_words(handle,5);
         auto stop=[&](std::uint32_t next){blocked_parent=target;blocked_target=next;return false;};
-        if(!object||!logical_video_waits||(r[0x21FE]&&!rating_mode(r[0x21FE])))return stop(target);
+        if(!object||!logical_video_waits||(r[0x21FE]&&!rating_mode(r[0x21FE])&&r[0x21FE]!=0x1F))return stop(target);
         auto o=*object;
         if(r[record]==0xBC6B){
             if(target==0x02974D){
@@ -481,7 +509,9 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
             }else return stop(target);
         }else if(r[record]==0xB99C){
             auto transition=[&](){
-                const std::array<Word,7> next{0x2003,r[0x2209],r[0x220A],Word(r[0x21FE]?0x1E:29),Word(r[0x21FE]?0:0x2020),0,0};
+                const bool new_game=r[0x21FE]==0x1F;
+                if(new_game&&!update_single_settings_01610D(r,Word(r[0x21FD]|0x100)))return false;
+                const std::array<Word,7> next{0x2003,r[0x2209],r[0x220A],Word(new_game?5:r[0x21FE]?0x1E:29),Word(r[0x21FE]?0:0x2020),0,0};
                 return invoke({0x01C278,next});
             };
             if(target==0x028A45){
@@ -789,7 +819,8 @@ bool Router::invoke_impl(delegate::Invocation request,
             const bool root=descriptor==0xBB62&&request.args[1]==0&&request.args[2]==0&&r[RegistryCount]==0;
             bool child=descriptor==0xBC6B&&request.args[1]==4&&request.args[2]>=0x8132&&request.args[2]<=0x819B&&(request.args[2]-0x8132)%7==0&&r[RegistryCount]==1+(request.args[2]-0x8132)/7&&r[RegistryBase]==0xBB62;
             bool intro=descriptor==0xB99C&&request.args[1]==0xFA0&&request.args[2]==0&&r[RegistryCount]==17&&r[RegistryBase]==0xBB62;
-            if(rating_mode(r[0x21FE])){
+            bool new_game_child=false;
+            if(rating_mode(r[0x21FE])||r[0x21FE]==0x1F){
                 const auto m=menu_native::read_mode(r,r[0x21FE]);if(!m)return false;
                 const auto h=menu_native::decode_resource_header(r,m->resource);if(!h)return false;
                 const auto data=h->address+std::uint32_t(h->raw[0x22])+(std::uint32_t(h->raw[0x23])<<16);
@@ -797,7 +828,8 @@ bool Router::invoke_impl(delegate::Invocation request,
                 const unsigned n=r[data+2],q=data+3+7*n;if(!menu_native::room(r,q,2))return false;
                 const unsigned count=r[q],arg=0x40000u+request.args[2];
                 auto in_records=[&](unsigned first,unsigned number){return arg>first&&arg<first+7*number&&(arg-first-1)%7==0&&menu_native::room(r,arg-1,7)&&r[arg-1]==descriptor;};
-                child=descriptor==0xBC6B&&request.args[1]==4&&(in_records(q+2,count)||in_records(data+3,n));
+                child=rating_mode(r[0x21FE])&&descriptor==0xBC6B&&request.args[1]==4&&(in_records(q+2,count)||in_records(data+3,n));
+                new_game_child=r[0x21FE]==0x1F&&descriptor==0xBC1B&&request.args[1]==4&&!n&&in_records(q+2,count);
                 intro=descriptor==0xB99C&&m->count==1&&m->spawns[0].descriptor==descriptor&&request.args[1]==m->spawns[0].arg0&&!request.args[2]&&r[RegistryCount]==1+n+count;
             }
             bool menu_child=false,menu=false;
@@ -849,7 +881,7 @@ bool Router::invoke_impl(delegate::Invocation request,
             const bool color_scroll=color&&descriptor==0xBE45&&request.args[1]==0x101&&!request.args[2]&&r[RegistryCount]==6;
             const bool color_game=color&&descriptor==0xB9D8&&!request.args[1]&&!request.args[2]&&r[RegistryCount]==7;
             const bool color_display=color&&!request.args[2]&&((descriptor==0xBC2F&&!request.args[1]&&r[RegistryCount]==8)||(descriptor==0xBE15&&request.args[1]==10&&r[RegistryCount]==9));
-            if((!root&&!child&&!intro&&!menu_child&&!menu&&!marker&&!color_player&&!color_scroll&&!color_game&&!color_display&&!shape_record&&!shape_spawn&&!shape_modal&&!number_finish&&!alphabet_child)||!near_room(r,descriptor,4)||
+            if((!root&&!child&&!new_game_child&&!intro&&!menu_child&&!menu&&!marker&&!color_player&&!color_scroll&&!color_game&&!color_display&&!shape_record&&!shape_spawn&&!shape_modal&&!number_finish&&!alphabet_child)||!near_room(r,descriptor,4)||
                r[descriptor]==0||r[descriptor]>0x100||r[descriptor+1]>32)return false;
             const auto identity=invoke_value(delegate::Invocation{0x023CC1,{}});
             if(!identity||*identity==0||*identity>0xFFFF)return false;
@@ -888,7 +920,7 @@ bool Router::invoke_impl(delegate::Invocation request,
                 if(!existing)return false;
                 const auto locked=*existing?existing:invoke_value({0x023E46,handle});
                 if(!locked||!*locked||*locked>0xFFFF)return false;
-                if(*ctor!=(number_finish?0x0265E9u:shape_modal?0x028194u:(shape_record||shape_spawn||alphabet_child)?shape_constructor:root?0x024D27u:child?0x02964Cu:intro?0x028A27u:(menu_child||marker)?0x026AD5u:color_player?0x014C58u:color_scroll?0x028D44u:color_game?0x017DF8u:color_display?(descriptor==0xBC2F?0x02B123u:0x0273E7u):0x0186EEu)){blocked_parent=0x0212CC;blocked_target=*ctor;return false;}
+                if(*ctor!=((number_finish||new_game_child)?0x0265E9u:shape_modal?0x028194u:(shape_record||shape_spawn||alphabet_child)?shape_constructor:root?0x024D27u:child?0x02964Cu:intro?0x028A27u:(menu_child||marker)?0x026AD5u:color_player?0x014C58u:color_scroll?0x028D44u:color_game?0x017DF8u:color_display?(descriptor==0xBC2F?0x02B123u:0x0273E7u):0x0186EEu)){blocked_parent=0x0212CC;blocked_target=*ctor;return false;}
                 RetailObjectHeap heap;
                 if(!heap.bind_existing(r))return false;
                 auto object=heap.locked_words(handle[0],r[descriptor]);
@@ -911,6 +943,11 @@ bool Router::invoke_impl(delegate::Invocation request,
                         shape_construct_spawn(r,*object,descriptor,key_low,key_high,request.args[1],request.args[2],svc);
                     if(result!=ShapeConstruct::Created&&result!=ShapeConstruct::QueuedRemoval)return false;
                     if(!invoke({0x023E69,handle}))return false;
+                    blocked_parent=blocked_target=0;
+                }else if(new_game_child){
+                    ShapeSorterServices svc{*this,r};
+                    blocked_parent=*ctor;blocked_target=*ctor;
+                    if(!adventure_new_game_child_0265E9(r,*object,key_low,key_high,0x40000u+request.args[2],svc)||!invoke({0x023E69,handle}))return false;
                     blocked_parent=blocked_target=0;
                 }else if(child){
                     blocked_parent=0x02964C;blocked_target=0x00F062;
