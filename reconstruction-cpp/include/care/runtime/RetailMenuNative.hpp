@@ -5,6 +5,12 @@
 #include <span>
 #include <optional>
 
+// Win32 headers define the obsolete segmented-pointer keyword `far` as
+// a macro even on x64. The cartridge helper below is an ordinary function.
+#ifdef far
+#undef far
+#endif
+
 namespace care::runtime::menu_native {
 using Word=std::uint16_t;
 inline constexpr std::uint32_t ModeTable=0x2C9B4;
