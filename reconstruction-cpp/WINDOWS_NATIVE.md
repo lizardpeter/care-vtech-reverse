@@ -34,6 +34,27 @@ Use arrows and Enter for the first controller; IJKL and P for the second. In Sha
 
 The frontend uses Win32 input, GDI nearest-neighbor presentation of the live 320x240 framebuffer and WASAPI shared-mode audio for reconstructed stereo PCM. The core is shared with the X11 frontend; there is no CPU emulator or external game runtime. If audio is unavailable, the window continues without sound.
 
+## Diagnose an actual cartridge run
+
+The native executable writes `care-native.log` beside itself when startup
+fails, gameplay stops, or a normal session closes. The directory must be
+writable. The log contains the original function frontier, parent address,
+mode, native and external dispatch counts, and input/timing counters, not
+cartridge bytes.
+
+To run the deterministic original-event integration check without playing
+through the menu manually, use PowerShell:
+
+```powershell
+$p = Start-Process -FilePath .\care_native_windows.exe -ArgumentList '--rom-self-test','"care.bin"' -Wait -PassThru
+$p.ExitCode
+Get-Content .\care-native.log
+```
+
+A zero exit code means the tested startup, menu, Shape Sorter input, GDI,
+PCM, pause and exit path completed. A nonzero exit code preserves the
+failed stage in the report. This check does not cover every activity.
+
 ## Validation boundary
 
 The shared host runtime was compiled and exercised on Linux, including all 16 Shape Sorter configurations, decoded PCM and actual X11 keyboard/focus events. The Windows x64 workflow passed all 51 configured synthetic and offscreen GDI tests on commit `4d1b91e349dc40192926b16a55723db13ca68ad7` (Actions run 47178101423). Both executables passed the PE x64 architecture and import checks. This was a ROM-free CI run: the cartridge-backed Win32 integration test has not yet been executed. Physical WASAPI output, original controller UART and hardware-cycle timing are not verified. Startup still uses the explicitly identified compatibility ROM and logical clock. Unimplemented activities remain outside this checkpoint.
