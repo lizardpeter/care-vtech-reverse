@@ -1,4 +1,9 @@
+// Reproduce the obsolete Win32 SDK macro even in Linux CI.
+#define far
 #include <care/runtime/RetailMenuNative.hpp>
+#ifdef far
+#error Legacy far macro leaked into cartridge address decoding
+#endif
 #include <care/runtime/RetailModeResourcePrefix.hpp>
 #include <array>
 #include <stdexcept>
@@ -7,6 +12,9 @@ namespace mn=care::runtime::menu_native;
 #define CHECK(x) do { if(!(x))throw std::runtime_error(#x); } while(false)
 int main(){
     using mn::Word;
+    CHECK(mn::far(0,0)==0);
+    CHECK(mn::far(63,0xFFFF)==0x3FFFFF);
+    CHECK(!mn::far(64,0));
     std::vector<Word> r(0x400000,0);
     constexpr std::uint32_t header=0x31000;
     for(unsigned i=0;i<39;++i){
