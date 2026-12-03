@@ -6,7 +6,7 @@ Requires provenance from the committed unmodified Ghidra corpus, not the ROM bin
 from __future__ import annotations
 import argparse, csv, hashlib, io, json, re, tarfile
 from pathlib import Path
-from generate_ghidra_scalar_cpp import compile_scalar
+from generate_ghidra_scalar_cpp import compile_scalar, convert_expr
 from native_source_registry import inventory
 from generate_ghidra_call_cpp import compile_calls, signature, DEDICATED
 
@@ -43,6 +43,10 @@ def expr(s):
     if re.search(r'\b(?:undefined\d*|uint\d*_t|int\d*_t)\b',s): raise ValueError('cast')
     if re.search(r'\b(?!param_[1-4]\b|DAT_[0-9a-f]{6}\b|0x[0-9a-f]+\b)[a-zA-Z_]\w*\b',s):
         raise ValueError('unknown symbol')
+    # The legacy scalar fallback must not bypass the checked operator parser.
+    # Division is not modeled, and remainder/shift RHS must be provable.
+    if re.search(r'[/%]|<<|>>', s.replace(' ', '')):
+        convert_expr(s, {}, ['uint'] * 4)
     s=re.sub(r'\b(?:DAT_|_DAT_)([0-9a-f]{6})\b', lambda m:f's.ram[0x{m.group(1)}]',s)
     s=re.sub(r'\bparam_([1-4])\b',lambda m:f'a[{int(m.group(1))-1}]',s)
     return s
