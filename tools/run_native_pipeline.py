@@ -73,6 +73,16 @@ def attest_compiled_generated(manifest: Path, source: Path, report_path: Path) -
     return proof
 
 
+def configure_command(cpp: Path, build: Path, configuration: str,
+                      retail_rom: Path | None = None) -> list[str]:
+    # Override cached diagnostic/ROM values: a previous diagnostics-only
+    # configure must never satisfy the full native build gate.
+    return ['cmake', '-S', str(cpp), '-B', str(build),
+            '-DBUILD_TESTING=ON', '-DCARE_DIAGNOSTICS_ONLY=OFF',
+            '-DCARE_RETAIL_ROM:FILEPATH=' + (str(retail_rom) if retail_rom else ''),
+            '-DCMAKE_BUILD_TYPE=' + configuration]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repo-root', type=Path,
@@ -82,6 +92,8 @@ def main() -> int:
     parser.add_argument('--configuration', choices=('Release', 'Debug'), default='Release')
     parser.add_argument('--parallel', type=int, default=min(8, os.cpu_count() or 2))
     parser.add_argument('--sanitizers', action='store_true')
+    parser.add_argument('--retail-rom', type=Path,
+                        help='Optional assembled cartridge for actual ROM-backed CTest regressions')
     args = parser.parse_args()
     root = args.repo_root.resolve()
     build = (root / args.build_dir).resolve()
@@ -89,6 +101,12 @@ def main() -> int:
     reports.mkdir(parents=True, exist_ok=True)
     if args.parallel < 1:
         parser.error('--parallel must be >= 1')
+    retail_rom = (root / args.retail_rom).resolve() if args.retail_rom else None
+    if retail_rom is not None and not retail_rom.is_file():
+        parser.error(f'Missing assembled retail ROM: {retail_rom}')
+    # A failed rerun must not leave a previous successful attestation behind.
+    for previous in ('generated-compiled.json', 'build-gate.json'):
+        (reports / previous).unlink(missing_ok=True)
     corpus = root / 'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
     cpp = root / 'reconstruction-cpp'
     for file in (corpus, cpp / 'CMakeLists.txt',
@@ -100,13 +118,13 @@ def main() -> int:
     stages: list[dict] = []
     report = {'schema': 'care-native-build-gate-v1', 'configuration': args.configuration,
               'sanitizers': args.sanitizers, 'complete_build_passed': False,
+              'retail_rom_tests_requested': retail_rom is not None,
               'all_ctest_passed': False, 'retail_equivalence_verified': False,
               'stages': stages}
     try:
         # Build first. Previously the planner marked already-generated,
         # compilable original functions as unresolved and repeated the work.
-        command = ['cmake', '-S', str(cpp), '-B', str(build),
-                   '-DBUILD_TESTING=ON', '-DCMAKE_BUILD_TYPE=' + args.configuration]
+        command = configure_command(cpp, build, args.configuration, retail_rom)
         if shutil.which('ninja'):
             command.extend(['-G', 'Ninja'])
         if args.sanitizers:
