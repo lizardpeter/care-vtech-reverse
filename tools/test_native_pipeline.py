@@ -6,10 +6,22 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from run_native_pipeline import attest_compiled_generated, execute
+from run_native_pipeline import attest_compiled_generated, configure_command, execute
 
 
 class GateExecutionTests(unittest.TestCase):
+    def test_full_gate_overrides_cached_diagnostics_and_rom(self):
+        cpp = Path('reconstruction-cpp')
+        build = Path('build')
+        rom = Path('test cartridge.bin')
+        synthetic = configure_command(cpp, build, 'Release')
+        self.assertIn('-DCARE_DIAGNOSTICS_ONLY=OFF', synthetic)
+        self.assertIn('-DBUILD_TESTING=ON', synthetic)
+        self.assertIn('-DCARE_RETAIL_ROM:FILEPATH=', synthetic)
+        backed = configure_command(cpp, build, 'Debug', rom)
+        self.assertIn('-DCARE_RETAIL_ROM:FILEPATH=' + str(rom), backed)
+        self.assertIn('-DCMAKE_BUILD_TYPE=Debug', backed)
+
     def test_success_emits_success_log_and_timing(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
