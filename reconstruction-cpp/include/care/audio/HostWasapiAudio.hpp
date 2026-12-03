@@ -28,13 +28,15 @@ public:
         release(render_);release(client_);release(endpoint_);release(enumerator_);
         if(com_){CoUninitialize();com_=false;}
     }
+    // Use the SDK's type-bound GUIDs rather than external IID symbols,
+    // which are not supplied by every MinGW import library.
     bool open(){
         close();
         if(!check(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)))return false;
         com_=true;
-        if(!check(CoCreateInstance(CLSID_MMDeviceEnumerator,nullptr,CLSCTX_INPROC_SERVER,IID_IMMDeviceEnumerator,reinterpret_cast<void**>(&enumerator_)))||
+        if(!check(CoCreateInstance(__uuidof(MMDeviceEnumerator),nullptr,CLSCTX_INPROC_SERVER,__uuidof(IMMDeviceEnumerator),reinterpret_cast<void**>(&enumerator_)))||
            !check(enumerator_->GetDefaultAudioEndpoint(eRender,eConsole,&endpoint_))||
-           !check(endpoint_->Activate(IID_IAudioClient,CLSCTX_INPROC_SERVER,nullptr,reinterpret_cast<void**>(&client_)))){close();return false;}
+           !check(endpoint_->Activate(__uuidof(IAudioClient),CLSCTX_INPROC_SERVER,nullptr,reinterpret_cast<void**>(&client_)))){close();return false;}
         WAVEFORMATEX format{};
         format.wFormatTag=WAVE_FORMAT_PCM;format.nChannels=2;format.nSamplesPerSec=PcmRate;
         format.wBitsPerSample=16;format.nBlockAlign=4;format.nAvgBytesPerSec=PcmRate*4;
@@ -42,7 +44,7 @@ public:
         // Shared-mode OS conversion only if endpoint format differs.
         if(!check(client_->Initialize(AUDCLNT_SHAREMODE_SHARED,flags,400000,0,&format,nullptr))||
            !check(client_->GetBufferSize(&frames_))||!frames_||
-           !check(client_->GetService(IID_IAudioRenderClient,reinterpret_cast<void**>(&render_)))){close();return false;}
+           !check(client_->GetService(__uuidof(IAudioRenderClient),reinterpret_cast<void**>(&render_)))){close();return false;}
         return true;
     }
     bool pump(RetailPcmMixer& mixer){
