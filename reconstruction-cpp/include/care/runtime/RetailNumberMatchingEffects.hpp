@@ -84,6 +84,22 @@ bool number_match_event(std::span<Word> r,std::span<Word> o,std::uint32_t target
     default:return false;
     }
 }
+// 0265E9: serialized BC1B from the new-game scene. The descriptor's
+// far argument points at the six-word envelope, not the stack-local
+// Number Matching celebration record.
+template<class Services>
+bool adventure_new_game_child_0265E9(std::span<Word> r,std::span<Word> o,
+    Word lo,Word hi,std::uint32_t arg,Services& svc) noexcept {
+    if(o.size()!=9||arg<0x40000||arg>=0x50000||
+       !menu_native::room(r,arg,6)||r[arg]!=0x4643||!(lo||hi))return false;
+    o[0]=lo;o[1]=hi;o[2]=o[3]=0xffff;
+    o[5]=r[arg+1];o[4]=r[arg+4];o[7]=r[arg+5];o[6]=0;
+    auto sprite=svc.create(0x49,lo,hi,r[arg+2],r[arg+3]);
+    if(!sprite)return false;o[2]=*sprite;
+    if(o[5]==0x8002){o[8]=1;return svc.start(*sprite,o[4],o[7]);}
+    o[8]=0;
+    return svc.set_frame(*sprite,o[4],o[7])&&svc.transfer(*sprite);
+}
 // BC1B: the cursor's first-finishing-player celebration is constructed from
 // the five words on the original stack, type 8002, coordinates and frame.
 template<class Services>
