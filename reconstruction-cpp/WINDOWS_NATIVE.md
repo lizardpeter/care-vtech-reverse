@@ -18,6 +18,9 @@ The Windows workflow builds both targets, tests them, checks x64 architecture an
 
 ## Run
 
+A prebuilt Windows package is available from [successful Windows Actions runs](https://github.com/lizardpeter/care-vtech-reverse/actions/workflows/care-windows-native.yml). Download the `care-native-windows-x64` artifact, extract it, and use `care_native_windows.exe` rather than the direct-entry menu diagnostic. No compiler installation is needed to run the packaged executables.
+
+
 Assemble your own verified USA two-chip cartridge dump with the existing checksum-verifying tool:
 
 ```powershell
@@ -33,4 +36,4 @@ The frontend uses Win32 input, GDI nearest-neighbor presentation of the live 320
 
 ## Validation boundary
 
-The shared host runtime was compiled and exercised on Linux, including all 16 Shape Sorter configurations, decoded PCM and actual X11 keyboard/focus events. The Windows-specific source and workflow have **not** been compiled or run in the available Linux environment. Physical WASAPI output, original controller UART and hardware-cycle timing are not verified. Startup still uses the explicitly identified compatibility ROM and logical clock. Unimplemented activities remain outside this checkpoint.
+The shared host runtime was compiled and exercised on Linux, including all 16 Shape Sorter configurations, decoded PCM and actual X11 keyboard/focus events. The Windows x64 workflow passed all 51 configured synthetic and offscreen GDI tests on commit `4d1b91e349dc40192926b16a55723db13ca68ad7` (Actions run 47178101423). Both executables passed the PE x64 architecture and import checks. This was a ROM-free CI run: the cartridge-backed Win32 integration test has not yet been executed. Physical WASAPI output, original controller UART and hardware-cycle timing are not verified. Startup still uses the explicitly identified compatibility ROM and logical clock. Unimplemented activities remain outside this checkpoint.
