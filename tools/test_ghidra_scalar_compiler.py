@@ -188,6 +188,25 @@ int main() {
                 ran=subprocess.run([str(binary)],capture_output=True,text=True)
                 self.assertEqual(ran.returncode,0,ran.stderr)
 
+    def test_guest_shift_and_remainder_operand_bounds(self):
+        def original(expression):
+            return f"uint FUN_010001(uint param_1) {{\n return {expression};\n}}"
+        for compiler in (compile_scalar, compile_fn):
+            for expression in (
+                'param_1 << 1 + 31', 'param_1 >> 2 * 16',
+                'param_1 << 16', 'param_1 << param_1',
+                'param_1 % 0', 'param_1 % param_1', 'param_1 % (1 - 1)',
+                'param_1 / 0',
+            ):
+                with self.subTest(compiler=compiler.__name__, expr=expression):
+                    with self.assertRaises(ValueError):
+                        compiler(0x010001, original(expression))
+            for expression in ('param_1 << 15', 'param_1 >> 0', 'param_1 % 3'):
+                with self.subTest(compiler=compiler.__name__, expr=expression):
+                    code, metadata = compiler(0x010001, original(expression))
+                    self.assertEqual(metadata['arity'], 1)
+                    self.assertIn('fn_010001', code)
+
     def test_parser_and_rejection_rules(self):
         self.assertEqual(parenthesize(['1','+','2','*','3']),'(1 + (2 * 3))')
         self.assertEqual(parenthesize(['1','&','3','|','4']),'((1 & 3) | 4)')
