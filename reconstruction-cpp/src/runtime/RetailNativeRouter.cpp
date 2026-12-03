@@ -473,11 +473,24 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
             if(o[8]){
                 // 046D has a distinct scroll/timer phase. Do not silently
                 // substitute the ordinary animation terminal branch.
-                if(o[5]==0x46D)return stop(0x014543);
+                if(o[5]==0x46D&&o[6]==1){
+                    // 014543 page one reads the current viewport coordinates.
+                    // At the bottom of the scroll the original switches to
+                    // animation one immediately; positive-Y movement still
+                    // needs the raw 026E69 timer arguments.
+                    if(static_cast<std::int16_t>(r[0xDE3])>0)return stop(0x026E69);
+                    o[3]=0xffff;
+                    if(!svc.start(o[2],1,0))return stop(0x00F23F);
+                    ++o[6];++native_invocations;return true;
+                }
                 const auto active=svc.advance(o[2]);if(!active)return stop(0x00F330);
                 if(!*active){
                     o[8]=0;if(!svc.stop(o[2]))return stop(0x00F525);
-                    if(o[5]!=0x8002){
+                    if(o[5]==0x46D){
+                        ++o[6];
+                        if(o[6]==1)return stop(0x026E69);
+                        if(o[6]==3&&!svc.post({0x2039,0,0,0,0,0,0}))return stop(0x01C278);
+                    }else if(o[5]!=0x8002){
                         if(!update_single_settings_01610D(r,Word(r[0x21FD]|0x100)))return stop(0x01610D);
                         if(!svc.post({0x2039,0,0,0,0,0,0}))return stop(0x01C278);
                     }
