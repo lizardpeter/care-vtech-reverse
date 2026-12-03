@@ -170,7 +170,19 @@ int self_test(){
     std::vector<hn::Word> frame(hn::width*hn::height);
     for(unsigned i=0;i<frame.size();++i)frame[i]=static_cast<hn::Word>(i);
     std::vector<std::uint32_t> pixels(frame.size());
-    return hn::frame_bgrx(frame,pixels)&&check_blit(pixels)?0:3;
+    if(!hn::frame_bgrx(frame,pixels)||!check_blit(pixels))return 3;
+    // Verify the first failure is retained and the original word addresses
+    // are written in the report, without needing a cartridge fixture.
+    auto session=std::make_unique<hn::Session>();
+    session->fail("first failure",0x021A90,0x021825);
+    session->fail("later failure",0xFFFF,0xFFFF);
+    const auto report=session->diagnostic_report();
+    if(report.find("status=failed")==std::string::npos||
+       report.find("error=first failure")==std::string::npos||
+       report.find("blocked_target=0x21a90")==std::string::npos||
+       report.find("blocked_parent=0x21825")==std::string::npos||
+       report.find("external_invocations=0")==std::string::npos)return 3;
+    return 0;
 }
 // Drive the actual Win32 key messages, original runtime, and GDI blit.
 // Logical clock is advanced explicitly, no physical endpoint required.
@@ -236,8 +248,8 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
     auto a=std::make_unique<App>();
     if(!a->session.open(rom,two)){write_report(a->session,"startup",3);MessageBoxA(nullptr,a->session.diagnostic_report().c_str(),"Care Bears",MB_OK|MB_ICONERROR);return 3;}
     if(a->session.audio_ready&&!a->device.open())a->session.disable_audio();
-    HWND hwnd=create_window(instance,*a);if(!hwnd)return 2;
-    if(!a->present(hwnd)){DestroyWindow(hwnd);return 3;}ShowWindow(hwnd,show);UpdateWindow(hwnd);
+    HWND hwnd=create_window(instance,*a);if(!hwnd){write_report(a->session,"window-creation",2);return 2;}
+    if(!a->present(hwnd)){write_report(a->session,"first-frame",3);DestroyWindow(hwnd);return 3;}ShowWindow(hwnd,show);UpdateWindow(hwnd);
     a->base=a->next=Clock::now();
     while(a->running){
         MSG msg{};
