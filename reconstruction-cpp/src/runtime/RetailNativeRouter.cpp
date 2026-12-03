@@ -405,13 +405,16 @@ bool Router::invoke_event_handler(std::uint32_t target, delegate::Word handle,
                     if(mode!=0x1B||!std::all_of(choice.targets.begin(),choice.targets.begin()+choice.count,shape_sorter_mode))return stop(0x02BB0B);
                     const auto n=shape::counter_modulo(r,Word(choice.count));if(!n)return stop(0x02BB0B);selector=*n;
                 }
-                if(mode!=0x1D&&mode!=0x1A&&mode!=0x1C&&mode!=0x1B&&mode!=0x1E)return stop(target);
+                // All nine B4D4 modes share the original confirmation handler.
+                if(!generic_menu_mode(mode))return stop(target);
                 menu_native::MenuFlowState flow{r[0x21FD],r[0x21FF],0xFFFF,bool(host_second_controller||(r[0x3D0B]&0x20))};
                 // Raw 18B21..18B3C: index ONE returns to the selector; index ZERO replays.
                 const auto selected=mode==0x1E?menu_native::MenuTransition{r[0x21FA]==0x13||shape_sorter_mode(r[0x21FA])||number_matching_mode(r[0x21FA])||alphabet_mode(r[0x21FA]),Word(o[4]?0x1B:r[0x21FA])}:menu_native::confirm_menu(mode,*config,o[4],flow,selector);
                 if(!selected.ok)return stop(target);
                 if(!sound(0xC01C,true))return stop(0x0258EA);
-                if(mode==0x1A||mode==0x1C){if(!update_single_settings_01610D(r,flow.settings))return stop(0x01610D);}
+                if(mode==0x0F||mode==0x1A||mode==0x11||mode==0x1C||mode==0x20){
+                    if(!update_single_settings_01610D(r,flow.settings))return stop(0x01610D);
+                }
                 if(mode==0x1A)flow.cursor_flags&=0xFC7F;
                 if(mode==0x1B){r[0x21FA]=selected.mode;}
                 if(mode==0x1B)flow.cursor_flags=static_cast<Word>((flow.cursor_flags&0xFE7F)|(o[4]<<7));
