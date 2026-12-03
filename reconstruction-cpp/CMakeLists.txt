@@ -135,7 +135,15 @@ target_compile_features(care_runtime PUBLIC cxx_std_26)
 set(CARE_GHIDRA_CORPUS "${CMAKE_CURRENT_SOURCE_DIR}/../analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz")
 set(CARE_GHIDRA_GENERATED "${CMAKE_CURRENT_BINARY_DIR}/care-ghidra-generated")
 set(CARE_GHIDRA_GENERATOR "${CMAKE_CURRENT_SOURCE_DIR}/../tools/generate_ghidra_simple_cpp.py")
+# The generator reserves addresses from native source definitions and selected
+# headers. Reconfigure when a definition is added, removed, or edited so an
+# incremental build never retains stale generated bodies for promoted functions.
+file(GLOB_RECURSE CARE_GHIDRA_NATIVE_INPUTS CONFIGURE_DEPENDS
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/include/*.hpp"
+)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  ${CARE_GHIDRA_NATIVE_INPUTS}
   "${CARE_GHIDRA_CORPUS}" "${CARE_GHIDRA_GENERATOR}"
   "${CMAKE_CURRENT_SOURCE_DIR}/../tools/generate_ghidra_scalar_cpp.py"
   "${CMAKE_CURRENT_SOURCE_DIR}/../tools/native_source_registry.py"
