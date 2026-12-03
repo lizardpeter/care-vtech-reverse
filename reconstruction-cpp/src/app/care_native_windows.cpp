@@ -48,6 +48,19 @@ bool draw_frame(HDC dc,const RECT& rect,std::span<const std::uint32_t> pixels){
     const int lines=StretchDIBits(dc,rect.left+(w-dw)/2,rect.top+(h-dh)/2,dw,dh,0,0,hn::width,hn::height,pixels.data(),&info,DIB_RGB_COLORS,SRCCOPY);
     return lines!=GDI_ERROR&&lines!=0;
 }
+// Always report the exact original-function frontier when boot or gameplay
+// fails. A log in the executable directory is optional and contains no ROM.
+std::filesystem::path report_path(){
+    std::wstring path(32768,L'\0');
+    const auto n=GetModuleFileNameW(nullptr,path.data(),static_cast<DWORD>(path.size()));
+    if(!n||n>=path.size())return {};
+    path.resize(n);return std::filesystem::path(path).parent_path()/L"care-native.log";
+}
+void write_report(const hn::Session& session,const char* stage,int code){
+    const auto path=report_path();if(path.empty())return;
+    std::ofstream out(path,std::ios::trunc);
+    if(out)out<<"stage="<<stage<<"\nexit_code="<<code<<"\n"<<session.diagnostic_report();
+}
 struct App {
     hn::Session session;
     care::audio::HostWasapiAudio device;
@@ -63,8 +76,9 @@ struct App {
     bool refresh(HWND hwnd){return session.refresh()&&present(hwnd);}
     void fail(HWND hwnd){
         status=3;running=false;
+        write_report(session,"gameplay",status);
         if(!diagnostic){
-            std::ostringstream message;message<<session.error<<" (0x"<<std::hex<<session.blocked<<").";
+            std::ostringstream message;message<<session.diagnostic_report()<<"\nSee care-native.log if writable.";
             MessageBoxA(hwnd,message.str().c_str(),"Care Bears native runtime stopped",MB_OK|MB_ICONERROR);
         }
     }
@@ -162,36 +176,48 @@ int self_test(){
 // Logical clock is advanced explicitly, no physical endpoint required.
 int rom_test(HINSTANCE instance,const std::filesystem::path& rom){
     auto a=std::make_unique<App>();a->diagnostic=true;
-    auto& s=a->session;if(!s.open(rom,true))return 3;
-    HWND hwnd=create_window(instance,*a);if(!hwnd)return 2;
+    auto& s=a->session;
+    const char* stage="startup";
+    int result=3;
+    struct ReportGuard {hn::Session& s;const char*& stage;int& result;~ReportGuard(){write_report(s,stage,result);}} report{s,stage,result};
+    if(!s.open(rom,true))return result;
+    stage="window";
+    HWND hwnd=create_window(instance,*a);if(!hwnd){result=2;return result;}
     struct Guard{HWND w;~Guard(){if(IsWindow(w))DestroyWindow(w);}} guard{hwnd};
     auto advance=[&](unsigned n){return s.advance(n)&&a->refresh(hwnd)&&a->running;};
     auto until=[&](hn::Word mode){for(unsigned i=0;i<3000&&s.mode()!=mode;++i)if(!s.advance(1))return false;return s.mode()==mode&&a->refresh(hwnd);};
     auto press=[&](WPARAM k){SendMessageW(hwnd,WM_KEYDOWN,k,1);return a->running;};
     auto release=[&](WPARAM k){SendMessageW(hwnd,WM_KEYUP,k,(1LL<<30)|(1LL<<31));return a->running;};
     auto tap=[&](WPARAM k){return press(k)&&release(k);};
+    stage="main-menu-and-player-selection";
     if(!until(0x1D)||!check_blit(a->pixels)||!tap(VK_DOWN)||!tap(VK_RETURN)||!until(0x1A)||
        !tap(VK_RETURN)||!advance(101)||s.mode()!=0x1C||!tap(VK_DOWN)||!tap(VK_RETURN)||!until(0x1B))return 3;
-    const auto m=care::runtime::menu_native::read_mode(s.ram,0x1B);if(!m)return 3;
+    stage="activity-selection";
+    const auto m=care::runtime::menu_native::read_mode(s.ram,0x1B);if(!m||!m->count)return 3;
     const auto c=care::runtime::menu_native::read_config(s.ram,m->spawns[0].arg0,m->spawns[0].arg1);if(!c)return 3;
     unsigned choice=4;for(unsigned i=0;i<c->count;++i)
         if(c->choices[i].count==4&&care::runtime::startup::shape_sorter_mode(c->choices[i].targets[0]))choice=i;
     if(choice>=4)return 3;
     for(unsigned i=0;i<choice;++i)if(!tap(VK_RIGHT))return 3;
     if(!tap(VK_RETURN)||!advance(101)||!care::runtime::startup::shape_sorter_mode(s.mode())||!check_blit(a->pixels))return 3;
+    stage="held-input-and-focus";
     const auto before=a->pixels;const auto inputs=s.inputs;
     if(!press(VK_RIGHT)||!press('J'))return 3;
     SendMessageW(hwnd,WM_KEYDOWN,VK_RIGHT,1LL<<30);
     if(s.inputs!=inputs+2||!advance(48)||a->pixels==before||!check_blit(a->pixels))return 3;
     SendMessageW(hwnd,WM_KILLFOCUS,0,0);
     if(!a->running||s.controls[0].sent||s.controls[1].sent||s.inputs!=inputs+4||!release(VK_RIGHT)||!release('J'))return 3;
+    stage="pcm";
     std::array<std::int16_t,9600> pcm{};s.mixer.render(pcm);
     if(!s.audio_ready||!std::any_of(pcm.begin(),pcm.end(),[](auto x){return x!=0;}))return 3;
+    stage="pause-and-exit";
     const auto shape_mode=s.mode();
     if(!tap(VK_BACK)||!advance(1)||!s.ram[0x21FB]||!check_blit(a->pixels))return 3;
     if(!tap(VK_DOWN)||!tap(VK_UP)||!tap(VK_RETURN)||!advance(1)||s.ram[0x21FB]||s.mode()!=shape_mode)return 3;
     if(!tap('Z')||!advance(1)||!s.ram[0x21FB]||!tap(VK_DOWN)||!tap(VK_RETURN)||!until(0x1A))return 3;
-    return a->running&&!s.router.external_invocations?0:3;
+    result=a->running&&!s.router.external_invocations?0:3;
+    if(!result)stage="complete";
+    return result;
 }
 }
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
@@ -208,7 +234,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
     if(!valid){MessageBoxW(nullptr,L"Usage: care_native_windows.exe [assembled cartridge] [--two-players]",L"Care Bears",MB_OK);return 2;}
     if(rom.empty())rom=select_rom();if(rom.empty())return 0;
     auto a=std::make_unique<App>();
-    if(!a->session.open(rom,two)){MessageBoxA(nullptr,a->session.error.c_str(),"Care Bears",MB_OK|MB_ICONERROR);return 3;}
+    if(!a->session.open(rom,two)){write_report(a->session,"startup",3);MessageBoxA(nullptr,a->session.diagnostic_report().c_str(),"Care Bears",MB_OK|MB_ICONERROR);return 3;}
     if(a->session.audio_ready&&!a->device.open())a->session.disable_audio();
     HWND hwnd=create_window(instance,*a);if(!hwnd)return 2;
     if(!a->present(hwnd)){DestroyWindow(hwnd);return 3;}ShowWindow(hwnd,show);UpdateWindow(hwnd);
@@ -221,5 +247,6 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
         if(MsgWaitForMultipleObjectsEx(0,nullptr,5,QS_ALLINPUT,MWMO_INPUTAVAILABLE)==WAIT_FAILED){a->status=2;break;}
     }
     if(IsWindow(hwnd))DestroyWindow(hwnd);
+    if(!a->session.failed)write_report(a->session,a->status?"runtime-stopped":"closed",a->status);
     return a->status;
 }
