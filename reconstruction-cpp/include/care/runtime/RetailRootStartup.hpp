@@ -158,10 +158,12 @@ inline std::optional<SceneEntry> scene_entry_00C3C6(std::span<Word> r,
 
 // 024F3F -> 01C7D1(8003,0028,7FF0,3). Cold, inactive music,
 // bank 1: 01C87C resolves the negative ID through 8:0BE5, and 00AD8B
-// selects the loaded resource tables. No sample playback is implied.
+// selects the loaded resource tables. The verified sequence catalog has 27
+// IDs; validate each actual far pointer instead of a per-mode whitelist.
+// No sample playback is implied.
 inline bool start_opening_music_01C7D1(std::span<Word> r,Word id,Word gain,Word priority=0x7FF0) noexcept {
     using namespace menu_native;
-    if(!near_room(r,0x3405)||r[0x2178]!=1||(r[0x2232]&1)||r[0x2199]!=0xFFFF||(id!=0x8004&&id!=0x8003&&id!=0x8006&&id!=0x8001&&id!=0x800C&&id!=0x800E&&id!=0x800F&&!(id>=0x8013&&id<=0x801A&&id!=0x8017))||!room(r,0x80BE5,2))return false;
+    if(!near_room(r,0x3405)||r[0x2178]!=1||(r[0x2232]&1)||r[0x2199]!=0xFFFF||(id<0x8000||id>0x801A)||!room(r,0x80BE5,2))return false;
     const auto table=far(r[0x80BE6],r[0x80BE5]);
     const unsigned slot=2u*(id&0x7FFF);
     if(!table||!room(r,*table+slot,2))return false;
