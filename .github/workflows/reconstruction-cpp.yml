@@ -48,6 +48,8 @@ jobs:
           python tools/test_native_batch_planner.py
           python tools/test_native_pipeline.py
           python tools/test_ghidra_scalar_compiler.py
+          python tools/test_ghidra_call_compiler.py
+          python tools/test_native_source_registry.py
       - name: Complete native C++26 build and full CTest suite
         run: |
           python tools/run_native_pipeline.py \
