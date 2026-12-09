@@ -33,12 +33,11 @@ silently succeeding.
 
 ## Validation
 
-Locally compiled C++26 with CMake in both Debug and Release; **six suites
-passed in each configuration**:
+Locally compiled C++26 with CMake in both Debug and Release; **five suites
+passed in each configuration** (a sixth, for eleven activity handlers, was removed with them; see records/functions.tsv):
 
 - retail_object_services_tests (includes end-to-end event frame routing)
 - retail_event_iteration_tests (broadcast order, target selection, failure)
-- retail_activity_handlers_tests (11 native bodies and missing dependencies)
 - retail_object_registry_tests (10,000-step independent randomized oracle)
 - retail_hardware_leaf_batch_tests
 - retail_native_router_tests

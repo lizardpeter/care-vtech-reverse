@@ -9,11 +9,13 @@ import re
 from pathlib import Path
 
 # Explicit source-backed symbols in the named audio modules. Keep this list
-# intentionally narrower than the set of functions with address-like suffixes.
+# intentionally narrower than the set of functions with address-like suffixes:
+# select_slot_01C578, for one, is only a part of 0x01C578.
 NAMED = {
     'audio/RetailSamplePlayback.cpp': {
         'start_sample_00A572': '00A572',
         'configure_sample_00A5B6': '00A5B6',
+        'allocate_physical_01C578': '01C578',
     },
     'audio/RetailAudioSequences.cpp': {
         'initialize_audio_01C442': '01C442',
@@ -21,14 +23,21 @@ NAMED = {
         'set_voice_volume_01C68A': '01C68A',
         'tick_sequences_025A33': '025A33',
     },
-}
-# Ghidra's parent allocator has a warning and unresolved ABI/timing evidence.
-# Expose this as a candidate without upgrading the coverage status.
-PARTIAL = {
-    'audio/RetailSamplePlayback.cpp': {
-        'allocate_physical_01C578': '01C578',
+    'audio/RetailVoiceAllocator.cpp': {
+        'replace_physical_01C4FD': '01C4FD',
+        'hardware_idle_00A77F': '00A77F',
+    },
+    'audio/RetailPhysicalVoices.cpp': {
+        'stop_physical_01C710': '01C710',
+        'active_physical_01C774': '01C774',
+    },
+    'audio/RetailEffectScheduler.cpp': {
+        'play_0258EA': '0258EA',
+        'active_025B1F': '025B1F',
+        'stop_025B3F': '025B3F',
     },
 }
+PARTIAL = {}
 PARTIAL_HEADERS = {
     'include/care/runtime/RetailSceneTransfer.hpp': {
         'divide_02B93D': '02B93D',

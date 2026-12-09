@@ -50,7 +50,7 @@ int main(){
         for(Word flags:{Word{0},Word{0x10},Word{0x40},Word{0x50}}){
             const Word offset=0x5000;
             header(ram,2,offset,flags,0xABCD);
-            ram[offset+20]=0x1357; // original DS=0 header read
+            ram[at(2,offset)+20]=0x1357; // the 0x40 path reads ds:[payload] in the sample's segment
             ram[0x340F]=0x4000;ram[0x3415]=0x80;
             CHECK(start_sample_00A572(s,ch,2,offset,0x3F,127).ok);
             for(unsigned i=0;i<20;++i)CHECK(ram[0x2242+i]==ram[at(2,offset)+i]);
@@ -68,13 +68,14 @@ int main(){
     }
     // Cross-segment header copy and carry into the payload address.
     header(ram,3,0xFFF0,0x40,0x4321);
-    ram[4]=0x55AA;
+    ram[at(4,4)]=0x55AA; // payload carried into segment 4
     CHECK(start_sample_00A572(s,3,3,0xFFF0,0x3F,64).ok);
     CHECK(ram[0x3030]==5&&ram[0x3031]==0x9004&&ram[0x303B]==0x55AA);
     CHECK(ram[0x2242]==0xA000&&ram[0x2255]==0xA013);
-    const Word saved=ram[0x225A];
-    CHECK(!start_sample_00A572(s,16,3,0x1000,0,0).ok&&ram[0x225A]==saved);
-    CHECK(!start_sample_00A572(s,0,0x3F,0xFFF0,0,0).ok&&ram[0x225A]==saved);
+    // The cartridge takes any channel (00A5B6 masks it with 15; the mask
+    // word is read from 0xA229 + channel) and any source address.
+    CHECK(start_sample_00A572(s,16,3,0x1000,0,0).ok&&ram[0x225A]==16&&ram[0x3001]==0x1003);
+    CHECK(start_sample_00A572(s,0,0x3F,0xFFF0,0,0).ok&&ram[0x225A]==0);
     State short_memory{std::span<Word>(ram).first(0xFFFF),{},true};
     CHECK(!configure_sample_00A5B6(short_memory).ok);
 

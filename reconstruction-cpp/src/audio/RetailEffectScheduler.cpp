@@ -1,3 +1,4 @@
+#include <care/runtime/NearMemory.hpp>
 #include <care/audio/RetailEffectScheduler.hpp>
 #include <cstddef>
 
@@ -174,27 +175,34 @@ Result play_0258EA(State& s, Word resource, Word options,
     if (sound == kInvalid) return {true,kInvalid};
     const auto selected = last_slot_01C709(s);
     if (!selected.ok) return {};
-    std::size_t slot = VoiceSlotCount;
-    for (std::size_t i = 0; i < VoiceSlotCount; ++i) {
-        if (field(s,kPlayed,i) == kInvalid ||
-            field(s,kPlayed,i) == selected.value) {slot = i;break;}
+    // Slot: the first record whose sound is free (0xFFFF) or is the one
+    // 01C709 reports. When none is, the original keeps slot = 0xFFFF and
+    // writes the record and busy[slot] anyway, with 16-bit addresses, so the
+    // writes land before the tables (busy[-1] is 0x218C); see records/bugs.tsv.
+    Word slot = kInvalid;
+    for (Word i = 0; i < VoiceSlotCount; ++i) {
+        const Word played = s.ram[static_cast<Word>(0x219E + 7*i)];
+        if (played == kInvalid || played == selected.value) {slot = i;break;}
     }
-    // The Ghidra output can index an invalid slot here; fail safely instead.
-    if (slot == VoiceSlotCount) return {true,kInvalid};
-    s.ram[0x219C + 7*slot] = 8;
-    s.ram[0x219D + 7*slot] = sample->metadata_address;
-    s.ram[0x219F + 7*slot] = options;
-    field(s,kPlayed,slot) = sound;
-    s.ram[0x21A0 + 7*slot] = priority;
-    s.ram[0x21A1 + 7*slot] = policy;
-    field(s,kFinished,slot) = 0;
-    field(s,kBusy,slot) = 1;
-    for (std::size_t i = 0; i < VoiceSlotCount; ++i) {
-        if (field(s,kBusy,i) != 1) continue;
-        field(s,kPriority,i) = priority;
-        field(s,kTrack,i) = static_cast<Word>(slot);
+    care::runtime::NearMemory m(s.ram);
+    if (!m.valid()) return {};
+    const auto record=[&](Word field_offset){
+        return static_cast<Word>(0x219C + field_offset + static_cast<Word>(slot*7u));
+    };
+    m.write(record(0), 8);
+    m.write(record(1), static_cast<Word>(sample->metadata_address));
+    m.write(record(3), options);
+    m.write(record(2), sound);
+    m.write(record(4), priority);
+    m.write(record(5), policy);
+    m.write(record(6), 0);
+    m.write(static_cast<Word>(kBusy + slot), 1);
+    for (Word i = 0; i < VoiceSlotCount; ++i) {
+        if (m.read(static_cast<Word>(kBusy + i)) != 1) continue;
+        m.write(static_cast<Word>(kPriority + i), priority);
+        m.write(static_cast<Word>(kTrack + i), slot);
     }
-    return {true,static_cast<Word>(slot)};
+    return {true,slot};
 }
 
 Result dispatch(std::uint32_t word, State& s,

@@ -1,3 +1,4 @@
+#include <care/runtime/NearMemory.hpp>
 #include <care/audio/RetailEffectScheduler.hpp>
 #include <cstddef>
 #include <cstdint>
@@ -43,22 +44,24 @@ AllocationChoice select_slot_01C578(State& s, Word priority, Word policy) noexce
 
 // Original 0x01C4FD: preserve old hardware channel, stop its previous
 // owner through 0x01C710, update the physical record and old-voice tracker.
+// Original 0x01C4FD as the cartridge runs it: any slot; the channel and old
+// voice are read from 0x2181/0x2185 + slot (16-bit addresses), the old voice
+// goes to 0x219B before 0x01C710 stops it, then the slot is rewritten.
 Result replace_physical_01C4FD(State& s,Word descriptor,Word priority,
                               Word slot,Word mute) noexcept {
-    if (!has_physical_state(s) || slot<1 || slot>=4) return {};
-    const Word channel=s.ram[0x2181+slot];
-    const Word old_voice=s.ram[0x2185+slot];
-    if(channel==InvalidVoice || channel>15) return {};
-    if (old_voice!=InvalidVoice) {
-        const auto stopped=stop_physical_01C710(s,old_voice);
-        if(!stopped.ok) return {};
-    }
-    s.ram[0x219B]=old_voice;
-    s.ram[0x2179+slot]=descriptor;
-    s.ram[0x217D+slot]=priority;
-    s.ram[0x2181+slot]=channel;
-    s.ram[0x2185+slot]=static_cast<Word>((descriptor<<4)|channel);
-    s.ram[0x2189+slot]=static_cast<Word>(mute!=0);
+    if (!has_physical_state(s)) return {};
+    care::runtime::NearMemory m(s.ram);
+    if (!m.valid()) return {};
+    const auto at=[&](Word base){return static_cast<Word>(base+slot);};
+    const Word channel=m.read(at(0x2181));
+    const Word old_voice=m.read(at(0x2185));
+    m.write(0x219B,old_voice);
+    if(!stop_physical_01C710(s,old_voice).ok) return {};
+    m.write(at(0x2179),descriptor);
+    m.write(at(0x217D),priority);
+    m.write(at(0x2181),channel);
+    m.write(at(0x2185),static_cast<Word>((descriptor<<4)|channel));
+    m.write(at(0x2189),static_cast<Word>(mute!=0));
     return {true,0};
 }
 

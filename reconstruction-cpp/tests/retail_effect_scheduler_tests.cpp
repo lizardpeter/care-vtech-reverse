@@ -7,7 +7,9 @@
 #include <vector>
 
 using namespace care::audio::retail;
-#define CHECK(c) do { if(!(c)) throw std::runtime_error(#c); } while(false)
+#define CHECK_STR2(x) #x
+#define CHECK_STR(x) CHECK_STR2(x)
+#define CHECK(c) do { if(!(c)) throw std::runtime_error(#c " (line " CHECK_STR(__LINE__) ")"); } while(false)
 struct Fake {
     Word next{2};
     bool allow_stop{true};
@@ -37,7 +39,7 @@ struct Fake {
     }
 };
 int main(){
-    std::vector<Word> ram(0x4000,0);
+    std::vector<Word> ram(0x10000,0); // the whole 16-bit near space, as the record writes wrap there
     Fake fake;
     State state{ram,Backend{&fake,&Fake::play,&Fake::stop,&Fake::active,&Fake::resource}};
     CHECK(reset_0258C6(state));

@@ -126,7 +126,7 @@ def proven(reports: list[Path]) -> int:
             fields = line.split("\t")
             if not line.startswith("0x"):
                 continue
-            status = fields[2] if fields[1] in ("direct", "leaf", "mass", "linked", "evidence", "extended", "resources") else fields[1]
+            status = fields[2] if fields[1] in ("direct", "leaf", "mass", "linked", "evidence", "extended", "resources", "audio") else fields[1]
             if status == "match":
                 matched.add(fields[0])
     claims = [r["address"] for r in read() if r["status"] in ("matches", "integrated")]
@@ -145,7 +145,7 @@ def promote(reports: list[Path]) -> None:
             if not line.startswith("0x"):
                 continue
             fields = line.split("\t")
-            status = fields[2] if fields[1] in ("direct", "leaf", "mass", "linked", "evidence", "extended", "resources") else fields[1]
+            status = fields[2] if fields[1] in ("direct", "leaf", "mass", "linked", "evidence", "extended", "resources", "audio") else fields[1]
             results.setdefault(fields[0], set()).add(status)
     rows = read()
     promoted = 0

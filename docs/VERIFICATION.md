@@ -28,7 +28,8 @@ and its unit test had been written to the wrong values).
   the instruction set (flags, signed/unsigned jumps, shifts through the shift
   buffer, multiply, stack frames, far CALL, DS-relative reads). Needs no ROM.
 - `direct_functions_diff.cpp`: every function in the direct, hardware-leaf,
-  mass, linked and evidence batches, 1,500 seeded trials of random RAM (a
+  mass, linked, evidence, extended and resource batches, and the 17 audio
+  routines the router sends through the effect scheduler, 1,500 seeded trials of random RAM (a
   third mostly-zero), arguments and registers. The original runs twice in
   the interpreter, with the caller's stack at `0x271F` and at `0x26CF`; the
   C++ runs on the same memory view `NativeHostSession` uses (RAM, then the
@@ -36,7 +37,9 @@ and its unit test had been written to the wrong values).
   stack frame is not there, plus the return value (R1, or R1:R2 for 32-bit
   returns) for functions Ghidra gives a return type, and the C++ must never
   write cartridge space. Set `CARE_DIFF_ONLY=0x01670C` to run one function and
-  see the failing trial's arguments.
+  list every differing word of the failing trial; add `CARE_DIFF_DUMP=2179`
+  to print the 64 input words from that address, and `CARE_DIFF_TRACE=1` to
+  print every call the original makes with R1..R4 and its stack arguments.
 - `delegate_functions_diff.cpp`: for the delegate batch (routines whose body
   is a sequence of calls), 600 trials per function. The original runs with
   every CALL intercepted: it is recorded, not executed, and R1..R4 come back
@@ -78,6 +81,7 @@ uploads the full per-function report
 | evidence | 25 | 25 |
 | extended | 6 | 6 |
 | resources | 10 | 10 |
+| audio | 17 | 17 |
 | delegate | 21 | 21 |
 
 Each is called through the same entry point and arguments the router uses.
@@ -178,6 +182,27 @@ never produces) or objects overlapping the caller's stack frame.
   store each pair as the original does (read low, store, read high, store).
   The second word of a pair is a 16-bit increment without DS carry, which
   resolves the boundary case the old code left "intentionally unresolved".
+
+- Audio (17 routines, all now proven):
+  - `00A5B6`: with sample flag `0x40` the loop word comes from
+    `ds:[payload]` in the sample's own segment, not bank 0. The phase words
+    are `[0x3200] = (p >> 24) | ((p & 0xF) << 12)` and `[0x3204] = p >> 8`
+    for `p = [0x224A] * 0x1DD`. The channel is masked with 15 and the mask
+    word read from `0xA229 + channel`, so the original takes any channel.
+  - `01C4FD` takes any slot (16-bit record addresses) and stores the old
+    voice in `0x219B` before `01C710` stops it.
+  - `01C578` commits the slot (`01C546`/`01C4FD`) and resolves the sample
+    before it checks the channel; a reclaimed slot with a channel word above
+    15 is stopped and rewritten, then the call returns `0xFFFF` (bug B0005).
+    The C++ had checked the channel first. Its own 1,500 trials missed this;
+    it surfaced through `025A33`, which calls it.
+  - `0258EA`: when no sequence record is free, the original keeps slot
+    `0xFFFF` and writes the record at 16-bit addresses anyway (bug B0004);
+    the C++ had returned early.
+- Removed: the eleven activity handlers (`0217D5`, `0217F2`, `021886`,
+  `021BF0`, `021C11`, `021C56`, `021DDF`, `021DEF`, `021E06`, `021EBC`,
+  `021EE8`). Nothing called them, and they had Ghidra's lost-argument ABI
+  (callee arguments dropped). They are back to `decompiled` with a note.
 
 ## Ghidra carry bug
 

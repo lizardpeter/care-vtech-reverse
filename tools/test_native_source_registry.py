@@ -32,12 +32,16 @@ class NativeSourceRegistryTest(unittest.TestCase):
                 'Result invented_123456(State&) noexcept { return {}; }\n')
             (audio/'RetailAudioSequences.cpp').write_text(
                 'Result tick_sequences_025A33(State&) noexcept { return {}; }\n')
+            header=root/'include/care/runtime'
+            header.mkdir(parents=True)
+            (header/'RetailSceneTransfer.hpp').write_text(
+                'inline Quotient divide_02B93D(Word a, Word b) noexcept { return {}; }\n')
             native,forwarded,partial=inventory(root)
-            self.assertEqual(set(native),{'000001','000006','00A572','025A33'})
+            self.assertEqual(set(native),{'000001','000006','00A572','01C578','025A33'})
             self.assertEqual(set(forwarded),{'000007'})
-            self.assertEqual(set(partial),{'01C578'})
+            self.assertEqual(set(partial),{'02B93D'})
             self.assertEqual(native['00A572'],{'RetailSamplePlayback'})
-            self.assertNotIn('01C578',native)
+            self.assertNotIn('123456',native)
 
 
 if __name__=='__main__':

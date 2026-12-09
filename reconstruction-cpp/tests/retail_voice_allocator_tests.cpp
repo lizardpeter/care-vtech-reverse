@@ -51,8 +51,10 @@ int main(){
  f.can_stop=true;
  CHECK(replace_physical_01C4FD(s,0x4444,17,1,1).ok);
  CHECK(ram[0x2189+1]==1);
- CHECK(!replace_physical_01C4FD(s,1,1,0,0).ok);
- CHECK(!replace_physical_01C4FD(s,1,1,4,0).ok);
+ // The cartridge takes any slot: the record addresses are 16-bit sums,
+ // so slot 4's descriptor lands on slot 0's priority word.
+ CHECK(replace_physical_01C4FD(s,1,2,0,0).ok&&ram[0x2179]==1&&ram[0x217d]==2);
+ CHECK(replace_physical_01C4FD(s,5,1,4,0).ok&&ram[0x217d]==5&&ram[0x2181]==1);
  ram[0x340f]=0b1010;
  const Word addr=static_cast<Word>(2u-0x5dd7u);
  ram[addr]=0b1000;ram[0x3d2f]=17;

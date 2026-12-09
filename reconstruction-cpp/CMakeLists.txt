@@ -119,7 +119,6 @@ add_library(care_runtime STATIC
   src/runtime/RetailObjectRegistry.cpp
   src/runtime/RetailEventIteration.cpp
   src/runtime/RetailEventQueue.cpp
-  src/runtime/RetailActivityHandlers.cpp
   src/runtime/RetailHardwareLeafBatch.cpp
   src/platform/RetailWordOperations.cpp
   src/runtime/RetailDirectBatch.cpp
@@ -294,9 +293,6 @@ if(BUILD_TESTING)
   target_link_libraries(retail_event_iteration_tests PRIVATE care_runtime)
   add_test(NAME retail_event_iteration_tests COMMAND retail_event_iteration_tests)
 
-  add_executable(retail_activity_handlers_tests tests/retail_activity_handlers_tests.cpp)
-  target_link_libraries(retail_activity_handlers_tests PRIVATE care_runtime)
-  add_test(NAME retail_activity_handlers_tests COMMAND retail_activity_handlers_tests)
 
   add_executable(retail_object_registry_tests tests/retail_object_registry_tests.cpp)
   target_link_libraries(retail_object_registry_tests PRIVATE care_runtime)

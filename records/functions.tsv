@@ -47,9 +47,9 @@ address	status	evidence	note
 0x00A46E	decompiled	ghidra corpus	
 0x00A51D	decompiled	ghidra corpus	
 0x00A541	decompiled	ghidra corpus	
-0x00A572	compiles		not yet compared with the cartridge
+0x00A572	matches	tests/differential	
 0x00A5A2	matches	tests/differential	
-0x00A5B6	compiles		not yet compared with the cartridge
+0x00A5B6	matches	tests/differential	
 0x00A629	decompiled	ghidra corpus	
 0x00A63D	decompiled	ghidra corpus	
 0x00A655	matches	tests/differential	
@@ -58,7 +58,7 @@ address	status	evidence	note
 0x00A6E9	decompiled	ghidra corpus	
 0x00A710	matches	tests/differential	
 0x00A772	matches	tests/differential	
-0x00A77F	decompiled	ghidra corpus	
+0x00A77F	matches	tests/differential	
 0x00A792	matches	tests/differential	
 0x00A7B1	matches	tests/differential	
 0x00A7C2	matches	tests/differential	
@@ -500,18 +500,18 @@ address	status	evidence	note
 0x01C278	matches	tests/differential	
 0x01C2B0	decompiled	ghidra corpus	
 0x01C42B	matches	tests/differential	
-0x01C442	compiles		not yet compared with the cartridge
+0x01C442	matches	tests/differential	
 0x01C478	decompiled	ghidra corpus	
-0x01C496	compiles		not yet compared with the cartridge
+0x01C496	matches	tests/differential	
 0x01C4A5	matches	tests/differential	
-0x01C4FD	decompiled	ghidra corpus	
+0x01C4FD	matches	tests/differential	
 0x01C546	matches	tests/differential	
-0x01C578	decompiled	ghidra corpus	
-0x01C68A	compiles		not yet compared with the cartridge
+0x01C578	matches	tests/differential	
+0x01C68A	matches	tests/differential	
 0x01C6D1	matches	tests/differential	
 0x01C709	matches	tests/differential	
-0x01C710	decompiled	ghidra corpus	
-0x01C774	decompiled	ghidra corpus	
+0x01C710	matches	tests/differential	
+0x01C774	matches	tests/differential	
 0x01C7D1	decompiled	ghidra corpus	
 0x01C861	decompiled	ghidra corpus	
 0x01C87C	decompiled	ghidra corpus	
@@ -690,12 +690,12 @@ address	status	evidence	note
 0x021338	decompiled	ghidra corpus	
 0x0213B4	decompiled	ghidra corpus	
 0x021550	decompiled	ghidra corpus	
-0x0217D5	compiles		not yet compared with the cartridge
-0x0217F2	compiles		not yet compared with the cartridge
+0x0217D5	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
+0x0217F2	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
 0x021816	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
 0x02181C	matches	tests/differential	
 0x021825	decompiled	ghidra corpus	
-0x021886	compiles		not yet compared with the cartridge
+0x021886	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
 0x0218B4	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
 0x0218C2	decompiled	ghidra corpus	
 0x0218EF	decompiled	ghidra corpus	
@@ -703,17 +703,17 @@ address	status	evidence	note
 0x021A90	decompiled	ghidra corpus	
 0x021B92	matches	tests/differential	
 0x021B9E	decompiled	ghidra corpus	
-0x021BF0	compiles		not yet compared with the cartridge
-0x021C11	compiles		not yet compared with the cartridge
-0x021C56	compiles		not yet compared with the cartridge
+0x021BF0	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
+0x021C11	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
+0x021C56	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
 0x021C7C	decompiled	ghidra corpus	
-0x021DDF	compiles		not yet compared with the cartridge
-0x021DEF	compiles		not yet compared with the cartridge
-0x021E06	compiles		not yet compared with the cartridge
+0x021DDF	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
+0x021DEF	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
+0x021E06	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
 0x021E27	decompiled	ghidra corpus	
 0x021EB3	matches	tests/differential	
-0x021EBC	compiles		not yet compared with the cartridge
-0x021EE8	compiles		not yet compared with the cartridge
+0x021EBC	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
+0x021EE8	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
 0x021F15	decompiled	ghidra corpus	
 0x021FBD	decompiled	ghidra corpus	
 0x022019	decompiled	ghidra corpus	
@@ -869,10 +869,10 @@ address	status	evidence	note
 0x025896	decompiled	ghidra corpus	
 0x0258B2	decompiled	ghidra corpus	
 0x0258C6	matches	tests/differential	
-0x0258EA	decompiled	ghidra corpus	
-0x025A33	compiles		not yet compared with the cartridge
-0x025B1F	decompiled	ghidra corpus	
-0x025B3F	decompiled	ghidra corpus	
+0x0258EA	matches	tests/differential	
+0x025A33	matches	tests/differential	
+0x025B1F	matches	tests/differential	
+0x025B3F	matches	tests/differential	
 0x025B92	matches	tests/differential	
 0x025BD6	matches	tests/differential	
 0x025C33	decompiled	ghidra corpus	

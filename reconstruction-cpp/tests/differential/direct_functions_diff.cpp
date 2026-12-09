@@ -9,6 +9,7 @@
 // usage: direct_functions_diff <care.bin> <signatures.tsv> <report.tsv> [records/functions.tsv]
 #include "harness.hpp"
 
+#include <care/audio/RetailEffectScheduler.hpp>
 #include <care/runtime/RetailDirectBatch.hpp>
 #include <care/runtime/RetailEvidenceBatch.hpp>
 #include <care/runtime/RetailExtendedBatch.hpp>
@@ -97,6 +98,12 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
         bus.ignored_writes = 0;
         dt::Unsp cpu(bus);
         cpu.caller_ds = ram[dt::Bus::DataSegmentRegister] & 0x3F; // the runtime keeps DS there
+        if (std::getenv("CARE_DIFF_TRACE"))
+            cpu.on_call = [t](std::uint32_t target, dt::Unsp& u) {
+                std::fprintf(stderr, "t%u call %06X r1..r4 %04X %04X %04X %04X stack %04X %04X %04X %04X\n", t, target,
+                             u.r[1], u.r[2], u.r[3], u.r[4], u.stack_word(0), u.stack_word(1), u.stack_word(2), u.stack_word(3));
+                return false;
+            };
         const auto original = cpu.call(c.address, std::span(stack_args.data(), std::min<std::size_t>(sig.params, stack_args.size())),
                                        dt::StackTop, 2'000'000, registers);
         // An input that makes the original overwrite its own return address,
@@ -160,6 +167,22 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
                               t, a, expected, native_ram[a], ram[a]);
                 out.status = "mismatch";
                 out.detail = std::string(text) + arg_text;
+                // With CARE_DIFF_ONLY, list every differing word (up to 24).
+                if (std::getenv("CARE_DIFF_ONLY")) {
+                    unsigned listed = 0;
+                    for (std::uint32_t b = a; b < 0x8000 && listed < 24; ++b) {
+                        const dt::Word e = in_frame_a(b) ? other.ram[b] : bus.ram[b];
+                        if (e == native_ram[b]) continue;
+                        std::fprintf(stderr, "  [%04X] original %04X native %04X was %04X\n", b, e, native_ram[b], ram[b]);
+                        ++listed;
+                    }
+                    if (const char* dump = std::getenv("CARE_DIFF_DUMP")) {
+                        const auto from = static_cast<std::uint32_t>(std::strtoul(dump, nullptr, 16));
+                        for (std::uint32_t b = from; b < from + 0x40 && b < 0x8000; ++b)
+                            std::fprintf(stderr, "%s%04X:%04X", (b - from) % 8 ? " " : "\n", b, ram[b]);
+                        std::fprintf(stderr, "\n");
+                    }
+                }
                 out.trials = t;
                 return out;
             }
@@ -237,6 +260,19 @@ int main(int argc, char** argv) {
         candidates.push_back({e.original_word, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 8>& a) {
             std::array<dt::Word, 256> scratch{};
             resources::State st{scratch, ram}; const auto r = f(st, a); return NativeResult{r.ok, r.value}; }, "resources"});
+    // The audio routines the router sends through the effect scheduler, in
+    // the native-register mode the session uses. The argument count comes
+    // from the signature table; the scheduler refuses a count it does not take.
+    for (const std::uint32_t word : {0x00A572u, 0x00A5A2u, 0x00A5B6u, 0x00A77Fu, 0x01C442u, 0x01C496u,
+                                     0x01C4FDu, 0x01C578u, 0x01C68Au, 0x01C709u, 0x01C710u, 0x01C774u,
+                                     0x0258C6u, 0x0258EAu, 0x025A33u, 0x025B1Fu, 0x025B3Fu}) {
+        const auto sig = signatures.find(word);
+        const unsigned arity = sig == signatures.end() ? 0 : std::min(sig->second.params, 8u);
+        candidates.push_back({word, [word, arity](std::span<dt::Word> ram, const std::array<dt::Word, 8>& a) {
+            care::audio::retail::State st{ram, {}, true};
+            const auto r = care::audio::retail::dispatch(word, st, std::span<const dt::Word>(a.data(), arity));
+            return NativeResult{r.ok, r.value}; }, "audio"});
+    }
     std::sort(candidates.begin(), candidates.end(), [](auto& a, auto& b) { return a.address < b.address; });
     // CARE_DIFF_ONLY=0x01670C runs one function (for investigating a mismatch).
     if (const char* only = std::getenv("CARE_DIFF_ONLY")) {
