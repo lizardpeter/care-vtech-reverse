@@ -420,13 +420,15 @@ if(BUILD_TESTING)
   add_test(NAME unsp_selftest COMMAND unsp_selftest)
 endif()
 if(BUILD_TESTING AND CARE_RETAIL_ROM)
-  add_executable(direct_functions_diff
-    tests/differential/unsp.cpp
-    tests/differential/direct_functions_diff.cpp)
-  target_link_libraries(direct_functions_diff PRIVATE care_runtime)
-  add_test(NAME differential_direct_functions
-    COMMAND direct_functions_diff "${CARE_RETAIL_ROM}"
-      "${CMAKE_CURRENT_SOURCE_DIR}/../analysis/ghidra_main_rom/signatures.tsv"
-      "${CMAKE_CURRENT_BINARY_DIR}/differential-direct-functions.tsv"
-      "${CMAKE_CURRENT_SOURCE_DIR}/../records/differential-matches.txt")
+  foreach(batch IN ITEMS direct delegate)
+    add_executable(${batch}_functions_diff
+      tests/differential/unsp.cpp
+      tests/differential/${batch}_functions_diff.cpp)
+    target_link_libraries(${batch}_functions_diff PRIVATE care_runtime)
+    add_test(NAME differential_${batch}_functions
+      COMMAND ${batch}_functions_diff "${CARE_RETAIL_ROM}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../analysis/ghidra_main_rom/signatures.tsv"
+        "${CMAKE_CURRENT_BINARY_DIR}/differential-${batch}-functions.tsv"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../records/differential-matches.txt")
+  endforeach()
 endif()

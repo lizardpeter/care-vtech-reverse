@@ -13,6 +13,7 @@ std::string hex(std::uint32_t v, int width = 4) {
 
 Word Bus::read(std::uint32_t address) {
     address &= 0x3FFFFF;
+    if (read_log) read_log->push_back(address);
     if (address < ram.size()) return ram[address];
     if (address < rom.size()) return rom[address];
     return 0; // open bus beyond the cartridge image
@@ -41,7 +42,10 @@ void Unsp::add_lpc(std::uint32_t delta) noexcept {
 }
 
 Word Unsp::fetch() noexcept {
+    auto* log = bus_.read_log; // instruction fetches are not data reads
+    bus_.read_log = nullptr;
     const Word w = bus_.read(lpc());
+    bus_.read_log = log;
     add_lpc(1);
     return w;
 }
@@ -269,6 +273,10 @@ bool Unsp::group_f(Word op) {
         if ((op & 0xF3C0) != 0xF040) break;
         {
             const Word target = fetch();
+            if (on_call && on_call((static_cast<std::uint32_t>(op & 0x3F) << 16) | target, *this)) {
+                argument_base_ = r[SP];
+                return true;
+            }
             push(r[PC], r[SP]);
             push(r[SR], r[SP]);
             r[PC] = target;
@@ -317,12 +325,20 @@ bool Unsp::step() {
     if (bus_.fault) return false;
     const Word op = fetch();
     ++steps;
+    // Prologue `bp = sp + 1` (0x0B08 0x0001) fixes the frame base once.
+    const bool prologue = !frame_set_ && op == 0x0B08 && bus_.read(lpc()) == 0x0001;
     const unsigned op0 = op >> 12, opa = (op >> 9) & 7, op1 = (op >> 6) & 7;
     bool ok;
     if (op0 == 0xF) ok = group_f(op);
     else if (opa == 7 && op1 < 2) ok = jump(op);
     else ok = alu(op);
     if (r[SP] < lowest_sp) lowest_sp = r[SP];
+    if (prologue) {
+        frame_set_ = true;
+        argument_base_ = r[SP];
+    } else if (r[SP] > argument_base_) {
+        argument_base_ = r[SP];
+    }
     return ok && !bus_.fault;
 }
 
@@ -340,6 +356,8 @@ Unsp::CallResult Unsp::call(std::uint32_t entry, std::span<const Word> args, Wor
     for (unsigned i = 0; i < registers.size(); ++i) r[R1 + i] = registers[i];
     r[PC] = static_cast<Word>(entry);
     r[SR] = static_cast<Word>(entry >> 16);
+    argument_base_ = r[SP]; // a routine without a prologue pushes from here
+    frame_set_ = false;
 
     CallResult out;
     while (lpc() != sentinel) {

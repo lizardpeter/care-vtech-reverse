@@ -1,0 +1,88 @@
+#pragma once
+// Shared pieces of the differential tests: the cartridge image, the generated
+// Ghidra signature table, seeded test values, and the expected-matches list.
+#include "unsp.hpp"
+
+#include <cstdint>
+#include <fstream>
+#include <map>
+#include <random>
+#include <set>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace care::differential {
+
+inline constexpr Word StackTop = 0x271F; // the game's own SP initialisation (ROM 0x00B032)
+
+struct Signature {
+    bool returns{};
+    unsigned params{};
+    std::string registers; // "-" or e.g. "r1,r2"
+    [[nodiscard]] bool register_inputs() const { return !registers.empty() && registers != "-"; }
+    [[nodiscard]] bool reads(const char* reg) const { return registers.find(reg) != std::string::npos; }
+};
+
+inline std::vector<Word> load_rom(const char* path) {
+    std::ifstream in(path, std::ios::binary);
+    std::vector<char> bytes((std::istreambuf_iterator<char>(in)), {});
+    std::vector<Word> words(bytes.size() / 2);
+    for (std::size_t i = 0; i < words.size(); ++i)
+        words[i] = static_cast<Word>(static_cast<unsigned char>(bytes[2 * i]) |
+                                     (static_cast<unsigned char>(bytes[2 * i + 1]) << 8));
+    return words;
+}
+
+inline std::map<std::uint32_t, Signature> load_signatures(const char* path) {
+    std::map<std::uint32_t, Signature> out;
+    std::ifstream in(path);
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#' || line.rfind("entry", 0) == 0) continue;
+        std::istringstream row(line);
+        std::string entry, registers;
+        unsigned returns = 0, params = 0;
+        row >> entry >> returns >> params >> registers;
+        out[static_cast<std::uint32_t>(std::stoul(entry, nullptr, 16))] = {returns != 0, params, registers};
+    }
+    return out;
+}
+
+inline std::set<std::uint32_t> load_expected(const char* path) {
+    std::set<std::uint32_t> out;
+    if (!path) return out;
+    std::ifstream in(path);
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        out.insert(static_cast<std::uint32_t>(std::stoul(line, nullptr, 16)));
+    }
+    return out;
+}
+
+// Boundary values a quarter of the time, small values a quarter, else random.
+inline Word interesting(std::mt19937& rng) {
+    static constexpr Word small[] = {0, 1, 2, 3, 4, 5, 7, 8, 0x10, 0x7FFF, 0x8000, 0xFFFF, 0xFFFE};
+    switch (rng() % 4) {
+    case 0: return small[rng() % std::size(small)];
+    case 1: return static_cast<Word>(rng() % 64);
+    default: return static_cast<Word>(rng());
+    }
+}
+
+// RAM for one trial: a third mostly-zero (the common "nothing pending" paths),
+// the rest random.
+inline std::vector<Word> trial_ram(std::mt19937& rng, unsigned trial) {
+    std::vector<Word> ram(0x8000);
+    const bool sparse = trial % 3 == 0;
+    for (auto& w : ram) w = sparse ? (rng() % 8 == 0 ? interesting(rng) : 0) : interesting(rng);
+    return ram;
+}
+
+// An argument that is a RAM object pointer half of the time.
+inline Word argument(std::mt19937& rng) {
+    return rng() % 2 ? static_cast<Word>(0x0100 + rng() % (0x2500 - 0x0100)) : interesting(rng);
+}
+
+} // namespace care::differential

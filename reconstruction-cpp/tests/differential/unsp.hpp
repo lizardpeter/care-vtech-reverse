@@ -11,6 +11,7 @@
 // timing, and hardware side effects of I/O registers. The I/O window is plain
 // memory, which is also how the native reconstruction sees it.
 #include <array>
+#include <functional>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -30,6 +31,7 @@ struct Bus {
     std::vector<Word> ram = std::vector<Word>(0x8000);
     std::optional<std::string> fault;
     std::uint64_t ignored_writes{};        // writes above RAM (no effect on hardware)
+    std::vector<std::uint32_t>* read_log{}; // when set, every data read address is appended
 
     [[nodiscard]] Word read(std::uint32_t address);
     void write(std::uint32_t address, Word value);
@@ -47,6 +49,19 @@ public:
     bool irq_enabled{}, fiq_enabled{};
     std::uint64_t steps{};
     Word lowest_sp{0xFFFF};
+
+    // Called for every far CALL the code under test makes, before anything
+    // is pushed. Return true to treat the call as already done (the callee
+    // is not run; execution continues after the CALL), false to run it.
+    // The callee's stack arguments are at [sp+1], [sp+2], ...
+    std::function<bool(std::uint32_t target, Unsp& cpu)> on_call;
+    // Words the code under test has pushed for the call it is making: the
+    // stack below the frame base (set by the prologue `bp = sp + 1`, raised
+    // when the caller pops or cleans up, reset after each intercepted call).
+    // Follows deferred cleanup, where arguments of several calls stay on the
+    // stack until one `sp += n`.
+    [[nodiscard]] unsigned pending_arguments() const { return static_cast<Word>(argument_base_ - r[SP]); }
+    [[nodiscard]] Word stack_word(unsigned index) const { return bus_.read(static_cast<Word>(r[SP] + 1 + index)); }
 
     [[nodiscard]] std::uint32_t lpc() const noexcept {
         return (static_cast<std::uint32_t>(r[SR] & 0x3F) << 16) | r[PC];
@@ -71,6 +86,8 @@ public:
 
 private:
     Bus& bus_;
+    Word argument_base_{};
+    bool frame_set_{};
 
     void add_lpc(std::uint32_t delta) noexcept;
     Word fetch() noexcept;

@@ -32,6 +32,18 @@ and its unit test had been written to the wrong values).
   value (for functions Ghidra gives a return type) must agree, and the C++
   must never write cartridge space.
 
+- `delegate_functions_diff.cpp`: for the delegate batch (routines whose body
+  is a sequence of calls), 600 trials per function. The original runs with
+  every CALL intercepted: it is recorded, not executed, and R1..R4 come back
+  random, as an unknown callee would leave them. At each call the callee is
+  profiled on a copy of the machine to see which of the words pushed for it
+  it actually reads (register saves it never reads are not arguments; the
+  interpreter follows the stack from the prologue's `bp = sp + 1`, so
+  deferred argument cleanup is handled). The C++ must call the same targets
+  in the same order, pass every input the callee reads with the same value
+  (pushed words, or R1..Rn for a callee that takes registers), and the
+  original must write no RAM besides its own frame.
+
 A trial the C++ refuses (its host-safety bounds checks) is skipped, not
 compared, as is a trial whose object overlaps the original's stack frame (that
 depends on the call site). A function needs at least a third of its trials
@@ -47,6 +59,7 @@ uploads the full per-function report
 | batch | functions | match |
 |---|---:|---:|
 | direct + hardware leaf | 103 | 103 |
+| delegate | 21 | 21 |
 
 Each is called through the same entry point and arguments the router uses.
 Every function compares at least 800 of its 1,500 trials; the rest are
@@ -74,6 +87,22 @@ never produces) or objects overlapping the caller's stack frame.
   which is why nothing failed). They now take the pointer from the original
   argument through `direct::call_with_object`, which views the object in RAM
   and refuses a pointer outside RAM.
+
+- Delegates: 70 of the 91 delegate functions were wrong, all because Ghidra
+  lost arguments:
+  - 56 object destructors call `021338` (owned-child release) without the
+    object's handle; Ghidra gave them no parameter although they read the
+    object pointer at `[bp+3]` and pass two handle words from it;
+  - 4 event posts through `01C278` passed only the event number and dropped
+    its payload (`0236BB` posts mode transition `0x2003` to mode `0x1D`);
+  - 9 drop register or stack arguments their callee reads (`00A014`,
+    `00A118`, `00AF6B`, `01A6B0`, `00A165`, `02BA5D`, `02BA83`, `02B848`,
+    `021816`);
+  - `01FEF2` made a call the original does not (a jump read as a call).
+  Only `0x0287DE` (boot) and `0x017F34` are run through the delegate batch by
+  the runtime, and both match. The 70 were removed: a delegate has no RAM
+  access, so the destructors cannot be expressed in that interface at all;
+  they need rebuilding with RAM access, verified by the same harness.
 
 ## Ghidra carry bug
 
