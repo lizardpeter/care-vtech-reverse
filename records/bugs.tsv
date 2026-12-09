@@ -1,0 +1,6 @@
+# Things in the original cartridge code worth fixing or improving in an enhanced build.
+# The faithful reconstruction keeps all of them. kind/priority/enhanced as in the decomp method.
+id	build	va	function	source	kind	priority	description	evidence	enhanced
+B0001	92180-us	0x02B209	event queue pop	ROM	robustness	low	The 50-entry queue at 0x2144 (head 0x2176, tail 0x2177) indexes the buffer without checking head < 50; only the code's own modulo keeps it in range.	differential: the reconstruction refuses head >= 50, which no game path produces	planned
+B0002	92180-us	0x02B224	event queue push	ROM	logic	low	The push (value in R1) uses tail as an index without a range check and does not test for a full queue itself; 0x02B232 is the separate full test. A push onto a full queue makes tail == head, which reads as empty and drops all 50 pending entries.	disassembly 0x02B224..0x02B231 and 0x02B232; differential (tail >= 50 refused by the reconstruction)	planned
+B0003	92180-us	0x02B2D8	input FIFO	ROM	robustness	low	The 8-entry FIFO at 0x22F4 (index 0x22FC) writes buffer[index] before masking the index with 7.	differential: index >= 8 refused by the reconstruction	planned

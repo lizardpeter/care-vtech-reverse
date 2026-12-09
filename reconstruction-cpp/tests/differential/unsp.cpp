@@ -327,7 +327,7 @@ bool Unsp::step() {
 }
 
 Unsp::CallResult Unsp::call(std::uint32_t entry, std::span<const Word> args, Word stack_top,
-                            std::uint64_t max_steps) {
+                            std::uint64_t max_steps, std::array<Word, 4> registers) {
     constexpr std::uint32_t sentinel = 0x3FFFFF; // no code lives here
     bus_.fault.reset();
     steps = 0;
@@ -337,6 +337,7 @@ Unsp::CallResult Unsp::call(std::uint32_t entry, std::span<const Word> args, Wor
     for (std::size_t i = args.size(); i-- > 0;) push(args[i], r[SP]);
     push(static_cast<Word>(sentinel), r[SP]);           // return PC
     push(static_cast<Word>(sentinel >> 16), r[SP]);     // caller SR: CS of the return
+    for (unsigned i = 0; i < registers.size(); ++i) r[R1 + i] = registers[i];
     r[PC] = static_cast<Word>(entry);
     r[SR] = static_cast<Word>(entry >> 16);
 

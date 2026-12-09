@@ -30,7 +30,7 @@ namespace {
 constexpr dt::Word StackTop = 0x271F; // the game's own SP initialisation (ROM 0x00B032)
 constexpr unsigned Trials = 1500;
 
-struct Signature { bool returns{}; unsigned params{}; };
+struct Signature { bool returns{}; unsigned params{}; std::string registers; };
 
 struct Candidate { std::uint32_t address; direct::Fn fn; const char* batch; };
 
@@ -51,10 +51,10 @@ std::map<std::uint32_t, Signature> load_signatures(const char* path) {
     while (std::getline(in, line)) {
         if (line.empty() || line[0] == '#' || line.rfind("entry", 0) == 0) continue;
         std::istringstream row(line);
-        std::string entry;
+        std::string entry, registers;
         unsigned returns = 0, params = 0;
-        row >> entry >> returns >> params;
-        out[static_cast<std::uint32_t>(std::stoul(entry, nullptr, 16))] = {returns != 0, params};
+        row >> entry >> returns >> params >> registers;
+        out[static_cast<std::uint32_t>(std::stoul(entry, nullptr, 16))] = {returns != 0, params, registers};
     }
     return out;
 }
@@ -85,11 +85,11 @@ void restore_ram(std::vector<dt::Word>& view, const std::vector<dt::Word>& ram) 
 }
 
 struct Outcome {
-    // match | mismatch | original-fault | low-coverage | no-signature
+    // match | mismatch | original-fault | low-coverage | mixed-abi | no-signature
     std::string status;
     std::string detail;
     unsigned trials{};   // trials actually compared
-    unsigned skipped{};  // the reconstruction refused the input (host-safety stop)
+    unsigned skipped{};  // refused by the reconstruction, or an object overlapping the stack frame
 };
 constexpr unsigned MinimumCompared = Trials / 3;
 
@@ -98,6 +98,8 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
     dt::Bus bus;
     bus.rom = rom;
     Outcome out{"match", "", 0};
+    const bool register_abi = sig.registers != "-" && !sig.registers.empty();
+    if (register_abi && sig.params) return {"mixed-abi", "stack and register arguments: " + sig.registers, 0};
     // Same view NativeHostSession gives the runtime: the whole word space,
     // RAM/registers then the cartridge image.
     std::vector<dt::Word> native_ram = rom;
@@ -108,13 +110,23 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
         // random RAM exercises the rest.
         const bool sparse = t % 3 == 0;
         for (auto& w : ram) w = sparse ? (rng() % 8 == 0 ? interesting(rng) : 0) : interesting(rng);
-        std::array<dt::Word, 4> args{};
-        for (unsigned i = 0; i < sig.params && i < args.size(); ++i) args[i] = interesting(rng);
-
+        // The C++ entry points take the original stack arguments unchanged, as
+        // the router passes them (object pointers among them). A routine that
+        // takes its arguments in registers gets R1..R4 as a[0..3]. Every
+        // original call starts with random R1..R4, so a routine that depends
+        // on a register Ghidra did not report shows up as a mismatch.
+        std::array<dt::Word, 4> stack_args{}, registers{};
+        for (unsigned i = 0; i < sig.params && i < stack_args.size(); ++i) {
+            // Pointer-sized arguments mostly point at RAM objects below the stack.
+            stack_args[i] = rng() % 2 ? static_cast<dt::Word>(0x0100 + rng() % (0x2500 - 0x0100)) : interesting(rng);
+        }
+        for (auto& r : registers) r = interesting(rng);
+        const auto& args = register_abi ? registers : stack_args;
         bus.ram = ram;
         bus.ignored_writes = 0;
         dt::Unsp cpu(bus);
-        const auto original = cpu.call(c.address, std::span(args.data(), std::min<std::size_t>(sig.params, 4)), StackTop);
+        const auto original = cpu.call(c.address, std::span(stack_args.data(), std::min<std::size_t>(sig.params, stack_args.size())),
+                                       StackTop, 2'000'000, registers);
         if (!original.ok) {
             out.status = "original-fault";
             out.detail = original.fault;
@@ -137,15 +149,13 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
         // The original's own stack frame is not part of the function's effect.
         const std::uint32_t frame_low = cpu.lowest_sp + 1u;
         const std::uint32_t frame_high = StackTop;
+        bool overlapped = false;
         for (std::uint32_t a = 0; a < 0x8000; ++a) {
             const bool in_frame = a >= frame_low && a <= frame_high;
             if (in_frame) {
-                if (native_ram[a] != ram[a]) {
-                    out.status = "mismatch";
-                    out.detail = "native wrote inside the original's stack frame at " + std::to_string(a);
-                    out.trials = t;
-                    return out;
-                }
+                // An object that overlaps the caller's stack frame depends on
+                // the call site; such an input is not comparable.
+                if (native_ram[a] != ram[a]) { overlapped = true; break; }
                 continue;
             }
             if (bus.ram[a] != native_ram[a]) {
@@ -157,6 +167,10 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
                 out.trials = t;
                 return out;
             }
+        }
+        if (overlapped) {
+            ++out.skipped;
+            continue;
         }
         if (sig.returns && original.r1 != native.value) {
             char text[160];

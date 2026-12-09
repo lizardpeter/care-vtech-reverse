@@ -27,11 +27,12 @@ Result fn_00A3E4(State& s,Args) noexcept {
     }
     return done();
 }
-Result fn_00A792(State& s,Args) noexcept {
+Result object_body_00A792(State& s,Args) noexcept {
     if(s.object.size()<2||!range(s,0x2237,2)||!range(s,0x2232))return {};
     s.ram[0x2237]=s.object[0];s.ram[0x2238]=s.object[1];s.ram[0x2232]|=0x100;
     return done();
 }
+Result fn_00A792(State& s,Args a) noexcept {return direct::call_with_object(s,a,0,false,&object_body_00A792);}
 Result fn_00A7B1(State& s,Args) noexcept {
     if(!range(s,0x223b)||!range(s,0x223d,2))return {};
     // The original casts the product to a 16-bit uint BEFORE shifting.
@@ -64,13 +65,14 @@ Result fn_017566(State& s,Args a) noexcept {
     s.ram[0x3d03]|=0x8000;s.ram[0x3d04]|=0x8000;
     return done(a[0]);
 }
-Result fn_01BD3D(State& s,Args) noexcept {
+Result object_body_01BD3D(State& s,Args) noexcept {
     if(s.object.size()<3||!range(s,0x3d21))return {};
     s.ram[0x3d21]&=0xfffd;
     s.object[0]=0;s.object[1]=0;s.object[2]=0;
     s.ram[0x3d21]|=2;
     return done();
 }
+Result fn_01BD3D(State& s,Args a) noexcept {return direct::call_with_object(s,a,0,false,&object_body_01BD3D);}
 Result fn_01FEC0(State& s,Args) noexcept {
     if(!range(s,0x27f0,10))return {};
     constexpr std::array<Word,10> v{0x38,0x30,0x39,0x32,0x31,0x38,0x30,0x30,0x30,0x30};

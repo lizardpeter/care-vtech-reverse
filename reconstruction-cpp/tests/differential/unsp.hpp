@@ -64,8 +64,10 @@ public:
     // arguments on the stack (first argument at the lowest address, read by the
     // callee as [bp+3] after its prologue), CALL pushes PC then SR, return
     // value in R1 (R1:R2 for 32-bit). Runs until the matching RETF.
+    // `registers` are the starting R1..R4 (some routines take arguments in
+    // registers; others must simply not depend on them).
     CallResult call(std::uint32_t entry, std::span<const Word> args, Word stack_top,
-                    std::uint64_t max_steps = 2'000'000);
+                    std::uint64_t max_steps = 2'000'000, std::array<Word, 4> registers = {});
 
 private:
     Bus& bus_;

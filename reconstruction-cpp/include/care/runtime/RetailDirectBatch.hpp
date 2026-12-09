@@ -11,6 +11,13 @@ struct State {std::span<Word> object; std::span<Word> ram;};
 // Bounds checking is an intentional host-safety difference from retail.
 struct Result {bool ok{};Word value{};};
 using Fn = Result (*)(State&,Args) noexcept;
+// In the original, an object is a near RAM pointer passed as an argument. A
+// function written against State::object is called through this: the object
+// is the RAM at args[pointer_arg] (the same memory the original touches), and
+// the body gets the other arguments in order (or all of them, keep_pointer).
+[[nodiscard]] Result call_with_object(State& s,Args a,unsigned pointer_arg,bool keep_pointer,Fn body) noexcept;
+inline constexpr std::size_t ObjectWindowWords=256;
+inline constexpr std::size_t RamWords=0x8000; // RAM plus the SPG24x register window
 struct Entry {std::uint32_t original_word_address;const char* category;Fn implementation;};
 [[nodiscard]] Result fn_00A382(State&,Args) noexcept;
 [[nodiscard]] Result fn_00A655(State&,Args) noexcept;
@@ -23,7 +30,6 @@ struct Entry {std::uint32_t original_word_address;const char* category;Fn implem
 [[nodiscard]] Result fn_00DA01(State&,Args) noexcept;
 [[nodiscard]] Result fn_00DCF2(State&,Args) noexcept;
 [[nodiscard]] Result fn_011005(State&,Args) noexcept;
-[[nodiscard]] Result fn_01233A(State&,Args) noexcept;
 [[nodiscard]] Result fn_013FF4(State&,Args) noexcept;
 [[nodiscard]] Result fn_0149BD(State&,Args) noexcept;
 [[nodiscard]] Result fn_014A46(State&,Args) noexcept;
@@ -96,5 +102,5 @@ struct Entry {std::uint32_t original_word_address;const char* category;Fn implem
 // Dispatch an original 16-bit word-address function through the native C++ registry.
 // Feed the resolved handler_target_word from a retail class descriptor here.
 [[nodiscard]] std::optional<Result> invoke_original(std::uint32_t original_word_address,State&,Args) noexcept;
-inline constexpr std::size_t FunctionCount=80;
+inline constexpr std::size_t FunctionCount=79;
 }
