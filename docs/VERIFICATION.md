@@ -18,6 +18,9 @@ and its unit test had been written to the wrong values).
   into cartridge space are ignored and counted, as on hardware. Interrupts,
   cycle timing and register side effects are not modelled; the I/O window is
   plain memory, which is also how the native code sees it.
+  The SPG24x data-segment register at `0x3D2F` is modelled: writing it
+  loads DS, reading it returns DS; each call starts with the caller's DS
+  equal to the value stored there (the runtime keeps DS in that word).
   Every call starts with random R1..R4. Routines that take arguments in
   registers (Ghidra's `in_r1`..`in_r4`) get the same values as the C++'s
   `a[0..3]`; any other routine must not depend on them.
@@ -70,9 +73,11 @@ uploads the full per-function report
 | batch | functions | match |
 |---|---:|---:|
 | direct + hardware leaf | 103 | 103 |
-| mass | 26 | 26 |
+| mass | 27 | 27 |
 | linked | 6 | 6 |
 | evidence | 25 | 25 |
+| extended | 6 | 6 |
+| resources | 10 | 10 |
 | delegate | 21 | 21 |
 
 Each is called through the same entry point and arguments the router uses.
@@ -151,6 +156,28 @@ never produces) or objects overlapping the caller's stack frame.
 - The harness installs the same CSB3 system-ROM compatibility profile the
   runtime installs (`GameCompatibleSystemRom`), so far reads into bank
   `0x30..0x3F` see the same hardware on both sides.
+
+- Data segment: these routines set DS by writing `0x3D2F` and then read
+  `ds:[...]`; a copy that writes `0x3D2F` changes the bank for the rest of
+  the copy. `platform` far copies (`0174C7`, `025D29`, `01A618`, `025D3B`,
+  `00A7CC`) now track that, carry into DS when the offset wraps, and write
+  only bank-0 RAM. `NearMemory` reads `0x3D2F` as six bits, as the register
+  does.
+- More of the Ghidra carry bug: `025D29`/`01A618`/`025D3B` copy `count`
+  words, not `count + 1` (the old comment reasoned from Ghidra's carry);
+  `00A710` clears 16 sound channels, not 17.
+- The divider `02B93D` (behind `02BB0B` and the camera, scene-transfer and
+  number-matching code) is now its literal algorithm: shortcuts for 0 and
+  equal operands, sixteen restoring steps each clearing bit 6 of `0x2200`,
+  and `0xFFFF r a` for a zero divisor (the old version returned
+  `0xFFFF r 0xFFFF` and was marked as not parity). `02BB0B` is in the mass
+  batch and proven. `01C137` enqueues in the original order and takes its
+  new tail from it.
+- Resource tables: `02697D`, `0269DF`, `01C4A5` and `resolve_sample_address`
+  start from system-ROM entry 4 at `3F:FFC8` (`026A70`), not bank 0, and
+  store each pair as the original does (read low, store, read high, store).
+  The second word of a pair is a 16-bit increment without DS carry, which
+  resolves the boundary case the old code left "intentionally unresolved".
 
 ## Ghidra carry bug
 

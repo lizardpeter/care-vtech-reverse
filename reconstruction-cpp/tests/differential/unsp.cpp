@@ -14,6 +14,7 @@ std::string hex(std::uint32_t v, int width = 4) {
 Word Bus::read(std::uint32_t address) {
     address &= 0x3FFFFF;
     if (read_log) read_log->push_back(address);
+    if (address == DataSegmentRegister && cpu) return cpu->ds();
     if (address < ram.size()) return ram[address];
     if (address < rom.size()) return rom[address];
     return 0; // open bus beyond the cartridge image
@@ -24,6 +25,7 @@ void Bus::write(std::uint32_t address, Word value) {
     if (address < ram.size()) {
         if (address >= guard_low && address <= guard_high) guard_hit = true;
         ram[address] = value;
+        if (address == DataSegmentRegister && cpu) cpu->set_ds(value);
         return;
     }
     // The cartridge ignores writes; count them so a test can tell when an
@@ -354,14 +356,15 @@ Unsp::CallResult Unsp::call(std::uint32_t entry, std::span<const Word> args, Wor
     lowest_sp = stack_top;
     r[SR] = 0;
     for (std::size_t i = args.size(); i-- > 0;) push(args[i], r[SP]);
+    const Word caller_sr = static_cast<Word>(((caller_ds & 0x3F) << 10) | (sentinel >> 16));
     push(static_cast<Word>(sentinel), r[SP]);           // return PC
-    push(static_cast<Word>(sentinel >> 16), r[SP]);     // caller SR: CS of the return
+    push(caller_sr, r[SP]);                             // caller SR: its DS, CS of the return
     bus_.guard_low = static_cast<Word>(r[SP] + 1);
     bus_.guard_high = static_cast<Word>(r[SP] + 2);
     bus_.guard_hit = false;
     for (unsigned i = 0; i < registers.size(); ++i) r[R1 + i] = registers[i];
     r[PC] = static_cast<Word>(entry);
-    r[SR] = static_cast<Word>(entry >> 16);
+    r[SR] = static_cast<Word>(((caller_ds & 0x3F) << 10) | (entry >> 16));
     argument_base_ = r[SP]; // a routine without a prologue pushes from here
     frame_set_ = false;
 

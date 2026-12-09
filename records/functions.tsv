@@ -48,7 +48,7 @@ address	status	evidence	note
 0x00A51D	decompiled	ghidra corpus	
 0x00A541	decompiled	ghidra corpus	
 0x00A572	compiles		not yet compared with the cartridge
-0x00A5A2	compiles		not yet compared with the cartridge
+0x00A5A2	matches	tests/differential	
 0x00A5B6	compiles		not yet compared with the cartridge
 0x00A629	decompiled	ghidra corpus	
 0x00A63D	decompiled	ghidra corpus	
@@ -56,13 +56,13 @@ address	status	evidence	note
 0x00A65A	decompiled	ghidra corpus	
 0x00A6D0	decompiled	ghidra corpus	
 0x00A6E9	decompiled	ghidra corpus	
-0x00A710	compiles		not yet compared with the cartridge
+0x00A710	matches	tests/differential	
 0x00A772	matches	tests/differential	
 0x00A77F	decompiled	ghidra corpus	
 0x00A792	matches	tests/differential	
 0x00A7B1	matches	tests/differential	
 0x00A7C2	matches	tests/differential	
-0x00A7CC	compiles		not yet compared with the cartridge
+0x00A7CC	matches	tests/differential	
 0x00A7E8	decompiled	ghidra corpus	
 0x00A819	decompiled	ghidra corpus	
 0x00A851	decompiled	ghidra corpus	
@@ -108,7 +108,7 @@ address	status	evidence	note
 0x00CB31	decompiled	ghidra corpus	
 0x00CEA0	decompiled	ghidra corpus	
 0x00CEE3	decompiled	ghidra corpus	
-0x00CFD5	compiles		not yet compared with the cartridge
+0x00CFD5	matches	tests/differential	
 0x00D01F	decompiled	ghidra corpus	
 0x00D351	decompiled	ghidra corpus	
 0x00D41A	decompiled	ghidra corpus	
@@ -446,12 +446,12 @@ address	status	evidence	note
 0x01A546	decompiled	ghidra corpus	
 0x01A565	decompiled	ghidra corpus	
 0x01A5A9	decompiled	ghidra corpus	
-0x01A60E	compiles		not yet compared with the cartridge
-0x01A618	compiles		not yet compared with the cartridge
+0x01A60E	matches	tests/differential	
+0x01A618	matches	tests/differential	
 0x01A62A	decompiled	ghidra corpus	
-0x01A642	compiles		not yet compared with the cartridge
+0x01A642	matches	tests/differential	
 0x01A67B	matches	tests/differential	
-0x01A68C	compiles		not yet compared with the cartridge
+0x01A68C	matches	tests/differential	
 0x01A6B0	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
 0x01A6E9	decompiled	ghidra corpus	
 0x01A8EF	decompiled	ghidra corpus	
@@ -494,16 +494,16 @@ address	status	evidence	note
 0x01BD54	matches	tests/differential	
 0x01BD5E	decompiled	ghidra corpus	
 0x01BF43	decompiled	ghidra corpus	
-0x01C137	compiles		not yet compared with the cartridge
+0x01C137	matches	tests/differential	
 0x01C1A6	matches	tests/differential	
 0x01C1FE	decompiled	ghidra corpus	
-0x01C278	compiles		not yet compared with the cartridge
+0x01C278	matches	tests/differential	
 0x01C2B0	decompiled	ghidra corpus	
 0x01C42B	matches	tests/differential	
 0x01C442	compiles		not yet compared with the cartridge
 0x01C478	decompiled	ghidra corpus	
 0x01C496	compiles		not yet compared with the cartridge
-0x01C4A5	compiles		not yet compared with the cartridge
+0x01C4A5	matches	tests/differential	
 0x01C4FD	decompiled	ghidra corpus	
 0x01C546	matches	tests/differential	
 0x01C578	decompiled	ghidra corpus	
@@ -881,8 +881,8 @@ address	status	evidence	note
 0x025CB9	matches	tests/differential	
 0x025CD2	matches	tests/differential	
 0x025CD9	matches	tests/differential	
-0x025D29	compiles		not yet compared with the cartridge
-0x025D3B	compiles		not yet compared with the cartridge
+0x025D29	matches	tests/differential	
+0x025D3B	matches	tests/differential	
 0x025E17	matches	tests/differential	
 0x025E20	matches	tests/differential	
 0x025E2B	matches	tests/differential	
@@ -920,9 +920,9 @@ address	status	evidence	note
 0x026866	decompiled	ghidra corpus	
 0x02687B	decompiled	ghidra corpus	
 0x026892	decompiled	ghidra corpus	
-0x02697D	compiles		not yet compared with the cartridge
+0x02697D	matches	tests/differential	
 0x0269AE	decompiled	ghidra corpus	
-0x0269DF	compiles		not yet compared with the cartridge
+0x0269DF	matches	tests/differential	
 0x026A12	decompiled	ghidra corpus	
 0x026A45	decompiled	ghidra corpus	
 0x026A70	matches	tests/differential	
@@ -939,7 +939,7 @@ address	status	evidence	note
 0x026DF6	matches	tests/differential	
 0x026E30	matches	tests/differential	
 0x026E62	matches	tests/differential	
-0x026E69	compiles		not yet compared with the cartridge
+0x026E69	matches	tests/differential	
 0x026EE0	decompiled	ghidra corpus	
 0x026F80	decompiled	ghidra corpus	
 0x026FE0	decompiled	ghidra corpus	
@@ -1262,5 +1262,5 @@ address	status	evidence	note
 0x02BACF	matches	tests/differential	
 0x02BAE4	matches	tests/differential	
 0x02BAF9	decompiled	ghidra corpus	
-0x02BB0B	decompiled	ghidra corpus	
+0x02BB0B	matches	tests/differential	
 0x02BB18	decompiled	ghidra corpus	

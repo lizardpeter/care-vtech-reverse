@@ -163,6 +163,19 @@ int main() try {
         auto r = cpu.call(at, {}, 0x271F, 10'000);
         CHECK(r.ok && cpu.r[dt::Unsp::R2] == 0x4321);
     }
+    { // 0x3D2F is the SPG24x data-segment register: writing it sets DS
+        Rig h;
+        h.bus.rom[0x050123] = 0x9999;
+        h.put(0x8000, {0x9245,               // r1 = 5
+                       0xD319, 0x3D2F,       // [3D2F] = r1  -> DS = 5
+                       0x9308, 0x0123,       // r1 = 0x0123
+                       0x94E1,               // r2 = ds:[r1]
+                       0x9711, 0x3D2F,       // r3 = [3D2F]  (reads DS back)
+                       RETF});
+        dt::Unsp cpu(h.bus);
+        auto r = cpu.call(0x8000, {}, 0x271F, 10'000);
+        CHECK(r.ok && cpu.r[dt::Unsp::R2] == 0x9999 && cpu.r[dt::Unsp::R3] == 5);
+    }
     { // an unimplemented opcode stops with a fault instead of guessing
         Rig g;
         g.put(Code, {0xF0C0, RETF});

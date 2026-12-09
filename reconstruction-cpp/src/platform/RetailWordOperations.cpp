@@ -31,18 +31,29 @@ bool copy_backward_0174b9(std::span<Word> ram,Word dst,Word src,Word count) noex
     for (std::uint32_t n=0;n<count;++n) ram[dst-n]=ram[src-n];
     return true;
 }
-// 0174C7: DS = segment & 0x3F (the original shifts it left by ten), the
-// source is ds:[r3++] (a wrapping offset carries into DS), the destination is
-// a near pointer (16-bit, writes above RAM ignored).
-bool copy_far_source_0174c7(std::span<Word> ram,Word dst,SegmentedWordAddress src,Word count) noexcept {
+// Far copies as the original runs them. DS = segment & 0x3F (the original
+// shifts it left by ten); a far offset that wraps carries into DS; a write
+// that lands on 0x3D2F (the SPG24x data-segment register) loads DS, so the
+// rest of the copy uses the new bank. Near addresses are 16-bit and writes
+// above RAM are ignored.
+namespace {
+constexpr care::runtime::NearMemory::Word DsRegister = 0x3D2F;
+bool copy_far_to_near(std::span<Word> ram,Word dst,SegmentedWordAddress src,Word count) noexcept {
     care::runtime::NearMemory m(ram);
     if (!m.valid()) return false;
-    std::uint32_t far=(static_cast<std::uint32_t>(src.segment&0x3Fu)<<16)|src.offset;
+    Word ds=static_cast<Word>(src.segment&0x3Fu),offset=src.offset;
     for (Word n=count;n!=0;--n) {
-        m.write(dst++,m.read_far(far));
-        far=(far+1)&0x3FFFFFu;
+        const Word v=m.read_far((std::uint32_t{ds}<<16)|offset);
+        m.write(dst,v);
+        if (dst==DsRegister) ds=static_cast<Word>(v&0x3Fu);
+        ++dst;
+        if (++offset==0) ds=static_cast<Word>((ds+1)&0x3Fu);
     }
     return true;
+}
+} // namespace
+bool copy_far_source_0174c7(std::span<Word> ram,Word dst,SegmentedWordAddress src,Word count) noexcept {
+    return copy_far_to_near(ram,dst,src,count);
 }
 bool copy_startup_0174fe(std::span<Word> ram) noexcept {
     // 1024 original RAM words from 0x0255 to 0x2C00.
@@ -69,12 +80,19 @@ bool fill_words_00b40c(std::span<Word> ram,Word dst,Word value,Word count) noexc
     return fill_words_01750b(ram,dst,value,count);
 }
 bool copy_far_to_near_025d29(std::span<Word> ram,SegmentedWordAddress src,Word dst,Word count) noexcept {
-    return copy_far_source_0174c7(ram,dst,src,count);
+    return copy_far_to_near(ram,dst,src,count);
 }
 bool copy_near_to_far_025d3b(std::span<Word> ram,Word src,SegmentedWordAddress dst,Word count) noexcept {
-    const auto far=linear(dst);
-    if (!range(ram,far,count,1) || !near_range(ram,src,count)) return false;
-    for (std::uint32_t n=0;n<count;++n) ram[far+n]=ram[src+n];
+    care::runtime::NearMemory m(ram);
+    if (!m.valid()) return false;
+    Word ds=static_cast<Word>(dst.segment&0x3Fu),offset=dst.offset;
+    for (Word n=count;n!=0;--n) {
+        const Word v=m.read(src++);
+        const std::uint32_t at=(std::uint32_t{ds}<<16)|offset;
+        m.write_far(at,v);
+        if (at==DsRegister) ds=static_cast<Word>(v&0x3Fu);
+        if (++offset==0) ds=static_cast<Word>((ds+1)&0x3Fu);
+    }
     return true;
 }
 } // namespace care::platform

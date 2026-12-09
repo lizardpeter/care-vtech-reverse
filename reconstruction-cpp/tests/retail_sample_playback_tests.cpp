@@ -28,7 +28,7 @@ void clear_physical(std::span<Word> r){
 }
 void setup_banks(std::span<Word> r){
     r[0x2178]=1;
-    pair(r,0,0xFFC8,0x1000,8);
+    pair(r,0x3F,0xFFC8,0x1000,8);
     pair(r,8,0x1004,0x2000,3);
     pair(r,8,0x0BE9,0x2000,5);
     for(Word i=0;i<4;++i){
@@ -94,7 +94,7 @@ int main(){
 
     // All 65,536 descriptors: two valid address ranges and a reserved
     // sentinel, using genuinely distinct bank tables.
-    pair(ram,0,0xFFC8,0x1000,8);
+    pair(ram,0x3F,0xFFC8,0x1000,8);
     pair(ram,8,0x1004,0x2000,3);pair(ram,8,0x0BE9,0x2000,5);
     ram[0x2178]=1;
     for(unsigned i=0;i<0x4000;++i){

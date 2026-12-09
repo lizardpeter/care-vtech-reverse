@@ -146,6 +146,7 @@ Outcome run(std::uint32_t address, delegate::Function fn, const dt::Signature& s
         // Original, with every call intercepted.
         bus.ram = ram;
         dt::Unsp cpu(bus);
+        cpu.caller_ds = ram[dt::Bus::DataSegmentRegister] & 0x3F; // the runtime keeps DS there
         std::vector<OriginalCall> original_calls;
         std::mt19937 callee_rng(t);
         cpu.on_call = [&](std::uint32_t target, dt::Unsp& c) {

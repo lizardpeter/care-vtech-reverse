@@ -1,10 +1,13 @@
 #include <care/runtime/RetailExtendedBatch.hpp>
+#include <care/runtime/NearMemory.hpp>
+#include <care/runtime/RetailSceneTransfer.hpp>
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 
 namespace care::runtime::extended {
+using care::runtime::NearMemory;
 namespace {
 [[nodiscard]] bool room(const std::span<const Word> ram,
                         std::uint32_t start, std::uint32_t count = 1) noexcept {
@@ -12,12 +15,13 @@ namespace {
 }
 [[nodiscard]] Result done(Word value=0) noexcept { return {true,value}; }
 
-// LOW-ROM 0x00A710: SPG2xx 17-descriptor hardware initialization.
+// LOW-ROM 0x00A710: SPG2xx sound-channel initialization. The channel loop
+// is `cmp 16; JB`, i.e. 16 channels (Ghidra's carry shows 17).
 Result fn_00A710(State& s, Args a) noexcept {
     auto& r = s.ram;
     if (!room(r,0x3000,0x310) || !room(r,0x3418) ||
         !room(r,0x2241) || !room(r,0x2232) || !room(r,0x220f)) return {};
-    for (std::uint32_t i=0;i<17;++i) {
+    for (std::uint32_t i=0;i<16;++i) {
         const auto b = 0x3000+0x10*i;
         for (std::uint32_t j=0;j<12;++j) r[b+j]=0;
         for (auto j : {0x200u,0x201u,0x202u,0x203u,0x205u,0x206u,0x207u})
@@ -83,17 +87,16 @@ Result fn_00CFD5(State&,Args a) noexcept {
     return done((right<left || bottom<top)?0:1);
 }
 
-// LOW-ROM 0x01A642: append five words and a sentinel, stride five.
+// LOW-ROM 0x01A642: append the five arguments and a 0xFFFF sentinel at the
+// pointer in word [0x18]+1, then advance that pointer by five. 16-bit
+// addresses throughout.
 Result fn_01A642(State& s,Args a) noexcept {
-    auto& r=s.ram;
-    if(!room(r,0x18))return {};
-    const auto control=std::uint32_t(r[0x18]);
-    if(!room(r,control,2))return {};
-    const auto dest=std::uint32_t(r[control+1]);
-    if(!room(r,dest,6)||dest+5>0xffff)return {};
-    for(std::size_t i=0;i<5;++i)r[dest+i]=a[i];
-    r[dest+5]=0xffff;
-    r[control+1]=static_cast<Word>(dest+5);
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word control=static_cast<Word>(m.read(0x18)+1);
+    Word dest=m.read(control);
+    for(std::size_t i=0;i<5;++i)m.write(dest++,a[i]);
+    m.write(dest,0xFFFF);
+    m.write(control,dest);
     return done();
 }
 
@@ -124,14 +127,36 @@ Result enqueue_words(State& s,std::uint32_t q,const EnqueuePlan& plan,
     r[0x3D21]=static_cast<Word>(r[0x3D21]|2);
     return done(1);
 }
+// Exact 0x01C137: if [q] (count) <= 49, clear IRQ bit 1, copy the frame at
+// a1 into slot q + 3 + [q+2]*7 in the original order (words 1-2, 0, 3-4,
+// 5-6, re-reading the tail [q+2] each time), set the tail to ([q+2]+1) mod 50
+// (02BB0B, with its 0x2200 side effect), count+1, set IRQ bit 1 again and
+// return 1; else return 0. All
+// addresses are 16-bit.
 Result fn_01C137(State& s,Args a) noexcept {
-    const auto q=std::uint32_t(a[0]),frame=std::uint32_t(a[1]);
-    if(!room(s.ram,frame,7)||frame+6>0xFFFFu)return {};
-    const auto plan=enqueue_plan(s.ram,q);
-    if(!plan.ok)return {};
-    std::array<Word,7> words{};
-    for(std::size_t j=0;j<7;++j)words[j]=s.ram[frame+j];
-    return enqueue_words(s,q,plan,words);
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word q=a[0],frame=a[1];
+    if(m.read(q)>49)return done(0);
+    m.write(0x3D21,static_cast<Word>(m.read(0x3D21)&0xFFFD));
+    const Word tail_at=static_cast<Word>(q+2);
+    const auto slot=[&](unsigned word){
+        return static_cast<Word>(q+3u+word+std::uint32_t(m.read(tail_at))*7u);
+    };
+    const auto pair=[&](unsigned word){
+        const Word lo=m.read(static_cast<Word>(frame+word)),hi=m.read(static_cast<Word>(frame+word+1));
+        const Word at=slot(word);
+        m.write(at,lo);m.write(static_cast<Word>(at+1),hi);
+    };
+    pair(1);
+    { const Word at=slot(0); m.write(at,m.read(frame)); }
+    pair(3);
+    pair(5);
+    const auto tail=care::runtime::menu_native::remainder_02BB0B(s.ram,static_cast<Word>(m.read(tail_at)+1),50);
+    if(!tail)return {};
+    m.write(tail_at,*tail);
+    m.write(q,static_cast<Word>(m.read(q)+1));
+    m.write(0x3D21,static_cast<Word>(m.read(0x3D21)|2));
+    return done(1);
 }
 // LOW-ROM 0x01C278: seven explicit original arguments form the main
 // queue's seven-word frame. Original disables then enables IRQ bit 1

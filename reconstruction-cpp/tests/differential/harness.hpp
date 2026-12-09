@@ -27,7 +27,8 @@ struct Signature {
     unsigned params{};
     std::string registers; // "-" or e.g. "r1,r2"
     bool wide{};           // 32-bit return in R1:R2 (Ghidra undefined4/long/...)
-    [[nodiscard]] bool register_inputs() const { return !registers.empty() && registers != "-"; }
+    // Arguments in R1..R4 (Ghidra in_r1..in_r4). DS/SB inputs are not arguments.
+    [[nodiscard]] bool register_inputs() const { return registers.find('r') != std::string::npos; }
     [[nodiscard]] bool reads(const char* reg) const { return registers.find(reg) != std::string::npos; }
 };
 

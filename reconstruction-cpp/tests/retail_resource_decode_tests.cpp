@@ -37,20 +37,26 @@ int main(){
  REQUIRE(invoke(0x01A60E,s,{0x7000,0x43}).value==0xF00D);
  REQUIRE(r[0x3D2F]==0x43);
  // Verify both source-copy addresses and the destination-copy address.
- // The original carry-tested last index is inclusive, even at zero.
+ // The loop is `cmp i,count; JB`: exactly count words (checked against the cartridge).
  for(unsigned i=0;i<8;i++)r[at(5,0xFFFC)+i]=static_cast<Word>(0xC000+i);
+ r[0x1907]=0x5A5A;
  REQUIRE(invoke(0x01A618,s,{0xFFFC,5,0x1900,7}).ok);
- for(unsigned i=0;i<8;i++)REQUIRE(r[0x1900+i]==0xC000+i);
+ for(unsigned i=0;i<7;i++)REQUIRE(r[0x1900+i]==0xC000+i);
+ REQUIRE(r[0x1907]==0x5A5A);
  REQUIRE(r[0x3D2F]==5);
+ r[0x1910]=0x7777; // a zero count copies nothing
  REQUIRE(invoke(0x025D29,s,{0xFFFC,5,0x1910,0}).ok);
- REQUIRE(r[0x1910]==0xC000&&r[0x1911]==0);
+ REQUIRE(r[0x1910]==0x7777);
+ // Far writes outside bank-0 RAM have no effect on the cartridge.
+ const Word bank7=r[at(7,0xFFFC)];
  REQUIRE(invoke(0x025D3B,s,{0x1900,0xFFFC,7,7}).ok);
- for(unsigned i=0;i<8;i++)REQUIRE(r[at(7,0xFFFC)+i]==0xC000+i);
+ REQUIRE(r[at(7,0xFFFC)]==bank7);
  REQUIRE(r[0x3D2F]==7);
- REQUIRE(!invoke(0x025D29,s,{0,1,0,0xFFFF}).ok);
- REQUIRE(!invoke(0x025D3B,s,{0,0xFFFF,0x3F,1}).ok);
- REQUIRE(!invoke(0x01A618,s,{0,1,0xFFFF,1}).ok);
- REQUIRE(r[0x3D2F]==7);
+ REQUIRE(invoke(0x025D3B,s,{0x1900,0x2400,0,7}).ok); // bank 0 RAM is written
+ for(unsigned i=0;i<7;i++)REQUIRE(r[0x2400+i]==0xC000+i);
+ REQUIRE(invoke(0x025D3B,s,{0,0xFFFF,0x3F,1}).ok);
+ REQUIRE(invoke(0x01A618,s,{0,1,0xFFFF,1}).ok); // a write at 0xFFFF is ignored cartridge space
+ REQUIRE(r[0x3D2F]==1); // each call loads DS through 0x3D2F
  // Exercise the descriptor validation success, every individual mismatch,
  // both header checks and the last of twelve stride-two entries.
  r[at(0x3F,0xFFC1)]=0x30;r[at(0x3F,0xFFC3)]=0x3F;
@@ -66,7 +72,8 @@ int main(){
   r[p]=0x20;REQUIRE(invoke(0x01A68C,s,{}).value==0xFFFF);r[p]=0x35;
  }
  // 0x026A70(4) returns a near pair; dereference the actual high-word bank.
- constexpr auto bank_base=static_cast<Word>(8u-0x40u);
+ // System-ROM entry 4 lives at 3F:(2*4 - 0x40) = 3F:FFC8 (0x026A70).
+ constexpr std::uint32_t bank_base=0x3F0000u+static_cast<Word>(8u-0x40u);
  r[bank_base]=0x1000;r[bank_base+1]=8;
  r[at(8,0x1008)]=0x2233;r[at(8,0x1009)]=0x3344;
  r[0x1008]=0xDEAD;r[0x1009]=0xBEEF;
@@ -93,18 +100,20 @@ int main(){
  r[at(8,0)]=0x1111;r[at(8,1)]=0x2222;
  REQUIRE(invoke(0x02697D,s,{1,0x2100,0x2101}).ok);
  REQUIRE(r[0x2101]==0x1111&&r[0x2100]==0x2222);
- // Adjacent-word boundary is intentionally unresolved; no partial output.
- r[bank_base]=0xFFFF;
- r[0x2100]=0xAAAA;r[0x2101]=0xBBBB;
- REQUIRE(!invoke(0x02697D,s,{0,0x2100,0x2101}).ok);
- REQUIRE(r[0x2100]==0xAAAA&&r[0x2101]==0xBBBB);
- // A missing source bank cannot fall back to segment zero.
+ // Offset 0xFFFF: the second word is ds:[0000] (a 16-bit increment, no
+ // carry into DS), as the cartridge does.
+ r[bank_base]=0xFFFF;r[at(8,0xFFFF)]=0x3333;
+ REQUIRE(invoke(0x02697D,s,{0,0x2100,0x2101}).ok);
+ REQUIRE(r[0x2101]==0x3333&&r[0x2100]==0x1111);
+ // Without the system-ROM window the base entry reads as open bus (0), so the
+ // table is 0:0000 and entry 4 comes from bank 0 words 8 and 9.
  r[bank_base]=0x1000;r[bank_base+1]=8;
  State flat{o,std::span<Word>(r).first(0x10000)};
- REQUIRE(!invoke(0x02697D,flat,{4,0x2100,0x2101}).ok);
- REQUIRE(!invoke(0x01A60E,flat,{0x7000,3}).ok);
+ r[8]=0x4444;r[9]=0x5555;
+ REQUIRE(invoke(0x02697D,flat,{4,0x2100,0x2101}).ok);
+ REQUIRE(r[0x2101]==0x4444&&r[0x2100]==0x5555);
+ REQUIRE(invoke(0x01A60E,flat,{0x7000,3}).value==0); // never bank 0's 0x7000 (0xBAD)
  REQUIRE(!invoke(0x01A68C,flat,{}).ok);
- REQUIRE(r[0x2100]==0xAAAA&&r[0x2101]==0xBBBB);
  // Original output store ordering when the near low output aliases source high.
  r[bank_base]=0x1000;r[bank_base+1]=0;
  r[0x1000]=0x1234;r[0x1001]=0x5678;

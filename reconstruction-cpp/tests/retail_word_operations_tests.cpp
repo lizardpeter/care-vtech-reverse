@@ -26,9 +26,12 @@ int main() {
     assert(ram[0x300]==0x1234 && ram[0x303]==0xdef0);
     assert(copy_far_to_near_025d29(ram,{1,0xfffe},0x380,4));
     assert(ram[0x383]==0xdef0);
+    // Far writes reach only bank-0 RAM; the cartridge ignores the rest.
+    const Word bank1_word=ram[0x1fff3];
     assert(copy_near_to_far_025d3b(ram,0x380,{1,0xfff0},4));
-    assert(ram[0x1fff3]==0xdef0);
-    assert(!copy_near_to_far_025d3b(ram,0x380,{2,0xfffe},4));
+    assert(ram[0x1fff3]==bank1_word);
+    assert(copy_near_to_far_025d3b(ram,0x380,{0,0x1000},4));
+    assert(ram[0x1003]==0xdef0);
     // Beyond the memory provided the read is open bus (0), as on hardware.
     assert(copy_far_source_0174c7(ram,0x300,{2,0xfffe},4));
     assert(ram[0x300]==0 && ram[0x303]==0);

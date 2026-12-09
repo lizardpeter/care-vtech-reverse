@@ -26,12 +26,17 @@ using Word = std::uint16_t;
 // plus the SPG24x register window, everything above comes from the assembled
 // cartridge image (LOW then HIGH chip, word-addressed). Writes above 0x7FFF
 // have no effect, as on the cartridge; they are counted.
+class Unsp;
+
 struct Bus {
+    static constexpr std::uint32_t DataSegmentRegister = 0x3D2F; // SPG24x: reads/writes SR's DS
+
     std::vector<Word> rom;                 // assembled cartridge, word-indexed
     std::vector<Word> ram = std::vector<Word>(0x8000);
     std::optional<std::string> fault;
     std::uint64_t ignored_writes{};        // writes above RAM (no effect on hardware)
     std::vector<std::uint32_t>* read_log{}; // when set, every data read address is appended
+    Unsp* cpu{};                           // the CPU whose DS 0x3D2F reads and writes
     std::uint32_t guard_low{1}, guard_high{0}; // words nothing legitimate writes (a call's return PC/SR)
     bool guard_hit{};
 
@@ -44,7 +49,14 @@ public:
     enum Reg : unsigned { SP = 0, R1 = 1, R2 = 2, R3 = 3, R4 = 4, BP = 5, SR = 6, PC = 7 };
     static constexpr Word N = 0x0200, Z = 0x0100, S = 0x0080, C = 0x0040;
 
-    explicit Unsp(Bus& bus) noexcept : bus_(bus) {}
+    explicit Unsp(Bus& bus) noexcept : bus_(bus) { bus.cpu = this; }
+    ~Unsp() { if (bus_.cpu == this) bus_.cpu = nullptr; }
+    Unsp(const Unsp&) = delete;
+    Unsp& operator=(const Unsp&) = delete;
+
+    Word caller_ds{}; // DS the call starts with (the caller's), set before call()
+    [[nodiscard]] Word ds() const noexcept { return static_cast<Word>(r[SR] >> 10); }
+    void set_ds(Word ds) noexcept { r[SR] = static_cast<Word>((r[SR] & 0x03FF) | ((ds & 0x3F) << 10)); }
 
     std::array<Word, 8> r{};
     std::uint8_t sb{};          // shift buffer (4 bits)

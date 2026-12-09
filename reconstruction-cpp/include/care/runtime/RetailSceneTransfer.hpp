@@ -4,19 +4,36 @@
 #include <span>
 
 namespace care::runtime::menu_native {
-// Normalized quotient/remainder candidate for 0x02B930 and 0x02BB0B.
-// The restoring-division helper 0x02B93D clears RAM[0x2200] bit 6
-// on its long-division path. Equality at each carry-test boundary
-// still needs instruction-level proof; do not count this as parity.
+// 0x02B93D, the game's unsigned divide, exactly as the original runs it (it
+// reads dividend/divisor from its caller's frame). a == 0 gives 0 r 0, a == b
+// gives 1 r 0, a < b gives 0 r a. Otherwise sixteen restoring shift-subtract
+// steps; each one first clears bit 6 of RAM word 0x2200, which the routine
+// uses as a saved-carry slot. A zero divisor ends as 0xFFFF r a.
 struct Division {Word quotient{},remainder{};};
-inline constexpr Division divide_words(Word a,Word b) noexcept {
-    return b?Division{static_cast<Word>(a/b),static_cast<Word>(a%b)}
-            :Division{0xFFFF,0xFFFF};
-}
 inline std::optional<Division> divide_02B93D(std::span<Word> r,Word a,Word b) noexcept {
     if(!room(r,0x2200))return std::nullopt;
-    if(b&&a>b)r[0x2200]&=0xFFBF;
-    return divide_words(a,b);
+    if(a==0)return Division{0,0};
+    if(a==b)return Division{1,0};
+    if(a<b)return Division{0,a};
+    Word quotient=a,remainder=0;
+    for(unsigned step=0;step<16;++step){
+        r[0x2200]=static_cast<Word>(r[0x2200]&0xFFBF);
+        const bool top=quotient&0x8000;
+        quotient=static_cast<Word>(quotient<<1);
+        remainder=static_cast<Word>(remainder<<1);
+        if(top)remainder|=1;
+        if(remainder<b)continue;          // borrow: restore (nothing subtracted)
+        remainder=static_cast<Word>(remainder-b);
+        quotient|=1;
+    }
+    return Division{quotient,remainder};
+}
+// 0x02BB0B: remainder of a / b through 0x02B93D; 0xFFFF for b == 0.
+inline std::optional<Word> remainder_02BB0B(std::span<Word> r,Word a,Word b) noexcept {
+    if(b==0)return Word{0xFFFF};
+    const auto d=divide_02B93D(r,a,b);
+    if(!d)return std::nullopt;
+    return d->remainder;
 }
 // Geometry-only subset of 0x00C021, not a sequential full prefix.
 // The implicit 0x02BA5D segment conversion is deliberately not guessed.

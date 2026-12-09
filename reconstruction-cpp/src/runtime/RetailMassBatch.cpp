@@ -1,5 +1,6 @@
 #include <care/runtime/RetailMassBatch.hpp>
 #include <care/runtime/NearMemory.hpp>
+#include <care/runtime/RetailSceneTransfer.hpp>
 #include <array>
 #include <algorithm>
 #include <cstdint>
@@ -210,6 +211,12 @@ static Result fn_026E30(State& s,Args a) noexcept {
         s.ram[0x3D21]=u16(s.ram[0x3D21]|2U);
     }return done();
 }
+// 0x02BB0B: a mod b through the game's divide 0x02B93D (0xFFFF for b == 0).
+static Result fn_02BB0B(State& s,Args a) noexcept {
+    const auto r=care::runtime::menu_native::remainder_02BB0B(s.ram,a[0],a[1]);
+    if(!r)return {};
+    return done(*r);
+}
 // 0x028362: integer square-root threshold loop (signed result).
 // target = low 16 bits of (arg0<<1)*arg1; the smallest i >= 1 with
 // (int16)(i*i) >= (int16)target, returned negated. Compares are signed (JL).
@@ -235,13 +242,13 @@ static Result fn_02B2B4(State& s,Args) noexcept {
 static Result fn_02BACF(State&,Args a) noexcept {return done(a[1]>=16?0:u16(static_cast<std::uint32_t>(a[0])<<a[1]));}
 static Result fn_02BAE4(State&,Args a) noexcept {return done(a[1]>=16?0:u16(a[0]>>a[1]));}
 struct Pair {std::uint32_t addr;Fn implementation;};
-static constexpr std::array<Entry,26> kFunctions = {{{0x00A17B,&fn_00A17B},{0x00FA12,&fn_00FA12},{0x012E6B,&fn_012E6B},
+static constexpr std::array<Entry,27> kFunctions = {{{0x00A17B,&fn_00A17B},{0x00FA12,&fn_00FA12},{0x012E6B,&fn_012E6B},
  {0x0160B7,&fn_0160B7},{0x016AA3,&fn_016AA3},{0x0174AB,&fn_0174AB},{0x0174B9,&fn_0174B9},
  {0x01750B,&fn_01750B},{0x017518,&fn_017518},{0x017526,&fn_017526},{0x01A30B,&fn_01A30B},
  {0x01FF22,&fn_01FF22},{0x0238F6,&fn_0238F6},{0x0242AE,&fn_0242AE},{0x0242F1,&fn_0242F1},
  {0x0255B0,&fn_0255B0},{0x025699,&fn_025699},{0x0258C6,&fn_0258C6},{0x026D30,&fn_026D30},
  {0x026D55,&fn_026D55},{0x026DF6,&fn_026DF6},{0x026E30,&fn_026E30},{0x028362,&fn_028362},
- {0x02B2B4,&fn_02B2B4},{0x02BACF,&fn_02BACF},{0x02BAE4,&fn_02BAE4}}};
+ {0x02B2B4,&fn_02B2B4},{0x02BACF,&fn_02BACF},{0x02BAE4,&fn_02BAE4},{0x02BB0B,&fn_02BB0B}}};
 std::span<const Entry> functions() noexcept {return kFunctions;}
 Result dispatch(std::uint32_t word,State& s,Args a) noexcept {
     auto it=std::lower_bound(kFunctions.begin(),kFunctions.end(),word,

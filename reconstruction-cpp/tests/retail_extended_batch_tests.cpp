@@ -22,7 +22,9 @@ int main(){
     REQUIRE(mem[0x220f]==12 && mem[0x2232]==0x923);
     REQUIRE(mem[0x2241]==4 && mem[0x340d]==(4|0x1c8));
     REQUIRE(mem[0x3410]==0x8000 && mem[0x3412]==0x8000);
-    for(unsigned i=0;i<17;i++){
+    // Sixteen channels (`cmp 16; JB`); the seventeenth block is untouched.
+    REQUIRE(mem[0x3100]==0xCAFE);
+    for(unsigned i=0;i<16;i++){
         auto base=0x3000+16*i;
         for(unsigned j=0;j<12;j++)REQUIRE(mem[base+j]==0);
         for(auto j:{0x200u,0x201u,0x202u,0x203u,0x205u,0x206u,0x207u})
@@ -59,8 +61,10 @@ int main(){
     REQUIRE(mem[0x501]==0x605);
     REQUIRE(dispatch(0x01A642,s,{6,7,8,9,10}).ok);
     REQUIRE(mem[0x605]==6 && mem[0x60a]==0xffff && mem[0x501]==0x60a);
+    // A destination at 0xFFFF wraps (0xFFFF itself is ignored cartridge space).
     mem[0x501]=0xffff;
-    REQUIRE(!dispatch(0x01A642,s,{1,2,3,4,5}).ok);
+    REQUIRE(dispatch(0x01A642,s,{1,2,3,4,5}).ok);
+    REQUIRE(mem[0x0000]==2 && mem[0x0003]==5 && mem[0x0004]==0xffff && mem[0x501]==0x0004);
     for(unsigned i=0;i<7;i++)mem[0x700+i]=static_cast<Word>(0x100+i);
     mem[0x800]=0;mem[0x801]=0;mem[0x802]=49;
     REQUIRE(dispatch(0x01C137,s,{0x800,0x700}).value==1);
@@ -71,8 +75,11 @@ int main(){
     mem[0x800]=50;
     REQUIRE(dispatch(0x01C137,s,{0x800,0x700}).value==0);
     REQUIRE(mem[0x800]==50);
+    // A tail past 49 is not refused: the slot is written and the new tail is
+    // (60 + 1) mod 50 through 02BB0B (checked against the cartridge).
     mem[0x800]=0;mem[0x802]=60;
-    REQUIRE(!dispatch(0x01C137,s,{0x800,0x700}).ok);
+    REQUIRE(dispatch(0x01C137,s,{0x800,0x700}).value==1);
+    REQUIRE(mem[0x802]==11 && mem[0x800+3+60*7]==0x100);
     // Explicit seven-word original main-queue post: preserve every word,
     // wrap at slot 49, and retain the outer IRQ enable even on full queue.
     constexpr std::uint32_t q=0x1BA4;
@@ -99,7 +106,7 @@ int main(){
     // even if the flat host span has additional far-bank words.
     std::vector<Word> banked(0x20000);
     State far{obj,banked};banked[0xFFFC]=0;banked[0xFFFE]=0;
-    REQUIRE(!dispatch(0x01C137,far,{0xFFFC,0x700}).ok);
+    REQUIRE(dispatch(0x01C137,far,{0xFFFC,0x700}).ok); // 16-bit queue addresses wrap
     State small{obj,std::span<Word>(mem).first(10)};
     REQUIRE(!dispatch(0x00A710,small,{1}).ok);
     REQUIRE(!dispatch(0x026E69,small,{1,2,4,8}).ok);

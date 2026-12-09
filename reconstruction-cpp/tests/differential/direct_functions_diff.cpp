@@ -11,6 +11,8 @@
 
 #include <care/runtime/RetailDirectBatch.hpp>
 #include <care/runtime/RetailEvidenceBatch.hpp>
+#include <care/runtime/RetailExtendedBatch.hpp>
+#include <care/runtime/RetailResourceDecode.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
 #include <care/runtime/RetailLinkedPrimitives.hpp>
 #include <care/runtime/RetailMassBatch.hpp>
@@ -33,6 +35,8 @@ namespace leaf = care::runtime::leaf;
 namespace mass = care::runtime::mass;
 namespace linked = care::runtime::linked;
 namespace evidence = care::runtime::evidence;
+namespace extended = care::runtime::extended;
+namespace resources = care::runtime::resources;
 
 namespace {
 
@@ -41,10 +45,12 @@ using dt::Signature;
 using dt::interesting;
 
 // Each batch has its own State/Result types; all of these take RAM (the
-// whole word space, as NativeHostSession gives it) and up to four arguments.
+// whole word space, as NativeHostSession gives it) and up to eight arguments.
 struct NativeResult { bool ok{}; std::uint32_t value{}; };
-using NativeCall = std::function<NativeResult(std::span<dt::Word> ram, const std::array<dt::Word, 4>& args)>;
+using NativeCall = std::function<NativeResult(std::span<dt::Word> ram, const std::array<dt::Word, 8>& args)>;
 struct Candidate { std::uint32_t address; NativeCall call; const char* batch; };
+
+std::array<dt::Word, 4> first4(const std::array<dt::Word, 8>& a) { return {a[0], a[1], a[2], a[3]}; }
 
 void restore_ram(std::vector<dt::Word>& view, const std::vector<dt::Word>& ram) {
     std::copy(ram.begin(), ram.end(), view.begin());
@@ -78,15 +84,19 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
         // takes its arguments in registers gets R1..R4 as a[0..3]. Every
         // original call starts with random R1..R4, so a routine that depends
         // on a register Ghidra did not report shows up as a mismatch.
-        std::array<dt::Word, 4> stack_args{}, registers{};
+        std::array<dt::Word, 8> stack_args{};
+        std::array<dt::Word, 4> registers{};
         for (unsigned i = 0; i < sig.params && i < stack_args.size(); ++i) {
             stack_args[i] = dt::argument(rng);
         }
         for (auto& r : registers) r = interesting(rng);
-        const auto& args = register_abi ? registers : stack_args;
+        const std::array<dt::Word, 8> args = register_abi
+            ? std::array<dt::Word, 8>{registers[0], registers[1], registers[2], registers[3]}
+            : stack_args;
         bus.ram = ram;
         bus.ignored_writes = 0;
         dt::Unsp cpu(bus);
+        cpu.caller_ds = ram[dt::Bus::DataSegmentRegister] & 0x3F; // the runtime keeps DS there
         const auto original = cpu.call(c.address, std::span(stack_args.data(), std::min<std::size_t>(sig.params, stack_args.size())),
                                        dt::StackTop, 2'000'000, registers);
         // An input that makes the original overwrite its own return address,
@@ -109,6 +119,7 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
         other.rom = {};
         other.ram = ram;
         dt::Unsp cpu_b(other);
+        cpu_b.caller_ds = cpu.caller_ds;
         other.rom.swap(bus.rom);
         const auto original_b = cpu_b.call(c.address, std::span(stack_args.data(), std::min<std::size_t>(sig.params, stack_args.size())),
                                            dt::AlternateStackTop, 2'000'000, registers);
@@ -128,8 +139,8 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
 
         restore_ram(native_ram, ram);
         const auto native = c.call(native_ram, args);
-        char arg_text[64];
-        std::snprintf(arg_text, sizeof arg_text, " args %X,%X,%X,%X", args[0], args[1], args[2], args[3]);
+        char arg_text[96];
+        std::snprintf(arg_text, sizeof arg_text, " args %X,%X,%X,%X,%X,%X", args[0], args[1], args[2], args[3], args[4], args[5]);
         // A refusal is the reconstruction's host-safety stop (the live runtime
         // halts with a report instead of running on). It is not compared, but
         // it does not count as coverage either.
@@ -201,23 +212,31 @@ int main(int argc, char** argv) {
 
     std::vector<Candidate> candidates;
     for (const auto& e : direct::functions())
-        candidates.push_back({e.original_word_address, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 4>& a) {
-            direct::State st{{}, ram}; const auto r = f(st, a); return NativeResult{r.ok, r.value}; }, "direct"});
+        candidates.push_back({e.original_word_address, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 8>& a) {
+            direct::State st{{}, ram}; const auto r = f(st, first4(a)); return NativeResult{r.ok, r.value}; }, "direct"});
     for (const auto& e : leaf::functions())
-        candidates.push_back({e.original_word, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 4>& a) {
-            leaf::State st{{}, ram}; const auto r = f(st, a); return NativeResult{r.ok, r.value}; }, "leaf"});
+        candidates.push_back({e.original_word, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 8>& a) {
+            leaf::State st{{}, ram}; const auto r = f(st, first4(a)); return NativeResult{r.ok, r.value}; }, "leaf"});
     for (const auto& e : mass::functions())
-        candidates.push_back({e.original_word, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 4>& a) {
-            mass::State st{ram}; const auto r = f(st, a); return NativeResult{r.ok, r.value}; }, "mass"});
+        candidates.push_back({e.original_word, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 8>& a) {
+            mass::State st{ram}; const auto r = f(st, first4(a)); return NativeResult{r.ok, r.value}; }, "mass"});
     for (const auto& e : linked::functions())
-        candidates.push_back({e.word, [f = e.function](std::span<dt::Word> ram, const std::array<dt::Word, 4>& a) {
-            linked::State st{ram}; const auto r = f(st, a); return NativeResult{r.ok, r.value}; }, "linked"});
+        candidates.push_back({e.word, [f = e.function](std::span<dt::Word> ram, const std::array<dt::Word, 8>& a) {
+            linked::State st{ram}; const auto r = f(st, first4(a)); return NativeResult{r.ok, r.value}; }, "linked"});
     // The router calls evidence functions with Session::object (a detached
     // scratch array) and the original arguments; the harness does the same.
     for (const auto& e : evidence::functions())
-        candidates.push_back({e.original_word, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 4>& a) {
+        candidates.push_back({e.original_word, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 8>& a) {
             std::array<dt::Word, 256> scratch{};
-            evidence::State st{scratch, ram}; const auto r = f(st, a); return NativeResult{r.ok, r.value}; }, "evidence"});
+            evidence::State st{scratch, ram}; const auto r = f(st, first4(a)); return NativeResult{r.ok, r.value}; }, "evidence"});
+    for (const auto& e : extended::functions())
+        candidates.push_back({e.original_word, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 8>& a) {
+            std::array<dt::Word, 256> scratch{};
+            extended::State st{scratch, ram}; const auto r = f(st, a); return NativeResult{r.ok, r.value}; }, "extended"});
+    for (const auto& e : resources::functions())
+        candidates.push_back({e.original_word, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 8>& a) {
+            std::array<dt::Word, 256> scratch{};
+            resources::State st{scratch, ram}; const auto r = f(st, a); return NativeResult{r.ok, r.value}; }, "resources"});
     std::sort(candidates.begin(), candidates.end(), [](auto& a, auto& b) { return a.address < b.address; });
     // CARE_DIFF_ONLY=0x01670C runs one function (for investigating a mismatch).
     if (const char* only = std::getenv("CARE_DIFF_ONLY")) {

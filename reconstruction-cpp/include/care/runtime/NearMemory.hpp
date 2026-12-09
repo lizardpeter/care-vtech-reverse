@@ -21,13 +21,22 @@ public:
     explicit NearMemory(std::span<Word> memory) noexcept : memory_(memory) {}
 
     [[nodiscard]] bool valid() const noexcept { return memory_.size() >= 0x10000; }
-    [[nodiscard]] Word read(Word address) const noexcept { return memory_[address]; }
+    // 0x3D2F is the SPG24x data-segment register: it reads back six bits.
+    static constexpr Word DataSegmentRegister = 0x3D2F;
+    [[nodiscard]] Word read(Word address) const noexcept {
+        return address == DataSegmentRegister ? static_cast<Word>(memory_[address] & 0x3F) : memory_[address];
+    }
     // A DS-relative read: 22-bit address (DS in bits 21..16).
     [[nodiscard]] Word read_far(std::uint32_t address) const noexcept {
         address &= 0x3FFFFF;
         return address < memory_.size() ? memory_[address] : Word{0};
     }
     void write(Word address, Word value) noexcept {
+        if (address < RamWords) memory_[address] = value;
+    }
+    // A DS-relative write: only bank 0 below 0x8000 is writable.
+    void write_far(std::uint32_t address, Word value) noexcept {
+        address &= 0x3FFFFF;
         if (address < RamWords) memory_[address] = value;
     }
 

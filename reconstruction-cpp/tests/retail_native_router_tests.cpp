@@ -192,7 +192,8 @@ int main() {
     REQUIRE(router.invoke(Invocation{0x00A7CC,{}}));
     REQUIRE(ram[0x2242]==0x80&&ram[0x2255]==0x93);
     constexpr auto base_at=static_cast<Word>(8u-0x40u);
-    ram[base_at]=0x1000;ram[base_at+1]=8;
+    // The base is system-ROM entry 4 at 3F:FFC8 (0x026A70), not bank 0.
+    ram[0x3F0000u+base_at]=0x1000;ram[0x3F0000u+base_at+1]=8;
     ram[0x81004]=0x1800;ram[0x81005]=3;
     ram[0x31800+2*5]=0xA123;ram[0x31800+2*5+1]=0xB456;
     const std::array<Word,3> nested_sample{5,0x2100,0x2101};
@@ -204,9 +205,11 @@ int main() {
     const std::array<Word,4> far_copy{0x3100,1,0xFFFE,4};
     REQUIRE(router.invoke(Invocation{0x0174C7,far_copy}));
     REQUIRE(ram[0x3100]==0x11&&ram[0x3103]==0x44);
-    const std::array<Word,4> inclusive_copy{0xFFFE,1,0x3200,3};
-    REQUIRE(router.invoke(Invocation{0x025D29,inclusive_copy}));
-    REQUIRE(ram[0x3200]==0x11&&ram[0x3203]==0x44);
+    // count words exactly (`cmp i,count; JB`), crossing into the next bank.
+    ram[0x3203]=0;
+    const std::array<Word,4> counted_copy{0xFFFE,1,0x3200,3};
+    REQUIRE(router.invoke(Invocation{0x025D29,counted_copy}));
+    REQUIRE(ram[0x3200]==0x11&&ram[0x3202]==0x33&&ram[0x3203]==0);
     REQUIRE(!router.invoke(Invocation{0x025D29,mute_channel}));
     REQUIRE(seen.targets.empty());
 

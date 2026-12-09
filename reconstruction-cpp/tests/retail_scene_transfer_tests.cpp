@@ -10,8 +10,12 @@ int main(){
     for(unsigned a=0;a<=0xFFFF;++a)for(Word b:{Word{0},Word{1},Word{2},Word{3},Word{8},Word{16},Word{32},Word{64},Word{255},Word{32768},Word{65535}}){
         r[0x2200]=0xFFFF;
         const auto d=mn::divide_02B93D(r,static_cast<Word>(a),b);
-        CHECK(d&&d->quotient==(b?a/b:0xFFFFu)&&d->remainder==(b?a%b:0xFFFFu));
-        CHECK(r[0x2200]==(b&&a>b?0xFFBF:0xFFFF));
+        // 0x02B93D (proven through 0x02BB0B by the differential test): exact
+        // division for these divisors; a zero divisor gives 0xFFFF r a (0 r 0
+        // for a == 0), and the long-division path clears 0x2200 bit 6.
+        const unsigned q=b?a/b:(a?0xFFFFu:0u),rem=b?a%b:a;
+        CHECK(d&&d->quotient==q&&d->remainder==rem);
+        CHECK(r[0x2200]==((a>b)?0xFFBFu:0xFFFFu));
     }
     constexpr unsigned h=0x31000;
     r[h]=320;r[h+1]=240;r[h+0xC]=0x30;r[h+0x17]=0xC0;
