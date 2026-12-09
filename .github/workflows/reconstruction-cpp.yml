@@ -9,6 +9,7 @@ on:
       - 'reconstruction-cpp/**'
       - 'tools/**'
       - 'rom/**'
+      - 'records/**'
       - 'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
       - '.github/workflows/reconstruction-cpp.yml'
   pull_request:
@@ -16,6 +17,7 @@ on:
       - 'reconstruction-cpp/**'
       - 'tools/**'
       - 'rom/**'
+      - 'records/**'
       - 'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
       - '.github/workflows/reconstruction-cpp.yml'
   workflow_dispatch:
@@ -45,6 +47,11 @@ jobs:
           python -m pip install 'cmake>=3.31,<4'
           cmake --version
           g++-14 --version
+      - name: Records claim no more than the code shows, STATUS.md is current
+        run: |
+          python tools/records.py check
+          python tools/records.py status
+          git diff --exit-code STATUS.md
       - name: Planner regression tests
         run: |
           python tools/test_native_batch_planner.py

@@ -5,7 +5,7 @@
 // trial. Writes a TSV report; the test fails if a function that the records
 // claim matches does not.
 //
-// usage: direct_functions_diff <care.bin> <signatures.tsv> <report.tsv> [expected-matches.txt]
+// usage: direct_functions_diff <care.bin> <signatures.tsv> <report.tsv> [records/functions.tsv]
 #include "harness.hpp"
 
 #include <care/runtime/RetailDirectBatch.hpp>
@@ -152,7 +152,7 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
 
 int main(int argc, char** argv) {
     if (argc < 4) {
-        std::fprintf(stderr, "usage: %s <care.bin> <signatures.tsv> <report.tsv> [expected-matches.txt]\n", argv[0]);
+        std::fprintf(stderr, "usage: %s <care.bin> <signatures.tsv> <report.tsv> [records/functions.tsv]\n", argv[0]);
         return 2;
     }
     const auto rom = dt::load_rom(argv[1]);

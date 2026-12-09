@@ -48,6 +48,13 @@ The source-level work has now begun with a **compilable C++26 faithful reconstru
 
 This is an active whole-cartridge reverse-engineering project. “Mapped” above means the structure and pointers are established; it does not yet mean every gameplay routine, sequence command, graphic asset, or data table has a final semantic name.
 
+## Verification
+
+The reconstruction is checked against the cartridge's own code by a µ'nSP
+interpreter and differential tests: see [`docs/VERIFICATION.md`](docs/VERIFICATION.md)
+and [`STATUS.md`](STATUS.md) (generated from `records/functions.tsv`). Rules for
+working in the repository are in [`AGENTS.md`](AGENTS.md).
+
 ## Quick start
 
 ```bash

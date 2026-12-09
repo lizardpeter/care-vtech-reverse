@@ -9,7 +9,7 @@
 // callee that takes registers) is passed with the same value, and the
 // original writes no RAM besides its own stack frame.
 //
-// usage: delegate_functions_diff <care.bin> <signatures.tsv> <report.tsv> [expected-matches.txt]
+// usage: delegate_functions_diff <care.bin> <signatures.tsv> <report.tsv> [records/functions.tsv]
 #include "harness.hpp"
 
 #include <care/runtime/RetailDelegateBatch.hpp>
@@ -205,7 +205,7 @@ Outcome run(std::uint32_t address, delegate::Function fn, const dt::Signature& s
 
 int main(int argc, char** argv) {
     if (argc < 4) {
-        std::fprintf(stderr, "usage: %s <care.bin> <signatures.tsv> <report.tsv> [expected-matches.txt]\n", argv[0]);
+        std::fprintf(stderr, "usage: %s <care.bin> <signatures.tsv> <report.tsv> [records/functions.tsv]\n", argv[0]);
         return 2;
     }
     const auto rom = dt::load_rom(argv[1]);

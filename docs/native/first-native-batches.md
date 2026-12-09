@@ -3,7 +3,7 @@
 Completed and source-controlled:
 
 - Connected object lifecycle: constructor, event handlers, destructor, allocation and release, failure rollback and compacting heap.
-- 24 original-address hardware/state/ring-buffer C++ leaf implementations, with exact Ghidra SHA-256 evidence in analysis/native_implementation/leaf_batch_24_20261013.json.
+- 24 original-address hardware/state/ring-buffer C++ leaf implementations, with exact Ghidra SHA-256 evidence in analysis/native_implementation/(removed batch manifest).
 - Original-address native router now executes the 24 leaf bodies instead of referring them to unresolved external callbacks.
 - New object-service and 24-leaf regression suites plus extended router regression.
 

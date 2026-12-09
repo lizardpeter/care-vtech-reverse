@@ -51,8 +51,11 @@ compared to count.
 
 ## Results
 
-`records/differential-matches.txt` lists every function proven to match. The
-`differential_direct_functions` test fails if any of them stops matching. CI
+`records/functions.tsv` holds one status per original function; a function
+is `matches` only when the differential tests prove it, and those tests fail
+if any `matches` function stops matching. `tools/records.py check` (in CI)
+fails if a record claims a C++ reconstruction that does not exist, or a C++
+reconstruction has no record. `STATUS.md` is generated from the records. CI
 uploads the full per-function report
 (`differential-direct-functions.tsv`) with the build evidence.
 

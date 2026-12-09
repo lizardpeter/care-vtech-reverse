@@ -49,14 +49,21 @@ inline std::map<std::uint32_t, Signature> load_signatures(const char* path) {
     return out;
 }
 
+// Functions records/functions.tsv claims as `matches` (or higher): the
+// differential tests must prove every one of them.
 inline std::set<std::uint32_t> load_expected(const char* path) {
     std::set<std::uint32_t> out;
     if (!path) return out;
     std::ifstream in(path);
     std::string line;
     while (std::getline(in, line)) {
-        if (line.empty() || line[0] == '#') continue;
-        out.insert(static_cast<std::uint32_t>(std::stoul(line, nullptr, 16)));
+        if (line.rfind("0x", 0) != 0) continue;
+        std::istringstream row(line);
+        std::string address, status;
+        std::getline(row, address, '\t');
+        std::getline(row, status, '\t');
+        if (status == "matches" || status == "integrated")
+            out.insert(static_cast<std::uint32_t>(std::stoul(address, nullptr, 16)));
     }
     return out;
 }
