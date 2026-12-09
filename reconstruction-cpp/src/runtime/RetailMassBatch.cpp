@@ -1,4 +1,5 @@
 #include <care/runtime/RetailMassBatch.hpp>
+#include <care/runtime/NearMemory.hpp>
 #include <array>
 #include <algorithm>
 #include <cstdint>
@@ -11,64 +12,82 @@ namespace {
 }
 [[nodiscard]] Result done(std::uint32_t result = 0) noexcept { return {true, result}; }
 [[nodiscard]] Word u16(std::uint32_t v) noexcept {return static_cast<Word>(v);}
+using care::runtime::NearMemory;
 }
 // Every symbol implements the identified Ghidra body, not an unimplemented
 // delegate. Inputs are interpreted as µ'nSP 16-bit values; host RAM emulates
 // word-addressed memory. Bounds and nontermination guards are deliberate.
 
 // 0x00A17B: expose caller r1, shift four places into global 0x00F0.
+// Command switch on R1 bits 13..12 through the table at 0xA177, with
+// interrupts off (F140 .. F143). Arm 1 calls 02B1F1/02B1F3 and 008009, which
+// this batch cannot do, so it is refused (the router stops there).
 static Result fn_00A17B(State& s,Args a) noexcept {
-    if(!room(s,0xF0))return {};
-    s.ram[0xF0]=u16(a[0]<<4);return done();
+    if(!room(s,0x254))return {};
+    switch((a[0]>>12)&3){
+    case 0:s.ram[0xF0]=u16(a[0]<<4);break;
+    case 1:return {};
+    case 2:s.ram[0x253]&=0x8000;break;
+    default:s.ram[0x253]=0;s.ram[0xF8]=0x8000;break;
+    }
+    return done();
 }
 // 0x00FA12: drop state if input comparison differs from saved field.
 static Result fn_00FA12(State& s,Args a) noexcept {
-    if(!room(s,a[0],9))return {};
-    if(a[2] || a[1]!=s.ram[a[0]+8])s.ram[a[0]+3]=0;
+    NearMemory m(s.ram);if(!m.valid())return {};
+    if(a[2] || a[1]!=m.read(u16(a[0]+8)))m.write(u16(a[0]+3),0);
     return done();
 }
 // 0x012E6B: activity controller state transition.
 static Result fn_012E6B(State& s,Args a) noexcept {
-    if(!room(s,a[0],13))return {};
-    auto p=a[0];s.ram[p+4]=0;
-    if(s.ram[p]==5)s.ram[p]=s.ram[p+1];
-    else if(s.ram[p]==6)s.ram[p]=(s.ram[p+11]||s.ram[p+12])?1:3;
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word p=a[0];m.write(u16(p+4),0);
+    if(m.read(p)==5)m.write(p,m.read(u16(p+1)));
+    else if(m.read(p)==6)m.write(p,(m.read(u16(p+11))||m.read(u16(p+12)))?1:3);
     return done();
 }
 // 0x016AA3: conditional write through the second pointer argument.
 static Result fn_016AA3(State& s,Args a) noexcept {
-    if(a[0]==0){if(!room(s,a[1]))return {};s.ram[a[1]]=a[2];}
+    NearMemory m(s.ram);if(!m.valid())return {};
+    if(a[0]==0)m.write(a[1],a[2]);
     return done();
 }
 // 0x0174AB / 0x0174B9: original forward and backward 16-bit copies.
 static Result fn_0174AB(State& s,Args a) noexcept {
-    if(!room(s,a[0],a[2])||!room(s,a[1],a[2]))return {};
-    for(std::uint32_t i=0;i<a[2];++i)s.ram[a[0]+i]=s.ram[a[1]+i];
+    NearMemory m(s.ram);if(!m.valid())return {};
+    Word dst=a[0],src=a[1];
+    for(Word n=a[2];n!=0;--n)m.write(dst++,m.read(src++));
     return done();
 }
 static Result fn_0174B9(State& s,Args a) noexcept {
-    if(a[2] && (a[0]<a[2]-1 || a[1]<a[2]-1))return {};
-    if(!room(s,a[0])||!room(s,a[1]))return {};
-    for(std::uint32_t i=0;i<a[2];++i)s.ram[a[0]-i]=s.ram[a[1]-i];
+    NearMemory m(s.ram);if(!m.valid())return {};
+    Word dst=a[0],src=a[1];
+    for(Word n=a[2];n!=0;--n)m.write(dst--,m.read(src--));
     return done();
 }
 // 0x01750B: word fill.
 static Result fn_01750B(State& s,Args a) noexcept {
-    if(!room(s,a[0],a[2]))return {};
-    std::fill_n(s.ram.begin()+a[0],a[2],a[1]);return done();
+    NearMemory m(s.ram);if(!m.valid())return {};
+    Word dst=a[0];
+    for(Word n=a[2];n!=0;--n)m.write(dst++,a[1]);
+    return done();
 }
 // 0x017518 / 0x017526: 32-bit low/high word addition with explicit carry.
+// args: high-word pointer, low-word pointer, addend (017526: low then high
+// addend). The high word is updated before the low word is stored, which
+// matters when the two pointers are the same.
 static Result fn_017518(State& s,Args a) noexcept {
-    if(!room(s,a[0])||!room(s,a[1]))return {};
-    const std::uint32_t sum=static_cast<std::uint32_t>(s.ram[a[1]])+a[2];
-    s.ram[a[1]]=u16(sum);
-    s.ram[a[0]]=u16(s.ram[a[0]]+(sum>>16));return done();
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const std::uint32_t sum=std::uint32_t{a[2]}+m.read(a[1]);
+    if(sum>>16)m.write(a[0],u16(m.read(a[0])+1));
+    m.write(a[1],u16(sum));return done();
 }
 static Result fn_017526(State& s,Args a) noexcept {
-    if(!room(s,a[0])||!room(s,a[1]))return {};
-    const std::uint32_t sum=static_cast<std::uint32_t>(s.ram[a[1]])+a[2];
-    s.ram[a[1]]=u16(sum);
-    s.ram[a[0]]=u16(s.ram[a[0]]+a[3]+(sum>>16));return done();
+    NearMemory m(s.ram);if(!m.valid())return {};
+    m.write(a[0],u16(a[3]+m.read(a[0])));
+    const std::uint32_t sum=std::uint32_t{a[2]}+m.read(a[1]);
+    if(sum>>16)m.write(a[0],u16(m.read(a[0])+1));
+    m.write(a[1],u16(sum));return done();
 }
 // 0x0160B7: same 16-bit carry semantics as the game's global counter helper.
 static Result fn_0160B7(State& s,Args a) noexcept {return fn_017518(s,a);}
@@ -82,15 +101,18 @@ static Result fn_01A30B(State&, Args a) noexcept {
 }
 // 0x01FF22: bank selector + sentinel initialization.
 static Result fn_01FF22(State& s,Args a) noexcept {
-    if(!room(s,8,2)||!room(s,a[2]))return {};
-    s.ram[8]=a[0];s.ram[9]=a[1];s.ram[a[2]]=0xFFFF;return done();
+    NearMemory m(s.ram);if(!m.valid())return {};
+    m.write(8,a[0]);m.write(9,a[1]);m.write(a[2],0xFFFF);return done();
 }
 // 0x0238F6: reset 6 pairs of activity object data and 0x10/0x11 flags.
+// Field 0x10 is cleared first, then six word pairs, then field 0x11.
 static Result fn_0238F6(State& s,Args a) noexcept {
-    if(!room(s,12,2)||!room(s,a[2],0x12))return {};
-    s.ram[12]=a[0];s.ram[13]=a[1];
-    for(std::uint32_t i=0;i<12;++i)s.ram[a[2]+i]=0;
-    s.ram[a[2]+0x10]=0;s.ram[a[2]+0x11]=0;
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word p=a[2];
+    m.write(12,a[0]);m.write(13,a[1]);
+    m.write(u16(p+0x10),0);
+    for(Word i=0;i<12;++i)m.write(u16(p+i),0);
+    m.write(u16(p+0x11),0);
     return done();
 }
 // 0x0242AE / 0x0242F1: paired retail channel tracking state.
@@ -119,12 +141,14 @@ static Result fn_0255B0(State& s,Args a) noexcept {
     return done(static_cast<std::uint32_t>(y)<<16|x);
 }
 // 0x025699: append an activity key pair, wrap terminal count at five.
+// Increments field 0xD, stores the pair at 1 + 2*index, then turns a count
+// of 5 into 0x14 (re-reading field 0xD after the pair store).
 static Result fn_025699(State& s,Args a) noexcept {
-    const std::uint32_t base=a[0]+a[3]*2U;
-    if(!room(s,a[0]+0xD)||!room(s,base+1,2))return {};
-    Word& count=s.ram[a[0]+0xD];count=u16(count+1);
-    s.ram[base+1]=a[1];s.ram[base+2]=a[2];
-    if(count==5)count=0x14;
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word p=a[0],count=u16(p+0xD),pair=u16(p+u16(a[3]<<1)+1);
+    m.write(count,u16(m.read(count)+1));
+    m.write(pair,a[1]);m.write(u16(pair+1),a[2]);
+    if(m.read(count)==5)m.write(count,0x14);
     return done();
 }
 // 0x0258C6: clear four voice-playback slots.
@@ -187,11 +211,18 @@ static Result fn_026E30(State& s,Args a) noexcept {
     }return done();
 }
 // 0x028362: integer square-root threshold loop (signed result).
+// target = low 16 bits of (arg0<<1)*arg1; the smallest i >= 1 with
+// (int16)(i*i) >= (int16)target, returned negated. Compares are signed (JL).
+// For some targets no 16-bit square is large enough and the original never
+// returns; the reconstruction refuses those instead of hanging.
 static Result fn_028362(State&,Args a) noexcept {
-    const std::uint64_t target=static_cast<std::uint64_t>(a[0])*2U*a[1];
-    std::uint32_t i=0;
-    do{++i;}while(static_cast<std::uint64_t>(i)*i<target && i<65535U);
-    return done(u16(0U-i));
+    const auto target=static_cast<std::int16_t>(u16(u16(a[0]<<1)*a[1]));
+    Word i=0;
+    for(std::uint32_t tries=0;tries<0x10000;++tries){
+        ++i;
+        if(static_cast<std::int16_t>(u16(std::uint32_t{i}*i))>=target)return done(u16(0U-i));
+    }
+    return {};
 }
 // 0x02B2B4: SPG2xx register transitions, including source-word selection.
 static Result fn_02B2B4(State& s,Args) noexcept {

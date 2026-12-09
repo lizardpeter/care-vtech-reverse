@@ -1,4 +1,5 @@
-// Differential test: every function in the direct and hardware-leaf batches
+// Differential test: every function in the direct, hardware-leaf, mass,
+// linked and evidence batches
 // is run both as the cartridge's original code (µ'nSP interpreter) and as the
 // C++ reconstruction, on identical seeded-random RAM and arguments. A function
 // matches only if all of RAM and (for non-void functions) R1 agree on every
@@ -9,11 +10,16 @@
 #include "harness.hpp"
 
 #include <care/runtime/RetailDirectBatch.hpp>
+#include <care/runtime/RetailEvidenceBatch.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
+#include <care/runtime/RetailLinkedPrimitives.hpp>
+#include <care/runtime/RetailMassBatch.hpp>
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <random>
 #include <set>
@@ -24,6 +30,9 @@
 namespace dt = care::differential;
 namespace direct = care::runtime::direct;
 namespace leaf = care::runtime::leaf;
+namespace mass = care::runtime::mass;
+namespace linked = care::runtime::linked;
+namespace evidence = care::runtime::evidence;
 
 namespace {
 
@@ -31,7 +40,11 @@ constexpr unsigned Trials = 1500;
 using dt::Signature;
 using dt::interesting;
 
-struct Candidate { std::uint32_t address; direct::Fn fn; const char* batch; };
+// Each batch has its own State/Result types; all of these take RAM (the
+// whole word space, as NativeHostSession gives it) and up to four arguments.
+struct NativeResult { bool ok{}; std::uint32_t value{}; };
+using NativeCall = std::function<NativeResult(std::span<dt::Word> ram, const std::array<dt::Word, 4>& args)>;
+struct Candidate { std::uint32_t address; NativeCall call; const char* batch; };
 
 void restore_ram(std::vector<dt::Word>& view, const std::vector<dt::Word>& ram) {
     std::copy(ram.begin(), ram.end(), view.begin());
@@ -42,7 +55,8 @@ struct Outcome {
     std::string status;
     std::string detail;
     unsigned trials{};   // trials actually compared
-    unsigned skipped{};  // refused by the reconstruction, or an object overlapping the stack frame
+    unsigned skipped{};  // refused by the reconstruction, or the outcome depends on where the stack is
+    unsigned refused{};  // of those, refused by the reconstruction
 };
 constexpr unsigned MinimumCompared = Trials / 3;
 
@@ -75,6 +89,12 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
         dt::Unsp cpu(bus);
         const auto original = cpu.call(c.address, std::span(stack_args.data(), std::min<std::size_t>(sig.params, stack_args.size())),
                                        dt::StackTop, 2'000'000, registers);
+        // An input that makes the original overwrite its own return address,
+        // or walk random links forever, is outside what can be compared.
+        if (original.return_clobbered || (!original.ok && original.step_limit)) {
+            ++out.skipped;
+            continue;
+        }
         if (!original.ok) {
             out.status = "original-fault";
             out.detail = original.fault;
@@ -82,49 +102,64 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
             return out;
         }
 
+        // Run the original again with the caller's stack somewhere else. If
+        // the outcome outside the two frames differs, it depends on the stack
+        // (a copy or pointer reaching the live frame): not comparable.
+        dt::Bus other;
+        other.rom = {};
+        other.ram = ram;
+        dt::Unsp cpu_b(other);
+        other.rom.swap(bus.rom);
+        const auto original_b = cpu_b.call(c.address, std::span(stack_args.data(), std::min<std::size_t>(sig.params, stack_args.size())),
+                                           dt::AlternateStackTop, 2'000'000, registers);
+        other.rom.swap(bus.rom);
+        const auto in_frame_a = [&](std::uint32_t a) { return a > cpu.lowest_sp && a <= dt::StackTop; };
+        const auto in_frame_b = [&](std::uint32_t a) { return a > cpu_b.lowest_sp && a <= dt::AlternateStackTop; };
+        // Only a returned value is compared; a void routine's R1/R2 are junk.
+        bool stack_dependent = !original_b.ok || original_b.return_clobbered ||
+                               (sig.returns && original_b.r1 != original.r1) ||
+                               (sig.returns && sig.wide && original_b.r2 != original.r2);
+        for (std::uint32_t a = 0; !stack_dependent && a < 0x8000; ++a)
+            if (!in_frame_a(a) && !in_frame_b(a) && bus.ram[a] != other.ram[a]) stack_dependent = true;
+        if (stack_dependent) {
+            ++out.skipped;
+            continue;
+        }
+
         restore_ram(native_ram, ram);
-        direct::State state{std::span<dt::Word>{}, native_ram};
-        const auto native = c.fn(state, args);
+        const auto native = c.call(native_ram, args);
+        char arg_text[64];
+        std::snprintf(arg_text, sizeof arg_text, " args %X,%X,%X,%X", args[0], args[1], args[2], args[3]);
         // A refusal is the reconstruction's host-safety stop (the live runtime
         // halts with a report instead of running on). It is not compared, but
         // it does not count as coverage either.
         if (!native.ok) {
             ++out.skipped;
-            restore_ram(native_ram, ram);
+            ++out.refused;
             continue;
         }
 
-        // The original's own stack frame is not part of the function's effect.
-        const std::uint32_t frame_low = cpu.lowest_sp + 1u;
-        const std::uint32_t frame_high = dt::StackTop;
-        bool overlapped = false;
+        // Every address is compared with an original run whose stack frame
+        // is not there: run A outside frame A, run B inside it.
         for (std::uint32_t a = 0; a < 0x8000; ++a) {
-            const bool in_frame = a >= frame_low && a <= frame_high;
-            if (in_frame) {
-                // An object that overlaps the caller's stack frame depends on
-                // the call site; such an input is not comparable.
-                if (native_ram[a] != ram[a]) { overlapped = true; break; }
-                continue;
-            }
-            if (bus.ram[a] != native_ram[a]) {
+            const dt::Word expected = in_frame_a(a) ? other.ram[a] : bus.ram[a];
+            if (expected != native_ram[a]) {
                 char text[160];
                 std::snprintf(text, sizeof text, "trial %u: [%04X] original %04X native %04X (was %04X)",
-                              t, a, bus.ram[a], native_ram[a], ram[a]);
+                              t, a, expected, native_ram[a], ram[a]);
                 out.status = "mismatch";
-                out.detail = text;
+                out.detail = std::string(text) + arg_text;
                 out.trials = t;
                 return out;
             }
         }
-        if (overlapped) {
-            ++out.skipped;
-            continue;
-        }
-        if (sig.returns && original.r1 != native.value) {
+        const std::uint32_t original_value = sig.wide ? (std::uint32_t{original.r2} << 16 | original.r1) : original.r1;
+        const std::uint32_t native_value = sig.wide ? native.value : (native.value & 0xFFFF);
+        if (sig.returns && original_value != native_value) {
             char text[160];
-            std::snprintf(text, sizeof text, "trial %u: return original %04X native %04X", t, original.r1, native.value);
+            std::snprintf(text, sizeof text, "trial %u: return original %X native %X", t, original_value, native_value);
             out.status = "mismatch";
-            out.detail = text;
+            out.detail = std::string(text) + arg_text;
             out.trials = t;
             return out;
         }
@@ -143,7 +178,8 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
     }
     if (out.trials < MinimumCompared) {
         out.status = "low-coverage";
-        out.detail = std::to_string(out.skipped) + " trials refused by the reconstruction";
+        out.detail = std::to_string(out.refused) + " refused by the reconstruction, " +
+                     std::to_string(out.skipped - out.refused) + " not comparable";
     }
     return out;
 }
@@ -164,9 +200,30 @@ int main(int argc, char** argv) {
     const auto expected = dt::load_expected(argc > 4 ? argv[4] : nullptr);
 
     std::vector<Candidate> candidates;
-    for (const auto& e : direct::functions()) candidates.push_back({e.original_word_address, e.implementation, "direct"});
-    for (const auto& e : leaf::functions()) candidates.push_back({e.original_word, e.implementation, "leaf"});
+    for (const auto& e : direct::functions())
+        candidates.push_back({e.original_word_address, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 4>& a) {
+            direct::State st{{}, ram}; const auto r = f(st, a); return NativeResult{r.ok, r.value}; }, "direct"});
+    for (const auto& e : leaf::functions())
+        candidates.push_back({e.original_word, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 4>& a) {
+            leaf::State st{{}, ram}; const auto r = f(st, a); return NativeResult{r.ok, r.value}; }, "leaf"});
+    for (const auto& e : mass::functions())
+        candidates.push_back({e.original_word, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 4>& a) {
+            mass::State st{ram}; const auto r = f(st, a); return NativeResult{r.ok, r.value}; }, "mass"});
+    for (const auto& e : linked::functions())
+        candidates.push_back({e.word, [f = e.function](std::span<dt::Word> ram, const std::array<dt::Word, 4>& a) {
+            linked::State st{ram}; const auto r = f(st, a); return NativeResult{r.ok, r.value}; }, "linked"});
+    // The router calls evidence functions with Session::object (a detached
+    // scratch array) and the original arguments; the harness does the same.
+    for (const auto& e : evidence::functions())
+        candidates.push_back({e.original_word, [f = e.implementation](std::span<dt::Word> ram, const std::array<dt::Word, 4>& a) {
+            std::array<dt::Word, 256> scratch{};
+            evidence::State st{scratch, ram}; const auto r = f(st, a); return NativeResult{r.ok, r.value}; }, "evidence"});
     std::sort(candidates.begin(), candidates.end(), [](auto& a, auto& b) { return a.address < b.address; });
+    // CARE_DIFF_ONLY=0x01670C runs one function (for investigating a mismatch).
+    if (const char* only = std::getenv("CARE_DIFF_ONLY")) {
+        const auto want = static_cast<std::uint32_t>(std::stoul(only, nullptr, 16));
+        std::erase_if(candidates, [&](const Candidate& c) { return c.address != want; });
+    }
 
     std::ofstream report(argv[3]);
     report << "# generated by direct_functions_diff (" << Trials << " seeded trials per function)\n";

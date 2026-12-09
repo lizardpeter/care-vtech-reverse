@@ -32,6 +32,8 @@ struct Bus {
     std::optional<std::string> fault;
     std::uint64_t ignored_writes{};        // writes above RAM (no effect on hardware)
     std::vector<std::uint32_t>* read_log{}; // when set, every data read address is appended
+    std::uint32_t guard_low{1}, guard_high{0}; // words nothing legitimate writes (a call's return PC/SR)
+    bool guard_hit{};
 
     [[nodiscard]] Word read(std::uint32_t address);
     void write(std::uint32_t address, Word value);
@@ -74,6 +76,8 @@ public:
         Word r1{}, r2{};
         std::string fault;
         std::uint64_t steps{};
+        bool return_clobbered{}; // the code overwrote the saved return PC/SR
+        bool step_limit{};
     };
     // Call the original function at `entry` the way the game's compiler does:
     // arguments on the stack (first argument at the lowest address, read by the

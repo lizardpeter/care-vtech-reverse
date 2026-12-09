@@ -22,6 +22,7 @@ Word Bus::read(std::uint32_t address) {
 void Bus::write(std::uint32_t address, Word value) {
     address &= 0x3FFFFF;
     if (address < ram.size()) {
+        if (address >= guard_low && address <= guard_high) guard_hit = true;
         ram[address] = value;
         return;
     }
@@ -114,12 +115,14 @@ bool Unsp::alu(Word op) {
 
     if (op1 == 2) {
         if (op0 == 0xD) { // PUSH rA-(n-1)..rA to [rB]
+            if (opn > opa + 1) return fail("push register range " + hex(op));
             unsigned reg = opa;
             for (unsigned i = 0; i < opn; ++i) push(r[reg--], r[opb]);
             return true;
         }
         if (op0 == 0x9) {
             if (op == 0x9A98) return fail("RETI at " + hex(lpc() - 1, 6));
+            if (opa + opn > 7) return fail("pop register range " + hex(op));
             unsigned reg = opa; // POP rA+1..rA+n from [rB]
             for (unsigned i = 0; i < opn; ++i) r[++reg] = pop(r[opb]);
             return true;
@@ -353,6 +356,9 @@ Unsp::CallResult Unsp::call(std::uint32_t entry, std::span<const Word> args, Wor
     for (std::size_t i = args.size(); i-- > 0;) push(args[i], r[SP]);
     push(static_cast<Word>(sentinel), r[SP]);           // return PC
     push(static_cast<Word>(sentinel >> 16), r[SP]);     // caller SR: CS of the return
+    bus_.guard_low = static_cast<Word>(r[SP] + 1);
+    bus_.guard_high = static_cast<Word>(r[SP] + 2);
+    bus_.guard_hit = false;
     for (unsigned i = 0; i < registers.size(); ++i) r[R1 + i] = registers[i];
     r[PC] = static_cast<Word>(entry);
     r[SR] = static_cast<Word>(entry >> 16);
@@ -363,15 +369,20 @@ Unsp::CallResult Unsp::call(std::uint32_t entry, std::span<const Word> args, Wor
     while (lpc() != sentinel) {
         if (steps >= max_steps) {
             out.fault = "step limit at " + hex(lpc(), 6);
+            out.step_limit = true;
             out.steps = steps;
-            return out;
+            break;
         }
         if (!step()) {
             out.fault = bus_.fault.value_or("fault");
             out.steps = steps;
-            return out;
+            break;
         }
     }
+    out.return_clobbered = bus_.guard_hit;
+    bus_.guard_low = 1;
+    bus_.guard_high = 0;
+    if (!out.fault.empty()) return out;
     out.ok = true;
     out.r1 = r[R1];
     out.r2 = r[R2];

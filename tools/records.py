@@ -11,6 +11,7 @@ A function kept below `matches` on purpose says why in `note`.
   records.py check    fail if a row claims more than the code and tests show
   records.py status   regenerate STATUS.md from the records
   records.py proven REPORT...   every `matches` row is a match in a test report
+  records.py promote REPORT...  compiles -> matches where every report row matches
 
 `check` enforces: every `compiles`/`matches` function has a C++ definition;
 every function with a C++ definition is at least `compiles`. The differential
@@ -123,7 +124,10 @@ def proven(reports: list[Path]) -> int:
     for report in reports:
         for line in report.read_text(encoding="utf-8").splitlines():
             fields = line.split("\t")
-            if line.startswith("0x") and "match" in fields[1:3]:
+            if not line.startswith("0x"):
+                continue
+            status = fields[2] if fields[1] in ("direct", "leaf", "mass", "linked", "evidence") else fields[1]
+            if status == "match":
                 matched.add(fields[0])
     claims = [r["address"] for r in read() if r["status"] in ("matches", "integrated")]
     missing = [a for a in claims if a not in matched]
@@ -131,6 +135,26 @@ def proven(reports: list[Path]) -> int:
         print(f"records: {a} claims matches but no differential test proved it", file=sys.stderr)
     print(f"records: {len(claims) - len(missing)}/{len(claims)} matches proven")
     return 1 if missing else 0
+
+
+def promote(reports: list[Path]) -> None:
+    """compiles -> matches for every address whose report rows all match."""
+    results: dict[str, set[str]] = {}
+    for report in reports:
+        for line in report.read_text(encoding="utf-8").splitlines():
+            if not line.startswith("0x"):
+                continue
+            fields = line.split("\t")
+            status = fields[2] if fields[1] in ("direct", "leaf", "mass", "linked", "evidence") else fields[1]
+            results.setdefault(fields[0], set()).add(status)
+    rows = read()
+    promoted = 0
+    for r in rows:
+        if r["status"] == "compiles" and results.get(r["address"]) == {"match"}:
+            r["status"], r["evidence"], r["note"] = "matches", "tests/differential", ""
+            promoted += 1
+    write(rows)
+    print(f"records: promoted {promoted} to matches")
 
 
 def status() -> None:
@@ -171,6 +195,8 @@ def main() -> None:
     sub.add_parser("status")
     pv = sub.add_parser("proven")
     pv.add_argument("reports", type=Path, nargs="+")
+    pm = sub.add_parser("promote")
+    pm.add_argument("reports", type=Path, nargs="+")
     a = ap.parse_args()
     if a.cmd == "seed":
         seed(a.matches, {})
@@ -178,6 +204,8 @@ def main() -> None:
         sys.exit(check())
     elif a.cmd == "proven":
         sys.exit(proven(a.reports))
+    elif a.cmd == "promote":
+        promote(a.reports)
     else:
         status()
 

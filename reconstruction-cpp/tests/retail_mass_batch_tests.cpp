@@ -12,7 +12,11 @@ int main(){
   CHECK(functions_list[i-1].original_word<functions_list[i].original_word);
  for(auto entry:functions_list)CHECK(entry.implementation!=nullptr);
  CHECK(!dispatch(0xBABABA,state,{}).ok);
- CHECK(dispatch(0x00A17B,state,{0x1234}).ok && ram[0xF0]==0x2340);
+ // 00A17B switches on R1 bits 13..12 (values checked against the cartridge).
+ CHECK(dispatch(0x00A17B,state,{0x0234}).ok && ram[0xF0]==0x2340);
+ CHECK(!dispatch(0x00A17B,state,{0x1234}).ok); // arm 1 calls 02B1F1/02B1F3/008009
+ ram[0x253]=0x8123;CHECK(dispatch(0x00A17B,state,{0x2000}).ok && ram[0x253]==0x8000);
+ ram[0x253]=0x1111;CHECK(dispatch(0x00A17B,state,{0x3000}).ok && ram[0x253]==0 && ram[0xF8]==0x8000);
  ram[0x2010+8]=0x11;ram[0x2010+3]=99;
  CHECK(dispatch(0x00FA12,state,{0x2010,0x11,0}).ok && ram[0x2013]==99);
  CHECK(dispatch(0x00FA12,state,{0x2010,0x12,0}).ok && ram[0x2013]==0);

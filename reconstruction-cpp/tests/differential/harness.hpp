@@ -15,11 +15,15 @@
 namespace care::differential {
 
 inline constexpr Word StackTop = 0x271F; // the game's own SP initialisation (ROM 0x00B032)
+// A second stack position: an outcome that changes with it depends on the
+// caller's stack contents and cannot be compared.
+inline constexpr Word AlternateStackTop = 0x26CF; // inside the game's stack area, below run A's frame
 
 struct Signature {
     bool returns{};
     unsigned params{};
     std::string registers; // "-" or e.g. "r1,r2"
+    bool wide{};           // 32-bit return in R1:R2 (Ghidra undefined4/long/...)
     [[nodiscard]] bool register_inputs() const { return !registers.empty() && registers != "-"; }
     [[nodiscard]] bool reads(const char* reg) const { return registers.find(reg) != std::string::npos; }
 };
@@ -41,10 +45,12 @@ inline std::map<std::uint32_t, Signature> load_signatures(const char* path) {
     while (std::getline(in, line)) {
         if (line.empty() || line[0] == '#' || line.rfind("entry", 0) == 0) continue;
         std::istringstream row(line);
-        std::string entry, registers;
+        std::string entry, registers, type;
         unsigned returns = 0, params = 0;
         row >> entry >> returns >> params >> registers;
-        out[static_cast<std::uint32_t>(std::stoul(entry, nullptr, 16))] = {returns != 0, params, registers};
+        std::getline(row >> std::ws, type);
+        const bool wide = type == "undefined4" || type == "long" || type == "ulong" || type == "dword";
+        out[static_cast<std::uint32_t>(std::stoul(entry, nullptr, 16))] = {returns != 0, params, registers, wide};
     }
     return out;
 }

@@ -28,7 +28,7 @@ struct Fake final {
 };
 
 int main() {
-    std::vector<Word> ram(0x4000, 0xffff);
+    std::vector<Word> ram(0x10000, 0xffff); // bank 0, as the runtime provides (at least)
     Fake fake;
     State s{ram, Backend{&fake, nullptr, &Fake::stop, &Fake::active, nullptr}};
     auto fill=[&](std::size_t slot, Word id, Word descriptor, Word physical) {

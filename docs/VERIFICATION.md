@@ -24,14 +24,16 @@ and its unit test had been written to the wrong values).
 - `unsp_selftest.cpp`: hand-assembled programs with results worked out from
   the instruction set (flags, signed/unsigned jumps, shifts through the shift
   buffer, multiply, stack frames, far CALL, DS-relative reads). Needs no ROM.
-- `direct_functions_diff.cpp`: for every function in the direct and
-  hardware-leaf batches, 1,500 seeded trials of random RAM (a third
-  mostly-zero) and arguments. The original runs in the interpreter, the C++
-  runs on the same memory view `NativeHostSession` uses (RAM, then the
-  cartridge). All RAM outside the original's own stack frame and the return
-  value (for functions Ghidra gives a return type) must agree, and the C++
-  must never write cartridge space.
-
+- `direct_functions_diff.cpp`: every function in the direct, hardware-leaf,
+  mass, linked and evidence batches, 1,500 seeded trials of random RAM (a
+  third mostly-zero), arguments and registers. The original runs twice in
+  the interpreter, with the caller's stack at `0x271F` and at `0x26CF`; the
+  C++ runs on the same memory view `NativeHostSession` uses (RAM, then the
+  cartridge). All RAM is compared, each address against an original run whose
+  stack frame is not there, plus the return value (R1, or R1:R2 for 32-bit
+  returns) for functions Ghidra gives a return type, and the C++ must never
+  write cartridge space. Set `CARE_DIFF_ONLY=0x01670C` to run one function and
+  see the failing trial's arguments.
 - `delegate_functions_diff.cpp`: for the delegate batch (routines whose body
   is a sequence of calls), 600 trials per function. The original runs with
   every CALL intercepted: it is recorded, not executed, and R1..R4 come back
@@ -44,10 +46,16 @@ and its unit test had been written to the wrong values).
   (pushed words, or R1..Rn for a callee that takes registers), and the
   original must write no RAM besides its own frame.
 
-A trial the C++ refuses (its host-safety bounds checks) is skipped, not
-compared, as is a trial whose object overlaps the original's stack frame (that
-depends on the call site). A function needs at least a third of its trials
-compared to count.
+Trials that cannot be compared are skipped, not passed:
+
+- the C++ refuses the input (its host-safety stop: the router halts with a
+  report instead of running on);
+- the input makes the original overwrite its own saved return address, or
+  walk random links past the step limit;
+- the two original runs disagree outside their stack frames, so the outcome
+  depends on the caller's stack contents (a copy or pointer reaching it).
+
+A function needs at least a third of its trials compared to count.
 
 ## Results
 
@@ -62,6 +70,9 @@ uploads the full per-function report
 | batch | functions | match |
 |---|---:|---:|
 | direct + hardware leaf | 103 | 103 |
+| mass | 26 | 26 |
+| linked | 6 | 6 |
+| evidence | 25 | 15 |
 | delegate | 21 | 21 |
 
 Each is called through the same entry point and arguments the router uses.
@@ -106,6 +117,26 @@ never produces) or objects overlapping the caller's stack frame.
   the runtime, and both match. The 70 were removed: a delegate has no RAM
   access, so the destructors cannot be expressed in that interface at all;
   they need rebuilding with RAM access, verified by the same harness.
+
+- Near pointers: the original's pointer arithmetic is 16-bit and the
+  cartridge ignores writes to its own space. Reconstructions that follow a
+  pointer argument now go through `care::runtime::NearMemory`, which does
+  exactly that, so they match for every pointer value. Fixed this way:
+  `00FA12`, `012E6B`, `016AA3`, `0174AB`, `0174B9`, `01750B`, `01FF22`,
+  `0238F6`, `025699`, `01A67B`, `01C42B`, `01C546`.
+- `017518` / `017526` (32-bit add through two pointers): the original updates
+  the high word before storing the low word; the C++ did it the other way
+  round, which differs when the pointers alias.
+- `028362`: squares with the signed multiply, compares signed (`JL`) and
+  returns `-i`; the C++ used 64-bit unsigned arithmetic with a cap. For some
+  targets no 16-bit square is large enough and the original never returns;
+  the reconstruction refuses exactly those.
+- `00A17B`: a four-way switch on R1 bits 13..12 through the table at
+  `0xA177` (Ghidra kept one arm). Arms 0, 2 and 3 are exact; arm 1 calls
+  `02B1F1`/`02B1F3`/`008009`, which the mass batch cannot do, so it refuses.
+- The linked batch had second copies of `0160B7`, `017518`, `017526` and
+  `01FF22` that the router never reached (the mass batch is checked first);
+  removed, one implementation per original function.
 
 ## Ghidra carry bug
 

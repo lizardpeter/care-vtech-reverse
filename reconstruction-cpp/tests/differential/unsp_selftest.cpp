@@ -170,6 +170,13 @@ int main() try {
         auto r = g.run(cpu);
         CHECK(!r.ok && r.fault.find("unimplemented") != std::string::npos);
     }
+    { // a POP past R7 or a PUSH below R0 is a fault, not memory corruption
+        Rig g;
+        g.put(Code, {0x9C98, RETF}); // pop r7..r9 (opa=6, n=3)
+        dt::Unsp cpu(g.bus);
+        auto r = g.run(cpu);
+        CHECK(!r.ok && r.fault.find("pop register range") != std::string::npos);
+    }
     { // writes to cartridge space have no effect and are counted
         Rig g;
         g.put(Code, {0x9245, 0xD319, 0x9000, RETF}); // r1 = 5; [0x9000] = r1
