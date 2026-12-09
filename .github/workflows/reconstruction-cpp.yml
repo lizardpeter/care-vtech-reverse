@@ -66,5 +66,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: care-native-build-gate-${{ github.run_id }}
-          path: build/native-pipeline-report/
+          path: |
+            build/native-pipeline-report/
+            build/care-release/differential-direct-functions.tsv
           if-no-files-found: warn

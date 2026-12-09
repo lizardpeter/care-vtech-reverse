@@ -23,12 +23,16 @@ int main(){
     CHECK(fn_00A7B1(s,{}).value==static_cast<Word>((16*2*16*2>>9)|256));
     ram[0x201b]=99;
     CHECK(fn_00D9E4(s,{1,0,0,0}).ok && ram[0x201b]==0 && (ram[0x2813]&0x10));
+    // Values checked against the cartridge code by the differential harness.
     ram[0x2306]=0;CHECK(fn_01670C(s,{}).value==1);
-    ram[0x2306]=38;CHECK(fn_01670C(s,{}).value==2);
-    ram[0x2306]=39;CHECK(fn_01670C(s,{}).value==2);
-    ram[0x2306]=37;CHECK(fn_01670C(s,{}).value==1);
-    ram[0x2306]=60;CHECK(fn_01670C(s,{}).value==2);
-    ram[0x2306]=61;CHECK(fn_01670C(s,{}).value==3);
+    ram[0x2306]=14;CHECK(fn_01670C(s,{}).value==1);
+    ram[0x2306]=15;CHECK(fn_01670C(s,{}).value==2);
+    ram[0x2306]=37;CHECK(fn_01670C(s,{}).value==2);
+    ram[0x2306]=38;CHECK(fn_01670C(s,{}).value==3);
+    ram[0x2306]=60;CHECK(fn_01670C(s,{}).value==3);
+    ram[0x2306]=61;CHECK(fn_01670C(s,{}).value==4);
+    ram[0x2306]=0x7FFF;CHECK(fn_01670C(s,{}).value==1426);
+    ram[0x2306]=0x8000;CHECK(fn_01670C(s,{}).value==1);
     ram[0x3d06]=0x80;CHECK(fn_017566(s,{5,0,0,0}).value==5);
     CHECK((ram[0x3d02]&0x8000) && (ram[0x3d03]&0x8000));
     object[0]=3;object[1]=2;object[2]=1;

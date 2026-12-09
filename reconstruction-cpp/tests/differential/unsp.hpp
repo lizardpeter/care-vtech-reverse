@@ -1,0 +1,89 @@
+#pragma once
+// µ'nSP ISA 1.0 interpreter for differential tests: runs the cartridge's own
+// code so a reconstructed function can be compared with the original.
+//
+// Written for this repository. Instruction behaviour follows the SunPlus
+// µ'nSP documentation and was cross-checked against MAME's unsp core (which is
+// GPL-2.0+ and is NOT copied here). Anything this interpreter does not
+// implement stops the run with a fault naming the opcode, never a guess.
+//
+// Not modelled (on purpose, for function-level tests): interrupts, cycle
+// timing, and hardware side effects of I/O registers. The I/O window is plain
+// memory, which is also how the native reconstruction sees it.
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace care::differential {
+
+using Word = std::uint16_t;
+
+// Flat V.Smile word address space as the game sees it: 0x0000..0x7FFF is RAM
+// plus the SPG24x register window, everything above comes from the assembled
+// cartridge image (LOW then HIGH chip, word-addressed). Writes above 0x7FFF
+// have no effect, as on the cartridge; they are counted.
+struct Bus {
+    std::vector<Word> rom;                 // assembled cartridge, word-indexed
+    std::vector<Word> ram = std::vector<Word>(0x8000);
+    std::optional<std::string> fault;
+    std::uint64_t ignored_writes{};        // writes above RAM (no effect on hardware)
+
+    [[nodiscard]] Word read(std::uint32_t address);
+    void write(std::uint32_t address, Word value);
+};
+
+class Unsp {
+public:
+    enum Reg : unsigned { SP = 0, R1 = 1, R2 = 2, R3 = 3, R4 = 4, BP = 5, SR = 6, PC = 7 };
+    static constexpr Word N = 0x0200, Z = 0x0100, S = 0x0080, C = 0x0040;
+
+    explicit Unsp(Bus& bus) noexcept : bus_(bus) {}
+
+    std::array<Word, 8> r{};
+    std::uint8_t sb{};          // shift buffer (4 bits)
+    bool irq_enabled{}, fiq_enabled{};
+    std::uint64_t steps{};
+    Word lowest_sp{0xFFFF};
+
+    [[nodiscard]] std::uint32_t lpc() const noexcept {
+        return (static_cast<std::uint32_t>(r[SR] & 0x3F) << 16) | r[PC];
+    }
+    // Execute one instruction. Returns false on a fault (see bus.fault).
+    bool step();
+
+    struct CallResult {
+        bool ok{};
+        Word r1{}, r2{};
+        std::string fault;
+        std::uint64_t steps{};
+    };
+    // Call the original function at `entry` the way the game's compiler does:
+    // arguments on the stack (first argument at the lowest address, read by the
+    // callee as [bp+3] after its prologue), CALL pushes PC then SR, return
+    // value in R1 (R1:R2 for 32-bit). Runs until the matching RETF.
+    CallResult call(std::uint32_t entry, std::span<const Word> args, Word stack_top,
+                    std::uint64_t max_steps = 2'000'000);
+
+private:
+    Bus& bus_;
+
+    void add_lpc(std::uint32_t delta) noexcept;
+    Word fetch() noexcept;
+    void push(Word value, Word& sp);
+    Word pop(Word& sp);
+    [[nodiscard]] std::uint32_t ds_address(unsigned reg) const noexcept {
+        return ((static_cast<std::uint32_t>(r[SR]) << 6) & 0x3F0000u) | r[reg];
+    }
+    void set_nz(std::uint32_t value) noexcept;
+    void set_nzsc(std::uint32_t value, Word a, Word b) noexcept;
+    bool fail(std::string why);
+
+    bool jump(Word op);
+    bool alu(Word op);
+    bool group_f(Word op);
+};
+
+} // namespace care::differential

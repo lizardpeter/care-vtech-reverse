@@ -409,3 +409,24 @@ endif()
 if(BUILD_TESTING)
   care_enable_test_assertions()
 endif()
+
+# Differential verification against the cartridge's own code: a µ'nSP
+# interpreter runs the original function and the reconstruction on identical
+# inputs. The interpreter's own self-test needs no cartridge; the differential
+# test needs the assembled cartridge (CARE_RETAIL_ROM).
+if(BUILD_TESTING)
+  add_executable(unsp_selftest tests/differential/unsp.cpp tests/differential/unsp_selftest.cpp)
+  target_compile_features(unsp_selftest PRIVATE cxx_std_26)
+  add_test(NAME unsp_selftest COMMAND unsp_selftest)
+endif()
+if(BUILD_TESTING AND CARE_RETAIL_ROM)
+  add_executable(direct_functions_diff
+    tests/differential/unsp.cpp
+    tests/differential/direct_functions_diff.cpp)
+  target_link_libraries(direct_functions_diff PRIVATE care_runtime)
+  add_test(NAME differential_direct_functions
+    COMMAND direct_functions_diff "${CARE_RETAIL_ROM}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/../analysis/ghidra_main_rom/signatures.tsv"
+      "${CMAKE_CURRENT_BINARY_DIR}/differential-direct-functions.tsv"
+      "${CMAKE_CURRENT_SOURCE_DIR}/../records/differential-matches.txt")
+endif()

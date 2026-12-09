@@ -52,8 +52,10 @@ Result fn_00D9E4(State& s,Args a) noexcept {
 }
 Result fn_01670C(State& s,Args) noexcept {
     if(!range(s,0x2306))return {};
-    const Word x=s.ram[0x2306];
-    return done(x<=14?1:static_cast<Word>(1+(static_cast<std::uint32_t>(x)-15u)/23u));
+    // Signed compare (JG): 0x8000.. counts as negative and yields 1. For
+    // x > 14 the original loop returns 2 + (x-15)/23 (x=15 -> 2, x=38 -> 3).
+    const auto x=static_cast<std::int16_t>(s.ram[0x2306]);
+    return done(x<=14?1:static_cast<Word>(2+(x-15)/23));
 }
 Result fn_017566(State& s,Args a) noexcept {
     if(!range(s,0x3d02,5))return {};
