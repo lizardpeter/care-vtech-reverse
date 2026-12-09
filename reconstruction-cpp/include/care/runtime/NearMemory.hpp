@@ -22,6 +22,11 @@ public:
 
     [[nodiscard]] bool valid() const noexcept { return memory_.size() >= 0x10000; }
     [[nodiscard]] Word read(Word address) const noexcept { return memory_[address]; }
+    // A DS-relative read: 22-bit address (DS in bits 21..16).
+    [[nodiscard]] Word read_far(std::uint32_t address) const noexcept {
+        address &= 0x3FFFFF;
+        return address < memory_.size() ? memory_[address] : Word{0};
+    }
     void write(Word address, Word value) noexcept {
         if (address < RamWords) memory_[address] = value;
     }

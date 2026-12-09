@@ -3,6 +3,9 @@
 // Ghidra signature table, seeded test values, and the expected-matches list.
 #include "unsp.hpp"
 
+#include <care/runtime/RetailSystemRom.hpp>
+
+#include <algorithm>
 #include <cstdint>
 #include <fstream>
 #include <map>
@@ -28,6 +31,10 @@ struct Signature {
     [[nodiscard]] bool reads(const char* reg) const { return registers.find(reg) != std::string::npos; }
 };
 
+// The assembled cartridge as the runtime sees it: the 4M-word space with the
+// CSB3 system-ROM window (0x300000..) filled by the same title-specific
+// compatibility profile NativeHostSession installs, so the original and the
+// reconstruction run against identical hardware.
 inline std::vector<Word> load_rom(const char* path) {
     std::ifstream in(path, std::ios::binary);
     std::vector<char> bytes((std::istreambuf_iterator<char>(in)), {});
@@ -35,6 +42,8 @@ inline std::vector<Word> load_rom(const char* path) {
     for (std::size_t i = 0; i < words.size(); ++i)
         words[i] = static_cast<Word>(static_cast<unsigned char>(bytes[2 * i]) |
                                      (static_cast<unsigned char>(bytes[2 * i + 1]) << 8));
+    words.resize(std::max<std::size_t>(words.size(), 0x400000));
+    (void)care::runtime::startup::GameCompatibleSystemRom::install(words);
     return words;
 }
 

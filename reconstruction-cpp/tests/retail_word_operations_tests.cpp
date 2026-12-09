@@ -29,7 +29,9 @@ int main() {
     assert(copy_near_to_far_025d3b(ram,0x380,{1,0xfff0},4));
     assert(ram[0x1fff3]==0xdef0);
     assert(!copy_near_to_far_025d3b(ram,0x380,{2,0xfffe},4));
-    assert(!copy_far_source_0174c7(ram,0x300,{2,0xfffe},4));
+    // Beyond the memory provided the read is open bus (0), as on hardware.
+    assert(copy_far_source_0174c7(ram,0x300,{2,0xfffe},4));
+    assert(ram[0x300]==0 && ram[0x303]==0);
     assert(copy_forward_0174ab(ram,0x100,0x100,0));
     assert(!copy_forward_0174ab(ram,0xffff,0x100,2));
     const std::array<Word,3> before{ram[0x400],ram[0x401],ram[0x402]};

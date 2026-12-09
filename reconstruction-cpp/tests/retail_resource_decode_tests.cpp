@@ -28,9 +28,10 @@ int main(){
  for(unsigned i=0;i<20;i++)r[at(4,0xFFF8)+i]=static_cast<Word>(0xB000+i);
  REQUIRE(invoke(0x00A7CC,s,{}).ok);
  for(int i=0;i<20;i++)REQUIRE(r[0x2242+i]==0xB000+i);
- r[0x2256]=0x3F;r[0x2257]=0xFFFF;
- REQUIRE(!invoke(0x00A7CC,s,{}).ok);
- REQUIRE(r[0x2242]==0xB000);
+ // 3F:FFFF is the last word; the offset then wraps and DS carries to 0.
+ r[0x2256]=0x3F;r[0x2257]=0xFFFF;r[0x3FFFFF]=0xC0DE;r[0x0000]=0x0B0B;
+ REQUIRE(invoke(0x00A7CC,s,{}).ok);
+ REQUIRE(r[0x2242]==0xC0DE&&r[0x2243]==0x0B0B);
  // 0x01A60E selects the explicit segment and returns the far word.
  r[at(3,0x7000)]=0xF00D;r[0x7000]=0xBAD;
  REQUIRE(invoke(0x01A60E,s,{0x7000,0x43}).value==0xF00D);

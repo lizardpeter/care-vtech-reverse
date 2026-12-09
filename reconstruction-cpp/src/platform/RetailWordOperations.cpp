@@ -1,3 +1,4 @@
+#include <care/runtime/NearMemory.hpp>
 #include <care/platform/RetailWordOperations.hpp>
 namespace care::platform {
 namespace {
@@ -30,10 +31,17 @@ bool copy_backward_0174b9(std::span<Word> ram,Word dst,Word src,Word count) noex
     for (std::uint32_t n=0;n<count;++n) ram[dst-n]=ram[src-n];
     return true;
 }
+// 0174C7: DS = segment & 0x3F (the original shifts it left by ten), the
+// source is ds:[r3++] (a wrapping offset carries into DS), the destination is
+// a near pointer (16-bit, writes above RAM ignored).
 bool copy_far_source_0174c7(std::span<Word> ram,Word dst,SegmentedWordAddress src,Word count) noexcept {
-    const auto far=linear(src);
-    if (!near_range(ram,dst,count) || !range(ram,far,count,1)) return false;
-    for (std::uint32_t n=0;n<count;++n) ram[dst+n]=ram[far+n];
+    care::runtime::NearMemory m(ram);
+    if (!m.valid()) return false;
+    std::uint32_t far=(static_cast<std::uint32_t>(src.segment&0x3Fu)<<16)|src.offset;
+    for (Word n=count;n!=0;--n) {
+        m.write(dst++,m.read_far(far));
+        far=(far+1)&0x3FFFFFu;
+    }
     return true;
 }
 bool copy_startup_0174fe(std::span<Word> ram) noexcept {

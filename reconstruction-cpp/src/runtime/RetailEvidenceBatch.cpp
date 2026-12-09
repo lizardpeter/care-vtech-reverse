@@ -1,4 +1,5 @@
 #include <care/runtime/RetailEvidenceBatch.hpp>
+#include <care/runtime/NearMemory.hpp>
 #include <care/platform/RetailWordOperations.hpp>
 #include <care/runtime/RetailDirectBatch.hpp>
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
@@ -6,6 +7,7 @@
 #include <array>
 #include <cstddef>
 namespace care::runtime::evidence {
+using care::runtime::NearMemory;
 namespace {
 bool range(std::span<const Word> m,std::uint32_t i,std::uint32_t n=1) noexcept {
  return i<=m.size()&&n<=m.size()-i;
@@ -29,9 +31,9 @@ Result fn_00C007(State& s,Args) noexcept {
 }
 Result fn_014543(State& s,Args a) noexcept {
  if(a[0]!=1&&a[0]!=2)return done(0);
+ NearMemory m(s.ram);if(!m.valid())return {};
  const Word src=a[0]==1?0x0DE2:0x0DEA;
- if(!range(s.ram,src,2)||!range(s.ram,a[1])||!range(s.ram,a[2]))return {};
- s.ram[a[1]]=s.ram[src];s.ram[a[2]]=s.ram[src+1];return done(1);
+ m.write(a[1],m.read(src));m.write(a[2],m.read(static_cast<Word>(src+1)));return done(1);
 }
 Result fn_0174C7(State& s,Args a) noexcept {
  // The second argument is the original source segment, not padding.
@@ -55,16 +57,15 @@ Result fn_01C6D1(State& s,Args a) noexcept {
  }
  return done(found);
 }
+// [0x1D15 + [0x1D06]*5], a 16-bit address.
 Result fn_0212AC(State& s,Args) noexcept {
- if(!range(s.ram,0x1D06))return {};
- const std::uint32_t idx=0x1D15u+std::uint32_t(s.ram[0x1D06])*5u;
- if(!range(s.ram,idx))return {};
- return done(s.ram[idx]);
+ NearMemory m(s.ram);if(!m.valid())return {};
+ return done(m.read(static_cast<Word>(0x1D15u+std::uint32_t(m.read(0x1D06))*5u)));
 }
+// [object + 26 + index] = 1; the object is the first argument (a near pointer).
 Result fn_0232BD(State& s,Args a) noexcept {
- const std::uint32_t idx=0x1Au+a[1];
- if(!range(s.object,idx))return {};
- s.object[idx]=1;return done();
+ NearMemory m(s.ram);if(!m.valid())return {};
+ m.write(static_cast<Word>(a[0]+0x1Au+a[1]),1);return done();
 }
 Result fn_023D42(State& s,Args) noexcept {
  if(!range(s.ram,0x1413,0x12))return {};
@@ -86,33 +87,53 @@ Result lookup_023E(State& s,Word key,bool mark) noexcept {
  }
  return {};
 }
-Result fn_023E46(State& s,Args a) noexcept {return lookup_023E(s,a[0],true);}
+// Walks the list at 0x1423 (key in bits 13..0, next pointer in word 1); the
+// first node is checked without a null test. Marks the match with bit 15 and
+// returns its address + 2, or 0 at the end of the list. A cyclic list never
+// ends in the original; the reconstruction refuses it instead.
+Result fn_023E46(State& s,Args a) noexcept {
+ NearMemory m(s.ram);if(!m.valid())return {};
+ Word p=0x1423;
+ for(std::uint32_t steps=0;steps<0x10000;++steps){
+  if((m.read(p)&0x3FFF)==a[0]){m.write(p,static_cast<Word>(m.read(p)|0x8000));return done(static_cast<Word>(p+2));}
+  p=m.read(static_cast<Word>(p+1));
+  if(p==0)return done(0);
+ }
+ return {};
+}
 Result fn_023E9B(State& s,Args a) noexcept {return lookup_023E(s,a[0],false);}
+// Reads the two-word entry for index a0 from the system ROM table at
+// 3F:(2*a0 - 0x40) (DS = 0x3F) and stores it to *a2, then *a1.
 Result fn_026A70(State& s,Args a) noexcept {
- const Word base=static_cast<Word>(2u*std::uint32_t(a[0])-0x40u);
- if(!range(s.ram,base,2)||
-    !range(s.ram,a[1])||!range(s.ram,a[2]))return {};
- const Word low=s.ram[base],high=s.ram[base+1];
- s.ram[a[2]]=low;s.ram[a[1]]=high;return done();
+ NearMemory m(s.ram);if(!m.valid())return {};
+ const Word base=static_cast<Word>(2u*a[0]-0x40u);
+ m.write(a[2],m.read_far(0x3F0000u|base));
+ m.write(a[1],m.read_far(0x3F0000u|static_cast<Word>(base+1)));
+ return done();
 }
-Result fn_02B24A(State& s,Args) noexcept {
- if(s.object.empty())return {};
- return done(s.object[0]);
+// Far read: ds:[a0] with DS = a1 & 0x3F.
+Result fn_02B24A(State& s,Args a) noexcept {
+ NearMemory m(s.ram);if(!m.valid())return {};
+ return done(m.read_far((static_cast<std::uint32_t>(a[1]&0x3Fu)<<16)|a[0]));
 }
-// 0x01C1A6: copy indexed seven-word queue frame without dequeuing.
+// 0x01C1A6: copy the seven-word frame p = h + 3 + [h+1]*7 to out without
+// dequeuing; returns 0 when [h] is 0. The original re-reads [h+1] before each
+// part and copies words 1-2, then 0, then 3-4, then 5-6 (all 16-bit
+// addresses), which matters when out overlaps the queue.
 Result fn_01C1A6(State& s,Args a) noexcept {
- const std::uint32_t h=a[0],out=a[1];
- if(!range(s.ram,h,2)||!range(s.ram,out,7))return {};
- if(s.ram[h]==0)return done(0);
- const std::uint32_t p=h+std::uint32_t(s.ram[h+1])*7u+3u;
- if(!range(s.ram,p,7))return {};
- Word two=s.ram[p+2];
- s.ram[out+1]=s.ram[p+1];s.ram[out+2]=two;
- s.ram[out]=s.ram[p];
- Word four=s.ram[p+4];
- s.ram[out+3]=s.ram[p+3];s.ram[out+4]=four;
- Word six=s.ram[p+6];
- s.ram[out+5]=s.ram[p+5];s.ram[out+6]=six;
+ NearMemory m(s.ram);if(!m.valid())return {};
+ const Word h=a[0],out=a[1];
+ if(m.read(h)==0)return done(0);
+ const auto frame=[&]{return static_cast<Word>(h+3u+std::uint32_t(m.read(static_cast<Word>(h+1)))*7u);};
+ const auto pair=[&](unsigned from,unsigned to){
+  const Word p=frame();
+  const Word lo=m.read(static_cast<Word>(p+from)),hi=m.read(static_cast<Word>(p+from+1));
+  m.write(static_cast<Word>(out+to),lo);m.write(static_cast<Word>(out+to+1),hi);
+ };
+ pair(1,1);
+ m.write(out,m.read(frame()));
+ pair(3,3);
+ pair(5,5);
  return done(1);
 }
 // 0x023F69: linked-list negative-flag check until end pointer.
@@ -128,32 +149,35 @@ Result fn_023F69(State& s,Args a) noexcept {
  return {};
 }
 // 0x023F88: find first two free linked slots; output RAM pointers.
+// Clears *a1 and *a2, then walks the list from a0 (next pointer in word 1):
+// the first node whose word 0 is 0 goes to *a1, the second to *a2. Returns 1.
+// A cyclic list never ends in the original; the reconstruction refuses it.
 Result fn_023F88(State& s,Args a) noexcept {
- if(!range(s.ram,a[1])||!range(s.ram,a[2]))return {};
- std::uint32_t p=a[0];
- Word first=0,second=0;
- for(std::size_t steps=0;p!=0&&steps<=s.ram.size();++steps){
-  if(!range(s.ram,p,2))return {};
-  if(s.ram[p]==0){
-   if(first!=0){second=static_cast<Word>(p);break;}
-   first=static_cast<Word>(p);
+ NearMemory m(s.ram);if(!m.valid())return {};
+ m.write(a[1],0);m.write(a[2],0);
+ Word p=a[0],found=0;
+ for(std::uint32_t steps=0;p!=0;++steps){
+  if(steps>=0x10000)return {};
+  if(m.read(p)==0){
+   if(found==0){m.write(a[1],p);++found;}
+   else if(found==1){m.write(a[2],p);break;}
   }
-  p=s.ram[p+1];
+  p=m.read(static_cast<Word>(p+1));
  }
- if(p!=0&&second==0)return {};
- s.ram[a[1]]=first;s.ram[a[2]]=second;
  return done(1);
 }
-// 0x0255F4: six-pair activity initializer and original address return.
+// Stores (a0, a1) to 0x000D/0x000E, [0x2308] = [0x3D2C] + [0x3D2D], then
+// initializes the object at a2 (fields re-read from 0x000D/0x000E). Returns
+// a2 + 11, the last address it wrote through.
 Result fn_0255F4(State& s,Args a) noexcept {
- const std::uint32_t p=a[2];
- if(!range(s.ram,0x3D2C,2)||!range(s.ram,0x2308)||
-    !range(s.ram,0x000D,2)||!range(s.ram,p,18))return {};
- s.ram[0x000D]=a[0];s.ram[0x000E]=a[1];
- s.ram[0x2308]=static_cast<Word>(s.ram[0x3D2C]+s.ram[0x3D2D]);
- s.ram[p+0x10]=a[0];s.ram[p+0x11]=a[1];
- s.ram[p+0x0D]=0;s.ram[p+0x0E]=0xFFFF;s.ram[p]=0xFFFF;
- for(std::uint32_t i=0;i<6;++i){s.ram[p+2*i+1]=0;s.ram[p+2*i+2]=0;}
+ NearMemory m(s.ram);if(!m.valid())return {};
+ const Word p=a[2];
+ m.write(0x000D,a[0]);m.write(0x000E,a[1]);
+ m.write(0x2308,static_cast<Word>(m.read(0x3D2C)+m.read(0x3D2D)));
+ const Word lo=m.read(0x000D),hi=m.read(0x000E);
+ m.write(static_cast<Word>(p+0x10),lo);m.write(static_cast<Word>(p+0x11),hi);
+ m.write(static_cast<Word>(p+0x0D),0);m.write(static_cast<Word>(p+0x0E),0xFFFF);m.write(p,0xFFFF);
+ for(Word i=0;i<6;++i){m.write(static_cast<Word>(p+2*i+1),0);m.write(static_cast<Word>(p+2*i+2),0);}
  return done(static_cast<Word>(p+11));
 }
 // Original selected audio-handle controls. Reuse real linked callees;

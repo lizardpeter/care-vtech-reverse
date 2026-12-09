@@ -72,7 +72,7 @@ uploads the full per-function report
 | direct + hardware leaf | 103 | 103 |
 | mass | 26 | 26 |
 | linked | 6 | 6 |
-| evidence | 25 | 15 |
+| evidence | 25 | 25 |
 | delegate | 21 | 21 |
 
 Each is called through the same entry point and arguments the router uses.
@@ -137,6 +137,20 @@ never produces) or objects overlapping the caller's stack frame.
 - The linked batch had second copies of `0160B7`, `017518`, `017526` and
   `01FF22` that the router never reached (the mass batch is checked first);
   removed, one implementation per original function.
+
+- Evidence batch: `014543`, `0212AC`, `0232BD`, `0255F4` wrap like the other
+  near-pointer cases (`0232BD` also wrote the detached scratch object instead
+  of RAM). `01C1A6` copies its seven-word frame in a fixed order (words 1-2,
+  0, 3-4, 5-6), re-reading the index each time. `023E46` and `023F88` are
+  exact list walks that refuse a cyclic list (the original never ends).
+  `026A70` reads the system-ROM table at `3F:(2*a0 - 0x40)`; the C++ read
+  bank 0. `02B24A` is a far read `ds:[a0]` with `DS = a1 & 0x3F`; the C++
+  returned the scratch object's first word. `0174C7` (shared with the
+  resource decoder through `platform::copy_far_source_0174c7`) copies from
+  `ds:[src++]`, carrying into DS when the offset wraps, to a near pointer.
+- The harness installs the same CSB3 system-ROM compatibility profile the
+  runtime installs (`GameCompatibleSystemRom`), so far reads into bank
+  `0x30..0x3F` see the same hardware on both sides.
 
 ## Ghidra carry bug
 

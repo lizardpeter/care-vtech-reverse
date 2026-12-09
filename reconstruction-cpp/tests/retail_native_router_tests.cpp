@@ -148,7 +148,7 @@ int main() {
     REQUIRE(ram[0x2C00]==0x900 && ram[0x2C03]==0x903);
     const std::array<Word,2> indexed_instance{0,2};
     REQUIRE(router.invoke(Invocation{0x0232BD,indexed_instance}));
-    REQUIRE(object[0x1C]==1);
+    REQUIRE(ram[0x1C]==1); // object pointer 0: [0 + 26 + 2]
     REQUIRE(!router.invoke(Invocation{0x0232BD,{}}));
     ram[0x1423]=0x35;ram[0x1424]=0;
     const std::array<Word,1> find_resource{0x35};

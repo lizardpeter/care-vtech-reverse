@@ -35,7 +35,11 @@ int main() {
  ram[0x100]=1;ram[0x101]=2;ram[0x102]=3;ram[0x103]=4;
  CHECK(dispatch(0x0174C7,s,{0x101,0,0x100,3}).ok);
  CHECK(ram[0x101]==1&&ram[0x102]==1&&ram[0x103]==1);
- CHECK(!dispatch(0x0174C7,s,{0xFFFF,0,0x100,3}).ok);
+ // Near destination wraps (checked against the cartridge): 0xFFFF is ignored
+ // cartridge space, then 0x0000 and 0x0001 receive the next two words.
+ ram[0xFFFF]=0x7777;
+ CHECK(dispatch(0x0174C7,s,{0xFFFF,0,0x100,3}).ok);
+ CHECK(ram[0xFFFF]==0x7777&&ram[0x0000]==ram[0x101]&&ram[0x0001]==ram[0x102]);
  for(std::uint32_t i=0;i<0x400;++i)ram[0x255+i]=static_cast<Word>(i*7);
  CHECK(dispatch(0x0174FE,s,{}).ok);
  for(std::uint32_t i=0;i<0x400;++i)CHECK(ram[0x2C00+i]==static_cast<Word>(i*7));
@@ -49,9 +53,11 @@ int main() {
  ram[0x2181+2]=0xFFFF;CHECK(!dispatch(0x01C6D1,s,{0x77}).ok);
  ram[0x1D06]=3;ram[0x1D15+15]=0xABCD;
  CHECK(dispatch(0x0212AC,s,{}).value==0xABCD);
- ram[0x1D06]=0xFFFF;CHECK(!dispatch(0x0212AC,s,{}).ok);
- CHECK(dispatch(0x0232BD,s,{0,2}).ok&&object[0x1C]==1);
- CHECK(!dispatch(0x0232BD,s,{0,0xFFFF}).ok);
+ ram[0x1D06]=0xFFFF;ram[0x1D10]=0x5151; // 0x1D15 + 0xFFFF*5 wraps to 0x1D10
+ CHECK(dispatch(0x0212AC,s,{}).value==0x5151);
+ // The object is the first argument, a near pointer: [object + 26 + index] = 1.
+ CHECK(dispatch(0x0232BD,s,{0,2}).ok&&ram[0x1C]==1);
+ CHECK(dispatch(0x0232BD,s,{0,0xFFFF}).ok&&ram[0x19]==1);
  for(int i=0;i<0x12;++i)ram[0x1413+i]=0xFFFF;
  CHECK(dispatch(0x023D42,s,{}).ok);
  CHECK(ram[0x1413]==0x8000&&ram[0x1423]==0&&ram[0x1424]==0);
@@ -66,20 +72,20 @@ int main() {
  CHECK(dispatch(0x023E46,s,{0x55}).value==0);
  ram[0x1501]=0x1423;
  CHECK(!dispatch(0x023E46,s,{0x55}).ok);
- ram[0x20]=0xCAFE;ram[0x21]=0xBEEF;
- CHECK(dispatch(0x026A70,s,{0x30,0x201,0x202}).ok);
- CHECK(ram[0x202]==0xCAFE&&ram[0x201]==0xBEEF);
- // µ'nSP original arithmetic wraps the logical 16-bit word address.
- ram[0xFFC0]=0x1234;ram[0xFFC1]=0x5678;
- CHECK(dispatch(0x026A70,s,{0,0x201,0x202}).ok);
- CHECK(ram[0x202]==0x1234 && ram[0x201]==0x5678);
- ram[0xFFC8]=0x1000;ram[0xFFC9]=0x0008;
- CHECK(dispatch(0x026A70,s,{4,0x203,0x204}).ok);
- CHECK(ram[0x204]==0x1000 && ram[0x203]==8);
- object[0]=0xFEDC;
- CHECK(dispatch(0x02B24A,s,{}).value==0xFEDC);
- State empty{std::span<Word>{},ram};
- CHECK(!dispatch(0x02B24A,empty,{}).ok);
+ {
+ // 026A70 reads the system ROM table at 3F:(2*a0 - 0x40) (DS = 0x3F), and
+ // 02B24A reads ds:[a0] with DS = a1 & 0x3F: they need the whole space.
+ std::vector<Word> big(0x400000,0);State b{object,big};
+ big[0x3F0020]=0xCAFE;big[0x3F0021]=0xBEEF;
+ CHECK(dispatch(0x026A70,b,{0x30,0x201,0x202}).ok);
+ CHECK(big[0x202]==0xCAFE&&big[0x201]==0xBEEF);
+ big[0x3FFFC0]=0x1234;big[0x3FFFC1]=0x5678; // 2*0 - 0x40 wraps to 0xFFC0
+ CHECK(dispatch(0x026A70,b,{0,0x201,0x202}).ok);
+ CHECK(big[0x202]==0x1234 && big[0x201]==0x5678);
+ big[0x51234]=0xFEDC;
+ CHECK(dispatch(0x02B24A,b,{0x1234,5}).value==0xFEDC);
+ CHECK(dispatch(0x02B24A,b,{0x1234,0x45}).value==0xFEDC); // DS keeps six bits
+ }
  // Original 0x01C1A6 seven-word queue frame extraction.
  ram[0x1700]=2;ram[0x1701]=1;
  for(int i=0;i<7;++i)ram[0x1700+7+3+i]=static_cast<Word>(i+0x60);
@@ -105,7 +111,11 @@ int main() {
  CHECK(ram[0x1900]==0xFFFF&&ram[0x190D]==0&&ram[0x190E]==0xFFFF);
  CHECK(ram[0x1910]==0x123&&ram[0x1911]==0x456);
  for(int i=1;i<=12;++i)CHECK(ram[0x1900+i]==0);
- CHECK(!dispatch(0x0255F4,s,{0x123,0x456,0xFFFF}).ok);
+ // A near pointer at 0xFFFF: its fields wrap to 0x0000.. (0xFFFF itself is
+ // ignored cartridge space), and the return value wraps too.
+ ram[0x000A]=0xAAAA;ram[0xFFFF]=0x7777;
+ CHECK(dispatch(0x0255F4,s,{0x123,0x456,0xFFFF}).value==0x000A);
+ CHECK(ram[0x000A]==0&&ram[0x000F]==0x123&&ram[0x0010]==0x456&&ram[0xFFFF]==0x7777);
  // Selected audio handle: reject invalid/mismatched handles without touching state.
  ram[0x2199]=0xFFFF;ram[0x219A]=0xCAFE;ram[0x225E]=42;
  CHECK(dispatch(0x01C8E0,s,{0xFFFF}).value==0xFFFF);
