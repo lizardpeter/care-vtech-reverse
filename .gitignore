@@ -1,7 +1,7 @@
-# User-provided copyrighted cartridge data
-roms/
+# Cartridge data: only the two verified chip dumps in rom/ are tracked (private repo)
 *.bin
 *.rom
+!/rom/*.bin
 
 # Generated analysis
 build/

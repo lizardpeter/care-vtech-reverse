@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 
@@ -32,6 +33,22 @@ inline constexpr std::array<
     {0x2030, {0xC0BA, 0xC0BB}}, // Bedtime
     {0x202F, {0xC0B9, 0xC0BB}}, // Funshine
 }};
+
+// The six literal prompt IDs of the 025816 jump table at near ROM 0xBE9A, in
+// arm order. Arms 0..4 are the five selectable entries above; arm 5 (0x2032)
+// is present in the ROM but no selector index reaches it.
+inline constexpr std::array<std::uint16_t, 6> LearningAdventurePromptDispatch025816{
+    0x2031, 0x202E, 0x202D, 0x2030, 0x202F, 0x2032,
+};
+
+static_assert([] {
+    for (std::size_t i = 0; i < LearningAdventurePrompts.size(); ++i) {
+        if (LearningAdventurePrompts[i].event_id != LearningAdventurePromptDispatch025816[i]) {
+            return false;
+        }
+    }
+    return true;
+}(), "B448 prompts must match the selectable 025816 dispatch arms");
 
 [[nodiscard]] constexpr std::optional<LearningAdventurePrompt>
 learning_adventure_prompt_for_index(std::uint8_t index) noexcept {

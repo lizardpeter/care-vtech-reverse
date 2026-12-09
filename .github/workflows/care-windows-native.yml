@@ -7,6 +7,7 @@ on:
       - 'tools/test_native_*'
       - 'tools/test_ghidra_*'
       - 'tools/build_rom.py'
+      - 'rom/**'
       - 'tools/generate_ghidra_*'
       - 'tools/native_source_registry.py'
       - 'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
@@ -17,6 +18,7 @@ on:
       - 'tools/test_native_*'
       - 'tools/test_ghidra_*'
       - 'tools/build_rom.py'
+      - 'rom/**'
       - 'tools/generate_ghidra_*'
       - 'tools/native_source_registry.py'
       - 'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
@@ -38,12 +40,15 @@ jobs:
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-python
+      - name: Assemble the verified cartridge image from rom/
+        shell: msys2 {0}
+        run: python tools/build_rom.py "rom/Care Bears - A Lesson in Caring 92180(US) [TWO CHIP] LOW.bin" "rom/Care Bears - A Lesson in Caring 92180(US) [TWO CHIP] HIGH.bin" build/care.bin
       - name: Build C++26 native frontend and diagnostics
         shell: msys2 {0}
         run: |
-          cmake -S reconstruction-cpp -B build/windows -G Ninja -DCARE_DIAGNOSTICS_ONLY=OFF -DCARE_WINDOWS_MENU_WINDOW=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+          cmake -S reconstruction-cpp -B build/windows -G Ninja -DCARE_DIAGNOSTICS_ONLY=OFF -DCARE_WINDOWS_MENU_WINDOW=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release -DCARE_RETAIL_ROM="$(cygpath -m "$(pwd)")/build/care.bin"
           cmake --build build/windows --parallel 2
-      - name: Run synthetic diagnostics and offscreen GDI self-test
+      - name: Run synthetic, offscreen GDI and cartridge-backed tests
         shell: msys2 {0}
         run: ctest --test-dir build/windows --output-on-failure --no-tests=error --output-junit "$(pwd)/windows-ctest.xml"
       - name: Check executable architecture and imports

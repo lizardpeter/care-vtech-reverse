@@ -44,13 +44,13 @@ int main(int argc,char** argv){
     constexpr std::array<mn::Word,6> arms{0x5827,0x5834,0x5840,0x584C,0x5858,0x5864};
     CHECK(std::equal(arms.begin(),arms.end(),s.rom.begin()+0xBE9A));
     constexpr std::array<unsigned,6> literals{0x25830,0x2583D,0x25849,0x25855,0x25861,0x2586D};
-    for(unsigned i=0;i<literals.size();++i)CHECK(s.rom[literals[i]]==mn::adventure_prompts[i]);
+    for(unsigned i=0;i<literals.size();++i)CHECK(s.rom[literals[i]]==care::runtime::LearningAdventurePromptDispatch025816[i]);
     s.state.cursor_flags=0;
     CHECK(s.enter(5,1)&&menus.sync(s,mixer)&&s.menu_prompt.id==0x202B&&(s.state.cursor_flags&1));
-    CHECK(s.enter(5)&&menus.sync(s,mixer)&&s.menu_prompt.id==mn::adventure_prompts[0]);
+    CHECK(s.enter(5)&&menus.sync(s,mixer)&&s.menu_prompt.id==*mn::adventure_prompt(0));
     for(unsigned i=1;i<=5;++i){
         CHECK(s.direction(2)&&menus.sync(s,mixer));
-        CHECK(s.selection==i%5&&s.menu_prompt.id==mn::adventure_prompts[i%5]&&s.menu_sfx.id==0xC01B);
+        CHECK(s.selection==i%5&&s.menu_prompt.id==*mn::adventure_prompt(i%5)&&s.menu_sfx.id==0xC01B);
     }
     CHECK(s.confirm()&&s.mode==0x0A&&menus.sync(s,mixer)&&s.menu_sfx.id==0xC01C);
     s.state.cursor_flags=0;CHECK(s.enter(5,0)&&s.menu_prompt.id==0x202C);

@@ -8,12 +8,14 @@ on:
     paths:
       - 'reconstruction-cpp/**'
       - 'tools/**'
+      - 'rom/**'
       - 'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
       - '.github/workflows/reconstruction-cpp.yml'
   pull_request:
     paths:
       - 'reconstruction-cpp/**'
       - 'tools/**'
+      - 'rom/**'
       - 'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
       - '.github/workflows/reconstruction-cpp.yml'
   workflow_dispatch:
@@ -50,9 +52,12 @@ jobs:
           python tools/test_ghidra_scalar_compiler.py
           python tools/test_ghidra_call_compiler.py
           python tools/test_native_source_registry.py
-      - name: Complete native C++26 build and full CTest suite
+      - name: Assemble the verified cartridge image from rom/
+        run: python tools/build_rom.py "rom/Care Bears - A Lesson in Caring 92180(US) [TWO CHIP] LOW.bin" "rom/Care Bears - A Lesson in Caring 92180(US) [TWO CHIP] HIGH.bin" build/care.bin
+      - name: Complete native C++26 build and full CTest suite, including cartridge-backed tests
         run: |
           python tools/run_native_pipeline.py \
+            --retail-rom build/care.bin \
             --build-dir build/care-release \
             --reports build/native-pipeline-report \
             --configuration Release --parallel 4
