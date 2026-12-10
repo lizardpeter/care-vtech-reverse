@@ -16,7 +16,8 @@ Word Bus::read(std::uint32_t address) {
     if (read_log) read_log->push_back(address);
     if (address == DataSegmentRegister && cpu) return cpu->ds();
     if (address < ram.size()) return ram[address];
-    if (address < rom.size()) return rom[address];
+    const auto& image = shared_rom ? *shared_rom : rom;
+    if (address < image.size()) return image[address];
     return 0; // open bus beyond the cartridge image
 }
 
@@ -104,6 +105,7 @@ bool Unsp::jump(Word op) {
     case 14: taken = true; break;         // JMP
     default: return fail("bad jump " + hex(op));
     }
+    if (branch_log && depth_ == 0 && cond != 14) (*branch_log)[lpc() - 1] |= taken ? 1 : 2;
     if (taken) {
         const std::uint32_t imm = op & 0x3F;
         add_lpc(((op >> 6) & 7) == 0 ? imm : (0u - imm));
@@ -232,6 +234,10 @@ bool Unsp::alu(Word op) {
         return fail("bad addressing mode " + hex(op));
     }
 
+    if (depth_ == 0 && (op0 == 4 || op0 == 0xC)) { // CMP / TEST
+        if (compare_log) compare_log->insert(b);
+        if (compare_pairs && compare_pairs->size() < 4096) compare_pairs->emplace_back(at_, a, b);
+    }
     if (store) {
         bus_.write(address, a);
         return true;
@@ -286,6 +292,7 @@ bool Unsp::group_f(Word op) {
             push(r[SR], r[SP]);
             r[PC] = target;
             r[SR] = static_cast<Word>((r[SR] & 0xFFC0) | (op & 0x3F));
+            ++depth_;
         }
         return true;
     case 2: // GOTO far
@@ -333,10 +340,18 @@ bool Unsp::step() {
     // Prologue `bp = sp + 1` (0x0B08 0x0001) fixes the frame base once.
     const bool prologue = !frame_set_ && op == 0x0B08 && bus_.read(lpc()) == 0x0001;
     const unsigned op0 = op >> 12, opa = (op >> 9) & 7, op1 = (op >> 6) & 7;
+    const std::uint32_t at = lpc() - 1;
+    at_ = at;
+    const unsigned depth = depth_;
     bool ok;
     if (op0 == 0xF) ok = group_f(op);
     else if (opa == 7 && op1 < 2) ok = jump(op);
     else ok = alu(op);
+    if (op == 0x9A90 && depth_ > 0) --depth_; // RETF from a callee
+    // A computed PC write (`pc = [r1]`, not a stack op or an immediate goto).
+    const bool constant_goto = op0 == 9 && (op1 == 1 || (op1 == 4 && ((op >> 3) & 7) == 1));
+    if (indirect_log && depth == 0 && op0 != 0xF && opa == 7 && op1 >= 2 && op1 != 2 && !constant_goto)
+        indirect_log->insert((std::uint64_t{at} << 22) | lpc());
     if (r[SP] < lowest_sp) lowest_sp = r[SP];
     if (prologue) {
         frame_set_ = true;
@@ -354,6 +369,7 @@ Unsp::CallResult Unsp::call(std::uint32_t entry, std::span<const Word> args, Wor
     steps = 0;
     r[SP] = stack_top;
     lowest_sp = stack_top;
+    depth_ = 0;
     r[SR] = 0;
     for (std::size_t i = args.size(); i-- > 0;) push(args[i], r[SP]);
     const Word caller_sr = static_cast<Word>(((caller_ds & 0x3F) << 10) | (sentinel >> 16));

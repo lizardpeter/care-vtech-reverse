@@ -6,7 +6,7 @@
 // trial. Writes a TSV report; the test fails if a function that the records
 // claim matches does not.
 //
-// usage: direct_functions_diff <care.bin> <signatures.tsv> <report.tsv> [records/functions.tsv]
+// usage: direct_functions_diff <care.bin> <signatures.tsv> <report.tsv> [records/functions.tsv [records/signatures.tsv]]
 #include "harness.hpp"
 
 #include <care/audio/RetailEffectScheduler.hpp>
@@ -19,6 +19,7 @@
 #include <care/runtime/RetailMassBatch.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -64,13 +65,14 @@ struct Outcome {
     unsigned trials{};   // trials actually compared
     unsigned skipped{};  // refused by the reconstruction, or the outcome depends on where the stack is
     unsigned refused{};  // of those, refused by the reconstruction
+    std::string coverage; // branches of the original's own code, in compared trials
 };
 constexpr unsigned MinimumCompared = Trials / 3;
 
 Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word>& rom) {
     std::mt19937 rng(c.address * 2654435761u);
     dt::Bus bus;
-    bus.rom = rom;
+    bus.shared_rom = &rom;
     Outcome out{"match", "", 0};
     const bool register_abi = sig.register_inputs();
     if (register_abi && sig.params) return {"mixed-abi", "stack and register arguments: " + sig.registers, 0};
@@ -78,19 +80,32 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
     // RAM/registers then the cartridge image.
     std::vector<dt::Word> native_ram = rom;
     native_ram.resize(std::max<std::size_t>(native_ram.size(), 0x400000));
-    for (unsigned t = 0; t < Trials; ++t) {
-        const std::vector<dt::Word> ram = dt::trial_ram(rng, t);
+    dt::Steering steering(c.address * 2246822519u + 1);
+    dt::Coverage compared;
+    unsigned last_new = 0;
+    for (unsigned t = 0;; ++t) {
+        if (t >= Trials && (!steering.open() || t - std::max(last_new, Trials) >= dt::SteeredPatience ||
+                            t >= Trials + dt::SteeredTrialsMax))
+            break;
         // The C++ entry points take the original stack arguments unchanged, as
         // the router passes them (object pointers among them). A routine that
         // takes its arguments in registers gets R1..R4 as a[0..3]. Every
         // original call starts with random R1..R4, so a routine that depends
         // on a register Ghidra did not report shows up as a mismatch.
-        std::array<dt::Word, 8> stack_args{};
-        std::array<dt::Word, 4> registers{};
-        for (unsigned i = 0; i < sig.params && i < stack_args.size(); ++i) {
-            stack_args[i] = dt::argument(rng);
+        dt::Input input;
+        if (t < Trials) {
+            input.ram = dt::trial_ram(rng, t);
+            for (unsigned i = 0; i < sig.params && i < input.args.size(); ++i) input.args[i] = dt::argument(rng);
+            for (auto& r : input.registers) r = interesting(rng);
+            if (register_abi) std::copy(input.registers.begin(), input.registers.end(), input.args.begin());
+        } else {
+            input = steering.mutate(register_abi ? 4 : std::min(sig.params, 8u));
         }
-        for (auto& r : registers) r = interesting(rng);
+        const std::vector<dt::Word>& ram = input.ram;
+        std::array<dt::Word, 8> stack_args{};
+        std::array<dt::Word, 4> registers = input.registers;
+        if (register_abi) std::copy_n(input.args.begin(), 4, registers.begin());
+        else stack_args = input.args;
         const std::array<dt::Word, 8> args = register_abi
             ? std::array<dt::Word, 8>{registers[0], registers[1], registers[2], registers[3]}
             : stack_args;
@@ -104,8 +119,20 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
                              u.r[1], u.r[2], u.r[3], u.r[4], u.stack_word(0), u.stack_word(1), u.stack_word(2), u.stack_word(3));
                 return false;
             };
+        dt::Coverage reached;
+        std::vector<std::uint32_t> reads;
+        cpu.branch_log = &reached.branches;
+        cpu.indirect_log = &reached.indirect;
+        cpu.compare_log = &reached.compares;
+        cpu.compare_pairs = &input.compares;
+        bus.read_log = &reads;
         const auto original = cpu.call(c.address, std::span(stack_args.data(), std::min<std::size_t>(sig.params, stack_args.size())),
                                        dt::StackTop, 2'000'000, registers);
+        bus.read_log = nullptr;
+        input.reads = dt::ram_reads(reads, cpu.lowest_sp, dt::StackTop);
+        // Only a run that returned normally says anything about the function's
+        // own code (a clobbered return address runs whatever it points to).
+        if (original.ok && !original.return_clobbered && steering.explored(input, reached)) last_new = t;
         // An input that makes the original overwrite its own return address,
         // or walk random links forever, is outside what can be compared.
         if (original.return_clobbered || (!original.ok && original.step_limit)) {
@@ -123,14 +150,12 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
         // the outcome outside the two frames differs, it depends on the stack
         // (a copy or pointer reaching the live frame): not comparable.
         dt::Bus other;
-        other.rom = {};
+        other.shared_rom = &rom;
         other.ram = ram;
         dt::Unsp cpu_b(other);
         cpu_b.caller_ds = cpu.caller_ds;
-        other.rom.swap(bus.rom);
         const auto original_b = cpu_b.call(c.address, std::span(stack_args.data(), std::min<std::size_t>(sig.params, stack_args.size())),
                                            dt::AlternateStackTop, 2'000'000, registers);
-        other.rom.swap(bus.rom);
         const auto in_frame_a = [&](std::uint32_t a) { return a > cpu.lowest_sp && a <= dt::StackTop; };
         const auto in_frame_b = [&](std::uint32_t a) { return a > cpu_b.lowest_sp && a <= dt::AlternateStackTop; };
         // Only a returned value is compared; a void routine's R1/R2 are junk.
@@ -198,6 +223,20 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
             return out;
         }
         ++out.trials;
+        compared.merge(reached);
+    }
+    {
+        const auto [one_way, branches] = compared.one_way();
+        if (std::getenv("CARE_DIFF_BRANCHES")) {
+            for (const auto& [a, bits] : compared.branches)
+                if (bits != 3)
+                    std::fprintf(stderr, "%06X branch %06X compared %s; explored %u\n", c.address, a,
+                                 bits == 1 ? "taken only" : "not-taken only", steering.explored().branches.count(a) ? steering.explored().branches.at(a) : 0u);
+            for (const auto& [a, bits] : steering.explored().branches)
+                if (!compared.branches.count(a)) std::fprintf(stderr, "%06X branch %06X never compared\n", c.address, a);
+        }
+        out.coverage = std::to_string(branches - one_way) + "/" + std::to_string(branches) + " branches both ways";
+        if (!compared.indirect.empty()) out.coverage += ", " + std::to_string(compared.indirect.size()) + " jump targets";
     }
     // The cartridge ignores writes to its own space; the reconstruction must
     // never have made one (checked once per function, it is 4M words).
@@ -222,7 +261,7 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
 
 int main(int argc, char** argv) {
     if (argc < 4) {
-        std::fprintf(stderr, "usage: %s <care.bin> <signatures.tsv> <report.tsv> [records/functions.tsv]\n", argv[0]);
+        std::fprintf(stderr, "usage: %s <care.bin> <signatures.tsv> <report.tsv> [records/functions.tsv [records/signatures.tsv]]\n", argv[0]);
         return 2;
     }
     const auto rom = dt::load_rom(argv[1]);
@@ -230,7 +269,8 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "cartridge image too small: %s\n", argv[1]);
         return 2;
     }
-    const auto signatures = dt::load_signatures(argv[2]);
+    auto signatures = dt::load_signatures(argv[2]);
+    dt::apply_signature_overrides(signatures, argc > 5 ? argv[5] : nullptr);
     const auto expected = dt::load_expected(argc > 4 ? argv[4] : nullptr);
 
     std::vector<Candidate> candidates;
@@ -282,18 +322,25 @@ int main(int argc, char** argv) {
 
     std::ofstream report(argv[3]);
     report << "# generated by direct_functions_diff (" << Trials << " seeded trials per function)\n";
-    report << "address\tbatch\tstatus\tcompared\tskipped\tdetail\n";
+    report << "address\tbatch\tstatus\tcompared\tskipped\tcoverage\tdetail\n";
     std::map<std::string, unsigned> totals;
     int failures = 0;
     for (const auto& c : candidates) {
         Outcome o;
         const auto sig = signatures.find(c.address);
         if (sig == signatures.end()) o = {"no-signature", "", 0};
-        else o = run(c, sig->second, rom);
+        else {
+            const auto started = std::chrono::steady_clock::now();
+            o = run(c, sig->second, rom);
+            if (std::getenv("CARE_DIFF_TIMING"))
+                std::fprintf(stderr, "%06X %.1fs %u compared, %s\n", c.address,
+                             std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count(),
+                             o.trials, o.coverage.c_str());
+        }
         ++totals[o.status];
         char address[16];
         std::snprintf(address, sizeof address, "0x%06X", c.address);
-        report << address << '\t' << c.batch << '\t' << o.status << '\t' << o.trials << '\t' << o.skipped << '\t' << o.detail << '\n';
+        report << address << '\t' << c.batch << '\t' << o.status << '\t' << o.trials << '\t' << o.skipped << '\t' << o.coverage << '\t' << o.detail << '\n';
         if (expected.count(c.address) && o.status != "match") {
             std::fprintf(stderr, "REGRESSION %s %s: %s\n", address, o.status.c_str(), o.detail.c_str());
             ++failures;

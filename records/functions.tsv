@@ -22,7 +22,7 @@ address	status	evidence	note
 0x0084CB	decompiled	ghidra corpus	
 0x00850F	decompiled	ghidra corpus	
 0x008520	decompiled	ghidra corpus	
-0x00A014	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x00A014	matches	tests/differential	
 0x00A01C	decompiled	ghidra corpus	
 0x00A03E	matches	tests/differential	
 0x00A046	decompiled	ghidra corpus	
@@ -30,10 +30,10 @@ address	status	evidence	note
 0x00A06E	decompiled	ghidra corpus	
 0x00A0D6	decompiled	ghidra corpus	
 0x00A10E	decompiled	ghidra corpus	
-0x00A118	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x00A118	matches	tests/differential	
 0x00A123	decompiled	ghidra corpus	
 0x00A12D	decompiled	ghidra corpus	
-0x00A165	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x00A165	matches	tests/differential	
 0x00A17B	matches	tests/differential	arm 1 (R1 bits 13..12 = 1) calls 02B1F1/02B1F3/008009 and is refused; arms 0, 2, 3 proven
 0x00A1CC	decompiled	ghidra corpus	
 0x00A239	decompiled	ghidra corpus	
@@ -84,7 +84,7 @@ address	status	evidence	note
 0x00AD6A	decompiled	ghidra corpus	
 0x00AD8B	decompiled	ghidra corpus	
 0x00AF61	decompiled	ghidra corpus	
-0x00AF6B	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x00AF6B	matches	tests/differential	
 0x00AF75	decompiled	ghidra corpus	
 0x00AF8E	decompiled	ghidra corpus	
 0x00AF9A	decompiled	ghidra corpus	
@@ -169,7 +169,7 @@ address	status	evidence	note
 0x00F7E7	decompiled	ghidra corpus	
 0x00F8DB	decompiled	ghidra corpus	
 0x00F8ED	decompiled	ghidra corpus	
-0x00F914	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x00F914	matches	tests/differential	
 0x00F922	decompiled	ghidra corpus	
 0x00F964	decompiled	ghidra corpus	
 0x00F999	decompiled	ghidra corpus	
@@ -179,7 +179,7 @@ address	status	evidence	note
 0x00FBF3	decompiled	ghidra corpus	
 0x010000	decompiled	ghidra corpus	
 0x0100F0	decompiled	ghidra corpus	
-0x010118	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x010118	matches	tests/differential	
 0x010126	matches	tests/differential	
 0x010141	decompiled	ghidra corpus	
 0x0101D0	decompiled	ghidra corpus	
@@ -221,11 +221,11 @@ address	status	evidence	note
 0x011EA9	decompiled	ghidra corpus	
 0x011F49	decompiled	ghidra corpus	
 0x012019	decompiled	ghidra corpus	
-0x012062	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x012062	matches	tests/differential	
 0x012070	decompiled	ghidra corpus	
 0x0120BA	decompiled	ghidra corpus	
 0x0120F9	decompiled	ghidra corpus	
-0x01233A	decompiled	ghidra corpus	Ghidra lost its 11-arm jump table; the placeholder C++ was removed (docs/VERIFICATION.md)
+0x01233A	matches	tests/differential	
 0x0123C4	decompiled	ghidra corpus	
 0x0124D0	decompiled	ghidra corpus	
 0x0124EB	decompiled	ghidra corpus	
@@ -244,7 +244,7 @@ address	status	evidence	note
 0x012B58	matches	tests/differential	
 0x012B6B	decompiled	ghidra corpus	
 0x012C6B	decompiled	ghidra corpus	
-0x012CD8	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x012CD8	matches	tests/differential	
 0x012CE5	decompiled	ghidra corpus	
 0x012D2E	decompiled	ghidra corpus	
 0x012D76	decompiled	ghidra corpus	
@@ -267,7 +267,7 @@ address	status	evidence	note
 0x01364B	decompiled	ghidra corpus	
 0x0136C4	decompiled	ghidra corpus	
 0x013787	decompiled	ghidra corpus	
-0x0137EB	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x0137EB	matches	tests/differential	
 0x0137FD	decompiled	ghidra corpus	
 0x013836	decompiled	ghidra corpus	
 0x01385A	decompiled	ghidra corpus	
@@ -296,7 +296,7 @@ address	status	evidence	note
 0x014C30	matches	tests/differential	
 0x014C58	decompiled	ghidra corpus	
 0x014DAD	decompiled	ghidra corpus	
-0x014DF4	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x014DF4	matches	tests/differential	
 0x014E02	decompiled	ghidra corpus	
 0x014E43	decompiled	ghidra corpus	
 0x014F43	matches	tests/differential	
@@ -353,7 +353,7 @@ address	status	evidence	note
 0x016AA3	matches	tests/differential	
 0x016AB5	decompiled	ghidra corpus	
 0x016BA3	decompiled	ghidra corpus	
-0x016BD3	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x016BD3	matches	tests/differential	
 0x016BE1	decompiled	ghidra corpus	
 0x016BFF	decompiled	ghidra corpus	
 0x016D2A	matches	tests/differential	
@@ -382,7 +382,7 @@ address	status	evidence	note
 0x017566	matches	tests/differential	
 0x017DF8	decompiled	ghidra corpus	
 0x017E7F	decompiled	ghidra corpus	
-0x017F26	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x017F26	matches	tests/differential	
 0x017F34	matches	tests/differential	
 0x017F5A	decompiled	ghidra corpus	
 0x0181DE	decompiled	ghidra corpus	
@@ -452,10 +452,10 @@ address	status	evidence	note
 0x01A642	matches	tests/differential	
 0x01A67B	matches	tests/differential	
 0x01A68C	matches	tests/differential	
-0x01A6B0	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x01A6B0	matches	tests/differential	
 0x01A6E9	decompiled	ghidra corpus	
 0x01A8EF	decompiled	ghidra corpus	
-0x01A900	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x01A900	matches	tests/differential	
 0x01A912	decompiled	ghidra corpus	
 0x01A94B	matches	tests/differential	
 0x01A954	decompiled	ghidra corpus	
@@ -464,7 +464,7 @@ address	status	evidence	note
 0x01AC15	decompiled	ghidra corpus	
 0x01AE84	decompiled	ghidra corpus	
 0x01AF19	decompiled	ghidra corpus	
-0x01AF4E	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x01AF4E	matches	tests/differential	
 0x01AF5C	decompiled	ghidra corpus	
 0x01AFD1	decompiled	ghidra corpus	
 0x01B042	decompiled	ghidra corpus	
@@ -483,7 +483,7 @@ address	status	evidence	note
 0x01B57B	decompiled	ghidra corpus	
 0x01B5F0	decompiled	ghidra corpus	
 0x01B6A8	matches	tests/differential	
-0x01B6B1	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x01B6B1	matches	tests/differential	
 0x01B6BE	decompiled	ghidra corpus	
 0x01B6E2	matches	tests/differential	
 0x01B6EB	decompiled	ghidra corpus	
@@ -540,7 +540,7 @@ address	status	evidence	note
 0x01D123	decompiled	ghidra corpus	
 0x01D13A	decompiled	ghidra corpus	
 0x01D216	decompiled	ghidra corpus	
-0x01D21B	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x01D21B	matches	tests/differential	
 0x01D228	decompiled	ghidra corpus	
 0x01D238	matches	tests/differential	
 0x01D241	decompiled	ghidra corpus	
@@ -571,7 +571,7 @@ address	status	evidence	note
 0x01E378	decompiled	ghidra corpus	
 0x01E3E9	decompiled	ghidra corpus	
 0x01E422	decompiled	ghidra corpus	
-0x01E467	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x01E467	matches	tests/differential	
 0x01E474	decompiled	ghidra corpus	
 0x01E4AD	decompiled	ghidra corpus	
 0x01E5C4	decompiled	ghidra corpus	
@@ -599,14 +599,14 @@ address	status	evidence	note
 0x01F03A	decompiled	ghidra corpus	
 0x01F182	decompiled	ghidra corpus	
 0x01F1D0	decompiled	ghidra corpus	
-0x01F204	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x01F204	matches	tests/differential	
 0x01F212	decompiled	ghidra corpus	
 0x01F296	decompiled	ghidra corpus	
 0x01F33A	decompiled	ghidra corpus	
 0x01F405	decompiled	ghidra corpus	
 0x01F4CF	decompiled	ghidra corpus	
 0x01F595	decompiled	ghidra corpus	
-0x01F5C0	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x01F5C0	matches	tests/differential	
 0x01F5CE	decompiled	ghidra corpus	
 0x01F61A	decompiled	ghidra corpus	
 0x01F712	decompiled	ghidra corpus	
@@ -620,7 +620,7 @@ address	status	evidence	note
 0x01F9D3	decompiled	ghidra corpus	
 0x01FA1C	decompiled	ghidra corpus	
 0x01FACB	decompiled	ghidra corpus	
-0x01FAFB	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x01FAFB	matches	tests/differential	
 0x01FB09	decompiled	ghidra corpus	
 0x01FB3A	decompiled	ghidra corpus	
 0x01FB7D	decompiled	ghidra corpus	
@@ -640,7 +640,7 @@ address	status	evidence	note
 0x01FEC0	matches	tests/differential	
 0x01FED6	matches	tests/differential	
 0x01FEF0	decompiled	ghidra corpus	
-0x01FEF2	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x01FEF2	matches	tests/differential	
 0x01FEFB	decompiled	ghidra corpus	
 0x01FEFD	decompiled	ghidra corpus	
 0x01FF22	matches	tests/differential	
@@ -692,11 +692,11 @@ address	status	evidence	note
 0x021550	decompiled	ghidra corpus	
 0x0217D5	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
 0x0217F2	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
-0x021816	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x021816	matches	tests/differential	
 0x02181C	matches	tests/differential	
 0x021825	decompiled	ghidra corpus	
 0x021886	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
-0x0218B4	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x0218B4	matches	tests/differential	
 0x0218C2	decompiled	ghidra corpus	
 0x0218EF	decompiled	ghidra corpus	
 0x0219AF	decompiled	ghidra corpus	
@@ -720,7 +720,7 @@ address	status	evidence	note
 0x022068	decompiled	ghidra corpus	
 0x0220A7	decompiled	ghidra corpus	
 0x02212B	decompiled	ghidra corpus	
-0x02215B	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02215B	matches	tests/differential	
 0x022169	decompiled	ghidra corpus	
 0x02229B	decompiled	ghidra corpus	
 0x022309	decompiled	ghidra corpus	
@@ -755,7 +755,7 @@ address	status	evidence	note
 0x022F5F	decompiled	ghidra corpus	
 0x02311C	decompiled	ghidra corpus	
 0x0231CF	decompiled	ghidra corpus	
-0x023207	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x023207	matches	tests/differential	
 0x023214	decompiled	ghidra corpus	
 0x023238	matches	tests/differential	
 0x023241	matches	tests/differential	
@@ -768,7 +768,7 @@ address	status	evidence	note
 0x0235C3	decompiled	ghidra corpus	
 0x023601	matches	tests/differential	
 0x02360A	decompiled	ghidra corpus	
-0x0236BB	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x0236BB	matches	tests/differential	
 0x0236D9	decompiled	ghidra corpus	
 0x023704	decompiled	ghidra corpus	
 0x023748	decompiled	ghidra corpus	
@@ -814,7 +814,7 @@ address	status	evidence	note
 0x024393	matches	tests/differential	
 0x0243B9	decompiled	ghidra corpus	
 0x024406	decompiled	ghidra corpus	
-0x024431	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x024431	matches	tests/differential	
 0x02443F	decompiled	ghidra corpus	
 0x0244D3	decompiled	ghidra corpus	
 0x02453A	decompiled	ghidra corpus	
@@ -823,7 +823,7 @@ address	status	evidence	note
 0x0246A5	decompiled	ghidra corpus	
 0x0246EC	decompiled	ghidra corpus	
 0x0247C1	decompiled	ghidra corpus	
-0x0247FC	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x0247FC	matches	tests/differential	
 0x02480A	decompiled	ghidra corpus	
 0x02483A	decompiled	ghidra corpus	
 0x024895	decompiled	ghidra corpus	
@@ -845,7 +845,7 @@ address	status	evidence	note
 0x025005	decompiled	ghidra corpus	
 0x025020	decompiled	ghidra corpus	
 0x02506A	decompiled	ghidra corpus	
-0x025081	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x025081	matches	tests/differential	
 0x02508F	decompiled	ghidra corpus	
 0x025158	decompiled	ghidra corpus	
 0x025279	decompiled	ghidra corpus	
@@ -857,13 +857,13 @@ address	status	evidence	note
 0x0255B0	matches	tests/differential	
 0x0255F4	matches	tests/differential	
 0x02562E	decompiled	ghidra corpus	
-0x025633	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x025633	matches	tests/differential	
 0x025641	decompiled	ghidra corpus	
 0x025699	matches	tests/differential	
 0x0256C7	matches	tests/differential	
 0x0256DA	decompiled	ghidra corpus	
 0x0257A3	decompiled	ghidra corpus	
-0x025800	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x025800	matches	tests/differential	
 0x025816	decompiled	ghidra corpus	
 0x025879	decompiled	ghidra corpus	
 0x025896	decompiled	ghidra corpus	
@@ -888,7 +888,7 @@ address	status	evidence	note
 0x025E2B	matches	tests/differential	
 0x025E2F	decompiled	ghidra corpus	
 0x025EB4	decompiled	ghidra corpus	
-0x025EE4	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x025EE4	matches	tests/differential	
 0x025EF2	decompiled	ghidra corpus	
 0x025F1B	decompiled	ghidra corpus	
 0x02600C	decompiled	ghidra corpus	
@@ -896,14 +896,14 @@ address	status	evidence	note
 0x026083	decompiled	ghidra corpus	
 0x0260CB	decompiled	ghidra corpus	
 0x0261F5	decompiled	ghidra corpus	
-0x02620C	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02620C	matches	tests/differential	
 0x02621A	decompiled	ghidra corpus	
 0x026275	decompiled	ghidra corpus	
 0x026292	decompiled	ghidra corpus	
 0x0262D0	decompiled	ghidra corpus	
 0x026361	decompiled	ghidra corpus	
 0x0263F9	decompiled	ghidra corpus	
-0x026410	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x026410	matches	tests/differential	
 0x02641E	decompiled	ghidra corpus	
 0x02644B	decompiled	ghidra corpus	
 0x0264BA	decompiled	ghidra corpus	
@@ -914,7 +914,7 @@ address	status	evidence	note
 0x0265B8	decompiled	ghidra corpus	
 0x0265E9	decompiled	ghidra corpus	
 0x026711	decompiled	ghidra corpus	
-0x02672E	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02672E	matches	tests/differential	
 0x02673B	decompiled	ghidra corpus	
 0x02675F	decompiled	ghidra corpus	
 0x026866	decompiled	ghidra corpus	
@@ -931,7 +931,7 @@ address	status	evidence	note
 0x026AD5	decompiled	ghidra corpus	
 0x026C4D	decompiled	ghidra corpus	
 0x026C78	decompiled	ghidra corpus	
-0x026CEF	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x026CEF	matches	tests/differential	
 0x026CFC	decompiled	ghidra corpus	
 0x026D0D	decompiled	ghidra corpus	
 0x026D30	matches	tests/differential	
@@ -955,22 +955,22 @@ address	status	evidence	note
 0x027370	decompiled	ghidra corpus	
 0x0273E7	decompiled	ghidra corpus	
 0x02741E	decompiled	ghidra corpus	
-0x027435	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x027435	matches	tests/differential	
 0x027443	decompiled	ghidra corpus	
 0x027453	decompiled	ghidra corpus	
 0x0275FC	decompiled	ghidra corpus	
 0x027661	decompiled	ghidra corpus	
-0x027678	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x027678	matches	tests/differential	
 0x027686	decompiled	ghidra corpus	
 0x0276B5	decompiled	ghidra corpus	
 0x0276F2	decompiled	ghidra corpus	
 0x0277FF	decompiled	ghidra corpus	
 0x027909	decompiled	ghidra corpus	
-0x02790E	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02790E	matches	tests/differential	
 0x02791C	decompiled	ghidra corpus	
 0x0279FA	decompiled	ghidra corpus	
 0x027B43	decompiled	ghidra corpus	
-0x027B72	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x027B72	matches	tests/differential	
 0x027B80	decompiled	ghidra corpus	
 0x027BBD	decompiled	ghidra corpus	
 0x027BCB	decompiled	ghidra corpus	
@@ -992,7 +992,7 @@ address	status	evidence	note
 0x027FC2	decompiled	ghidra corpus	
 0x0280C3	decompiled	ghidra corpus	
 0x0280D4	decompiled	ghidra corpus	
-0x0280E4	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x0280E4	matches	tests/differential	
 0x0280F2	matches	tests/differential	
 0x0280FB	decompiled	ghidra corpus	
 0x02811F	decompiled	ghidra corpus	
@@ -1014,7 +1014,7 @@ address	status	evidence	note
 0x0284BB	decompiled	ghidra corpus	
 0x028520	decompiled	ghidra corpus	
 0x02863B	decompiled	ghidra corpus	
-0x02866B	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02866B	matches	tests/differential	
 0x028679	decompiled	ghidra corpus	
 0x028698	decompiled	ghidra corpus	
 0x0286D5	decompiled	ghidra corpus	
@@ -1050,7 +1050,7 @@ address	status	evidence	note
 0x028E30	decompiled	ghidra corpus	
 0x028ECE	decompiled	ghidra corpus	
 0x028F4B	decompiled	ghidra corpus	
-0x028F62	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x028F62	matches	tests/differential	
 0x028F70	decompiled	ghidra corpus	
 0x028FC7	decompiled	ghidra corpus	
 0x028FDA	decompiled	ghidra corpus	
@@ -1065,7 +1065,7 @@ address	status	evidence	note
 0x029310	decompiled	ghidra corpus	
 0x029358	decompiled	ghidra corpus	
 0x02939F	decompiled	ghidra corpus	
-0x0293B6	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x0293B6	matches	tests/differential	
 0x0293C4	decompiled	ghidra corpus	
 0x029426	decompiled	ghidra corpus	
 0x029440	decompiled	ghidra corpus	
@@ -1075,8 +1075,8 @@ address	status	evidence	note
 0x02950A	decompiled	ghidra corpus	
 0x029547	decompiled	ghidra corpus	
 0x029580	decompiled	ghidra corpus	
-0x0295B9	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
-0x0295EC	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x0295B9	matches	tests/differential	
+0x0295EC	matches	tests/differential	
 0x029614	decompiled	ghidra corpus	
 0x02964C	decompiled	ghidra corpus	
 0x02974D	decompiled	ghidra corpus	
@@ -1087,16 +1087,16 @@ address	status	evidence	note
 0x0298FA	decompiled	ghidra corpus	
 0x02991B	decompiled	ghidra corpus	
 0x02992C	decompiled	ghidra corpus	
-0x029A7A	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x029A7A	matches	tests/differential	
 0x029A87	decompiled	ghidra corpus	
 0x029A98	decompiled	ghidra corpus	
 0x029ADC	decompiled	ghidra corpus	
-0x029AF3	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x029AF3	matches	tests/differential	
 0x029B01	decompiled	ghidra corpus	
 0x029B33	decompiled	ghidra corpus	
 0x029C01	decompiled	ghidra corpus	
 0x029C96	decompiled	ghidra corpus	
-0x029CAD	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x029CAD	matches	tests/differential	
 0x029CBB	decompiled	ghidra corpus	
 0x029CD6	decompiled	ghidra corpus	
 0x029D26	decompiled	ghidra corpus	
@@ -1104,7 +1104,7 @@ address	status	evidence	note
 0x029D3B	decompiled	ghidra corpus	
 0x029D66	decompiled	ghidra corpus	
 0x029DAA	decompiled	ghidra corpus	
-0x029DC1	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x029DC1	matches	tests/differential	
 0x029DCF	matches	tests/differential	
 0x029DDD	decompiled	ghidra corpus	
 0x029DFB	decompiled	ghidra corpus	
@@ -1121,7 +1121,7 @@ address	status	evidence	note
 0x02A284	decompiled	ghidra corpus	
 0x02A295	decompiled	ghidra corpus	
 0x02A313	decompiled	ghidra corpus	
-0x02A32A	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02A32A	matches	tests/differential	
 0x02A338	decompiled	ghidra corpus	
 0x02A355	decompiled	ghidra corpus	
 0x02A392	decompiled	ghidra corpus	
@@ -1141,7 +1141,7 @@ address	status	evidence	note
 0x02A5E2	matches	tests/differential	
 0x02A611	decompiled	ghidra corpus	
 0x02A6AB	decompiled	ghidra corpus	
-0x02A6C2	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02A6C2	matches	tests/differential	
 0x02A6D0	decompiled	ghidra corpus	
 0x02A6ED	decompiled	ghidra corpus	
 0x02A732	decompiled	ghidra corpus	
@@ -1152,30 +1152,30 @@ address	status	evidence	note
 0x02A7F4	decompiled	ghidra corpus	
 0x02A84E	decompiled	ghidra corpus	
 0x02A891	decompiled	ghidra corpus	
-0x02A8A8	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02A8A8	matches	tests/differential	
 0x02A8B6	decompiled	ghidra corpus	
 0x02A906	decompiled	ghidra corpus	
 0x02A964	decompiled	ghidra corpus	
 0x02A9A8	decompiled	ghidra corpus	
-0x02A9BF	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02A9BF	matches	tests/differential	
 0x02A9CD	decompiled	ghidra corpus	
 0x02AA27	decompiled	ghidra corpus	
 0x02AA42	matches	tests/differential	
 0x02AA4B	decompiled	ghidra corpus	
 0x02AA6E	decompiled	ghidra corpus	
-0x02AB54	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02AB54	matches	tests/differential	
 0x02AB61	decompiled	ghidra corpus	
 0x02AB72	decompiled	ghidra corpus	
-0x02AC57	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02AC57	matches	tests/differential	
 0x02AC64	decompiled	ghidra corpus	
 0x02AC75	decompiled	ghidra corpus	
-0x02AD56	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02AD56	matches	tests/differential	
 0x02AD63	decompiled	ghidra corpus	
 0x02AD74	matches	tests/differential	
 0x02ADAC	decompiled	ghidra corpus	
 0x02AE41	decompiled	ghidra corpus	
 0x02AE6F	decompiled	ghidra corpus	
-0x02AF3E	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02AF3E	matches	tests/differential	
 0x02AF50	decompiled	ghidra corpus	
 0x02AF60	decompiled	ghidra corpus	
 0x02AF91	decompiled	ghidra corpus	
@@ -1185,11 +1185,11 @@ address	status	evidence	note
 0x02AFEE	decompiled	ghidra corpus	
 0x02B022	decompiled	ghidra corpus	
 0x02B046	decompiled	ghidra corpus	
-0x02B105	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02B105	matches	tests/differential	
 0x02B112	decompiled	ghidra corpus	
 0x02B123	decompiled	ghidra corpus	
 0x02B18F	decompiled	ghidra corpus	
-0x02B1A6	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02B1A6	matches	tests/differential	
 0x02B1B4	decompiled	ghidra corpus	
 0x02B1B9	decompiled	ghidra corpus	
 0x02B1C9	decompiled	ghidra corpus	
@@ -1205,7 +1205,7 @@ address	status	evidence	note
 0x02B2F1	decompiled	ghidra corpus	
 0x02B36B	decompiled	ghidra corpus	
 0x02B3A9	decompiled	ghidra corpus	
-0x02B3C0	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02B3C0	matches	tests/differential	
 0x02B3CE	decompiled	ghidra corpus	
 0x02B411	decompiled	ghidra corpus	
 0x02B420	decompiled	ghidra corpus	
@@ -1213,26 +1213,26 @@ address	status	evidence	note
 0x02B4C7	decompiled	ghidra corpus	
 0x02B558	decompiled	ghidra corpus	
 0x02B5B8	decompiled	ghidra corpus	
-0x02B5CF	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02B5CF	matches	tests/differential	
 0x02B5DD	decompiled	ghidra corpus	
 0x02B5FA	decompiled	ghidra corpus	
 0x02B668	decompiled	ghidra corpus	
-0x02B673	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02B673	matches	tests/differential	
 0x02B681	decompiled	ghidra corpus	
 0x02B699	decompiled	ghidra corpus	
 0x02B6DA	decompiled	ghidra corpus	
-0x02B6F1	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02B6F1	matches	tests/differential	
 0x02B6FF	decompiled	ghidra corpus	
 0x02B732	decompiled	ghidra corpus	
 0x02B76B	decompiled	ghidra corpus	
-0x02B782	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02B782	matches	tests/differential	
 0x02B790	decompiled	ghidra corpus	
 0x02B7BA	decompiled	ghidra corpus	
 0x02B7FA	decompiled	ghidra corpus	
-0x02B810	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02B810	matches	tests/differential	
 0x02B81E	decompiled	ghidra corpus	
 0x02B829	decompiled	ghidra corpus	
-0x02B848	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02B848	matches	tests/differential	
 0x02B858	decompiled	ghidra corpus	
 0x02B85E	matches	tests/differential	
 0x02B86B	matches	tests/differential	
@@ -1253,9 +1253,9 @@ address	status	evidence	note
 0x02BA0E	decompiled	ghidra corpus	
 0x02BA36	decompiled	ghidra corpus	
 0x02BA40	decompiled	ghidra corpus	
-0x02BA5D	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02BA5D	matches	tests/differential	
 0x02BA67	decompiled	ghidra corpus	
-0x02BA83	decompiled	ghidra corpus	delegate removed: it lost arguments Ghidra dropped; needs a rebuild with RAM access
+0x02BA83	matches	tests/differential	
 0x02BA8D	decompiled	ghidra corpus	
 0x02BAA9	decompiled	ghidra corpus	
 0x02BAB9	matches	tests/differential	

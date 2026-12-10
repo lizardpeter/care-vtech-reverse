@@ -49,8 +49,13 @@ and its unit test had been written to the wrong values).
   interpreter follows the stack from the prologue's `bp = sp + 1`, so
   deferred argument cleanup is handled). The C++ must call the same targets
   in the same order, pass every input the callee reads with the same value
-  (pushed words, or R1..Rn for a callee that takes registers), and the
-  original must write no RAM besides its own frame.
+  (pushed words, or Rn for each register the callee takes), and RAM outside
+  the original's stack frame must agree at every call (what the callee
+  would see) and after the return. Delegates read and write RAM through
+  `NearMemory`, the same 16-bit view as the other batches.
+- `records/signatures.tsv`: authored corrections, with their evidence, for
+  routines whose stack arguments or register inputs Ghidra lost. Both
+  harnesses apply them over the generated signature table.
 
 Trials that cannot be compared are skipped, not passed:
 
@@ -62,6 +67,21 @@ Trials that cannot be compared are skipped, not passed:
   depends on the caller's stack contents (a copy or pointer reaching it).
 
 A function needs at least a third of its trials compared to count.
+
+Random inputs rarely reach the narrow cases (a switch arm for one value of a
+field, a flag that must be set). Both harnesses therefore log the original's
+own branches (call depth 0) and, after the random trials, keep making trials
+from inputs that reached new code, mutating the RAM words the original read
+(outside its stack frame) and its arguments: small values, the operands its
+own compares use, +-1, single bit flips. Inputs reaching a branch that has
+only gone one way are preferred. This stops once every branch seen has gone
+both ways (and no jump table is involved), or after 600 trials with nothing
+new, at most 6,000. Only runs that return normally count as exploration.
+The report's coverage column gives, for the compared trials only, how many
+of the branches the original executed went both ways, and how many distinct
+jump-table targets were compared. `CARE_DIFF_BRANCHES=1` lists them for one
+function (with `CARE_DIFF_ONLY`). Before this, a deliberately wrong arm in
+`0x01233A` passed all 600 random trials; it is now caught.
 
 ## Results
 
@@ -76,15 +96,26 @@ uploads the full per-function report
 | batch | functions | match |
 |---|---:|---:|
 | direct + hardware leaf | 103 | 103 |
-| mass | 27 | 27 |
+| mass | 28 | 28 |
 | linked | 6 | 6 |
 | evidence | 25 | 25 |
 | extended | 6 | 6 |
 | resources | 10 | 10 |
 | audio | 17 | 17 |
-| delegate | 21 | 21 |
+| delegate | 91 | 91 |
 
 Each is called through the same entry point and arguments the router uses.
+Every branch of the original's own code that the trials executed went both
+ways in compared trials, except in seven functions:
+
+- `01A68C` (3 branches): it checks the fixed system ROM at `3F:FFC1`, so the
+  other direction cannot happen on this hardware.
+- `0258EA` (3): `025922` compares a constant 0 and `0259CA`'s other side is
+  only reachable after the loop has exited (both dead in the original);
+  `0259D8` needs a voice evicted by `01C578` and a sequence record that
+  holds that same handle, which the steering has not built.
+- `01C578` (3), `01C774`, `025A33`, `023F88`, `026D55` (1 each): not reached
+  yet; `CARE_DIFF_BRANCHES=1` lists them.
 Every function compares at least 800 of its 1,500 trials; the rest are
 refusals (an object pointer outside RAM, a queue index the game's own code
 never produces) or objects overlapping the caller's stack frame.
@@ -100,9 +131,9 @@ never produces) or objects overlapping the caller's stack frame.
   11-entry table at ROM `0xB0C0` for `p[0]` = 15..25 and posts events through
   the dispatch service `0x01C278` (`0x2034`, `0x2003`), calls `0x028411` and
   reads persistent bit `0x21FD & 1`. Ghidra lost the jump table and left a
-  placeholder that had been copied into C++. The wrong version is removed from
-  the direct batch, so the router stops at it with a report instead of running
-  it; it needs a real reconstruction.
+  placeholder that had been copied into C++. It is now rebuilt from the
+  disassembly in the delegate batch (it writes RAM between its calls) and
+  proven with every branch and all seven distinct table targets compared.
 - Object functions: 40 functions were written against a detached `object` view
   while the router passes the original arguments, where the object is a RAM
   pointer. In the live runtime they would have written to a 256-word scratch
@@ -122,10 +153,18 @@ never produces) or objects overlapping the caller's stack frame.
     `00A118`, `00AF6B`, `01A6B0`, `00A165`, `02BA5D`, `02BA83`, `02B848`,
     `021816`);
   - `01FEF2` made a call the original does not (a jump read as a call).
-  Only `0x0287DE` (boot) and `0x017F34` are run through the delegate batch by
-  the runtime, and both match. The 70 were removed: a delegate has no RAM
-  access, so the destructors cannot be expressed in that interface at all;
-  they need rebuilding with RAM access, verified by the same harness.
+  The 70 were removed and are now rebuilt from the disassembly, with the
+  delegate interface given the memory view:
+  - 51 object releases: `0x021338(obj[k], obj[k+1])` for a fixed field `k`
+    (48), or for the pair at `2 * obj[k] + base` in a fixed table (3:
+    `0137EB`, `01A900`, `02AF3E`); 5 more release a handle pair at a fixed
+    RAM address (`012CD8`, `01B6B1`, `01D21B`, `01E467`, `023207`);
+  - the four posts (`0236BB`, `025800`, `0295B9`, `0295EC`) with their full
+    seven-word frame, and the nine argument-dropping ones;
+  - `01FEF2` is a store, `[a0] = a1`: it jumps into the tail of the routine
+    before it. It is in the mass batch.
+  The router now runs any delegate it is asked for (none returns a value; a
+  value request is refused).
 
 - Near pointers: the original's pointer arithmetic is 16-bit and the
   cartridge ignores writes to its own space. Reconstructions that follow a

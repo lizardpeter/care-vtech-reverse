@@ -12,10 +12,13 @@
 // memory, which is also how the native reconstruction sees it.
 #include <array>
 #include <functional>
+#include <map>
+#include <set>
 #include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace care::differential {
@@ -32,6 +35,10 @@ struct Bus {
     static constexpr std::uint32_t DataSegmentRegister = 0x3D2F; // SPG24x: reads/writes SR's DS
 
     std::vector<Word> rom;                 // assembled cartridge, word-indexed
+    // When set, the cartridge image is read from here instead of `rom`, so
+    // many buses can share one (it is never written: cartridge writes are
+    // ignored).
+    const std::vector<Word>* shared_rom{};
     std::vector<Word> ram = std::vector<Word>(0x8000);
     std::optional<std::string> fault;
     std::uint64_t ignored_writes{};        // writes above RAM (no effect on hardware)
@@ -69,6 +76,16 @@ public:
     // is not run; execution continues after the CALL), false to run it.
     // The callee's stack arguments are at [sp+1], [sp+2], ...
     std::function<bool(std::uint32_t target, Unsp& cpu)> on_call;
+    // Coverage of the function under test's own code (call depth 0): every
+    // conditional branch it executes, keyed by address, with bit 0 set once
+    // taken and bit 1 once not taken; and every computed PC write (jump
+    // tables), as (instruction address << 22) | target.
+    std::map<std::uint32_t, std::uint8_t>* branch_log{};
+    std::set<std::uint64_t>* indirect_log{};
+    // Operands the function under test compares or tests against.
+    std::set<Word>* compare_log{};
+    // Each compare: its address and its two sides (value, operand), in order.
+    std::vector<std::tuple<std::uint32_t, Word, Word>>* compare_pairs{};
     // Words the code under test has pushed for the call it is making: the
     // stack below the frame base (set by the prologue `bp = sp + 1`, raised
     // when the caller pops or cleans up, reset after each intercepted call).
@@ -103,6 +120,8 @@ public:
 private:
     Bus& bus_;
     Word argument_base_{};
+    unsigned depth_{}; // calls entered from the function under test
+    std::uint32_t at_{}; // address of the instruction being executed
     bool frame_set_{};
 
     void add_lpc(std::uint32_t delta) noexcept;

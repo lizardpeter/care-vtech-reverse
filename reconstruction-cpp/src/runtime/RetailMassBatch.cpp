@@ -105,6 +105,12 @@ static Result fn_01FF22(State& s,Args a) noexcept {
     NearMemory m(s.ram);if(!m.valid())return {};
     m.write(8,a[0]);m.write(9,a[1]);m.write(a[2],0xFFFF);return done();
 }
+// 0x01FEF2: [a0] = a1. It jumps into the tail of the routine before it
+// (st [r1] = r2 at 0x01FEF0); Ghidra read that jump as a call.
+static Result fn_01FEF2(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    m.write(a[0],a[1]);return done();
+}
 // 0x0238F6: reset 6 pairs of activity object data and 0x10/0x11 flags.
 // Field 0x10 is cleared first, then six word pairs, then field 0x11.
 static Result fn_0238F6(State& s,Args a) noexcept {
@@ -242,10 +248,10 @@ static Result fn_02B2B4(State& s,Args) noexcept {
 static Result fn_02BACF(State&,Args a) noexcept {return done(a[1]>=16?0:u16(static_cast<std::uint32_t>(a[0])<<a[1]));}
 static Result fn_02BAE4(State&,Args a) noexcept {return done(a[1]>=16?0:u16(a[0]>>a[1]));}
 struct Pair {std::uint32_t addr;Fn implementation;};
-static constexpr std::array<Entry,27> kFunctions = {{{0x00A17B,&fn_00A17B},{0x00FA12,&fn_00FA12},{0x012E6B,&fn_012E6B},
+static constexpr std::array<Entry,28> kFunctions = {{{0x00A17B,&fn_00A17B},{0x00FA12,&fn_00FA12},{0x012E6B,&fn_012E6B},
  {0x0160B7,&fn_0160B7},{0x016AA3,&fn_016AA3},{0x0174AB,&fn_0174AB},{0x0174B9,&fn_0174B9},
  {0x01750B,&fn_01750B},{0x017518,&fn_017518},{0x017526,&fn_017526},{0x01A30B,&fn_01A30B},
- {0x01FF22,&fn_01FF22},{0x0238F6,&fn_0238F6},{0x0242AE,&fn_0242AE},{0x0242F1,&fn_0242F1},
+ {0x01FEF2,&fn_01FEF2},{0x01FF22,&fn_01FF22},{0x0238F6,&fn_0238F6},{0x0242AE,&fn_0242AE},{0x0242F1,&fn_0242F1},
  {0x0255B0,&fn_0255B0},{0x025699,&fn_025699},{0x0258C6,&fn_0258C6},{0x026D30,&fn_026D30},
  {0x026D55,&fn_026D55},{0x026DF6,&fn_026DF6},{0x026E30,&fn_026E30},{0x028362,&fn_028362},
  {0x02B2B4,&fn_02B2B4},{0x02BACF,&fn_02BACF},{0x02BAE4,&fn_02BAE4},{0x02BB0B,&fn_02BB0B}}};

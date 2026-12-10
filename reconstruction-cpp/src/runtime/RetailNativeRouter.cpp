@@ -1271,6 +1271,24 @@ after_startup_core:
         }
         return result.ok;
     }
+    // Routines that read and write RAM around their calls (the delegate
+    // batch). They have no return value, so a value request is refused.
+    if(!value){
+        const auto routines=delegate::functions();
+        const auto routine=std::lower_bound(routines.begin(),routines.end(),target,
+            [](const delegate::Entry& e,std::uint32_t word) noexcept {
+                return e.original_word_address<word;
+            });
+        if(routine!=routines.end()&&routine->original_word_address==target){
+            if(request.args.size()>delegate::Args{}.size())return false;
+            delegate::Args words{};
+            std::copy(request.args.begin(),request.args.end(),words.begin());
+            auto state=callback_state();
+            const auto result=routine->implementation(state,words);
+            if(result.all_targets_executed)++native_invocations;
+            return result.all_targets_executed;
+        }
+    }
     if (value || !external_handler) return false;
     if (!external_handler(external_context,request)) return false;
     ++external_invocations;
@@ -1278,7 +1296,7 @@ after_startup_core:
 }
 
 delegate::State Router::callback_state() noexcept {
-    return delegate::State{this,&route_callback};
+    return delegate::State{this,&route_callback,memory.ram};
 }
 
 delegate::Result Router::run_delegate(std::uint32_t original_word,delegate::Args args) noexcept {

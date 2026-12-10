@@ -425,7 +425,8 @@ if(BUILD_TESTING AND CARE_RETAIL_ROM)
       COMMAND ${batch}_functions_diff "${CARE_RETAIL_ROM}"
         "${CMAKE_CURRENT_SOURCE_DIR}/../analysis/ghidra_main_rom/signatures.tsv"
         "${CMAKE_CURRENT_BINARY_DIR}/differential-${batch}-functions.tsv"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../records/functions.tsv")
+        "${CMAKE_CURRENT_SOURCE_DIR}/../records/functions.tsv"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../records/signatures.tsv")
     set_tests_properties(differential_${batch}_functions PROPERTIES FIXTURES_SETUP differential_reports)
   endforeach()
   # Every function the records claim as `matches` must have been proven above.
