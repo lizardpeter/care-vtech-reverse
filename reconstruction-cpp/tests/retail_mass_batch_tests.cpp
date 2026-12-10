@@ -7,7 +7,7 @@
 using namespace care::runtime::mass;
 int main(){
  std::vector<Word> ram(65536,0);State state{ram};
- const auto functions_list=functions();CHECK(functions_list.size()==56);
+ const auto functions_list=functions();CHECK(functions_list.size()==65);
  for(std::size_t i=1;i<functions_list.size();++i)
   CHECK(functions_list[i-1].original_word<functions_list[i].original_word);
  for(auto entry:functions_list)CHECK(entry.implementation!=nullptr);

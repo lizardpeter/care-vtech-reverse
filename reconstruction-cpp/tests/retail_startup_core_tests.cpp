@@ -5,8 +5,11 @@ using namespace care::runtime::startup;
 #define CHECK(e) do {if(!(e))throw std::runtime_error(#e);}while(false)
 int main(){
     std::vector<Word> r(0x20000,0xAAAA);
-    CHECK(fill_01750B(r,0xFFFF,0x1234,1).ok&&r[0xFFFF]==0x1234);
-    CHECK(!fill_01750B(r,0xFFFF,0,2).ok&&r[0x10000]==0xAAAA);
+    // As on the hardware: cartridge writes (0x8000 and up) are ignored and
+    // the address wraps at 16 bits.
+    CHECK(fill_01750B(r,0xFFFF,0x1234,1).ok&&r[0xFFFF]==0xAAAA);
+    CHECK(fill_01750B(r,0xFFFF,0x1234,2).ok&&r[0xFFFF]==0xAAAA&&r[0]==0x1234&&r[0x10000]==0xAAAA);
+    r[0]=0xAAAA;
     CHECK(fill_01750B(r,0,0,0).ok&&r[0]==0xAAAA);
     CHECK(reset_registry_020F26(r).ok);
     for(unsigned i=0x1D05;i<=0x1F04;++i)CHECK(r[i]==0);
@@ -31,11 +34,8 @@ int main(){
         CHECK(r[q+2]==(count==1?0:(h+count)%50));
         CHECK(r[0x3D21]==0xAA02);
     }
-    r[q]=51;r[q+1]=1;r[q+2]=2;CHECK(!dequeue_01C1FE(r,q,out).ok&&r[q]==51);
-    r[q]=1;r[q+1]=50;CHECK(!dequeue_01C1FE(r,q,out).ok);
-    r[q+1]=1;CHECK(!dequeue_01C1FE(r,q,q+3).ok);
-    CHECK(!dequeue_01C1FE(r,q,0xFFFC).ok);
-    CHECK(!dequeue_01C1FE(r,q,0x3D1F).ok);
+    // The original does not check the header: a count above 50 still dequeues.
+    r[q]=51;r[q+1]=1;r[q+2]=2;CHECK(dequeue_01C1FE(r,q,out).value==1&&r[q]==50&&r[q+1]==2);
     r[0x1408]=0x1357;r[0x1F11]=0x2468;r[0x3D0C]=0xABCD;
     CHECK(controller_defaults_00AB7D(r).ok);
     CHECK(r[0x22B3]==0x1357&&r[0x22B4]==0x1357&&r[0x22B5]==0x2468);

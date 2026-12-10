@@ -17,6 +17,11 @@
 #include <care/runtime/RetailHardwareLeafBatch.hpp>
 #include <care/runtime/RetailLinkedPrimitives.hpp>
 #include <care/runtime/RetailMassBatch.hpp>
+#include <care/runtime/RetailCameraPosition.hpp>
+#include <care/runtime/RetailRawRegistry.hpp>
+#include <care/runtime/RetailRootStartup.hpp>
+#include <care/runtime/RetailStartupCore.hpp>
+#include <care/runtime/RetailVideoStartup.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -314,6 +319,32 @@ int main(int argc, char** argv) {
             care::audio::retail::State st{ram, {}, true};
             const auto r = care::audio::retail::dispatch(word, st, std::span<const dt::Word>(a.data(), arity));
             return NativeResult{r.ok, r.value}; }, "audio"});
+    }
+    // The router's own startup layer (care::runtime::startup), which it runs
+    // ahead of the batches for these targets.
+    {
+        namespace su = care::runtime::startup;
+        using Ram = std::span<dt::Word>;
+        using A = std::array<dt::Word, 8>;
+        auto add = [&](std::uint32_t word, auto call) {
+            candidates.push_back({word, [call](Ram ram, const A& a) {
+                const su::CoreResult r = call(ram, a);
+                return NativeResult{r.ok, r.value}; }, "startup"});
+        };
+        add(0x023CAD, [](Ram r, const A&) { return su::clear_aux_023CAD(r); });
+        add(0x01BD3D, [](Ram r, const A& a) { return su::clear_queue_01BD3D(r, a[0]); });
+        add(0x0294D8, [](Ram r, const A&) { return su::cold_settings_0294D8(r); });
+        add(0x00AB7D, [](Ram r, const A&) { return su::controller_defaults_00AB7D(r); });
+        add(0x01C1FE, [](Ram r, const A& a) { return su::dequeue_01C1FE(r, a[0], a[1]); });
+        add(0x01750B, [](Ram r, const A& a) { return su::fill_01750B(r, a[0], a[1], a[2]); });
+        add(0x02103D, [](Ram r, const A& a) { return su::find_registry_key_02103D(r, a[0], a[1]); });
+        add(0x02111E, [](Ram r, const A& a) { return su::first_event_02111E(r, a[0]); });
+        add(0x0211FF, [](Ram r, const A&) { return su::next_event_0211FF(r); });
+        add(0x014568, [](Ram r, const A& a) { return su::position_camera_014568(r, a[0], a[1]); });
+        add(0x023CC1, [](Ram r, const A&) { return su::reserve_identity_023CC1(r); });
+        add(0x00DD30, [](Ram r, const A&) { return su::reset_records_00DD30(r); });
+        add(0x020F26, [](Ram r, const A&) { return su::reset_registry_020F26(r); });
+        add(0x015E7E, [](Ram r, const A&) { return su::service_quantum_015E7E(r); });
     }
     std::sort(candidates.begin(), candidates.end(), [](auto& a, auto& b) { return a.address < b.address; });
     // CARE_DIFF_ONLY=0x01670C runs one function (for investigating a mismatch).

@@ -49,8 +49,9 @@ int main(){
     CHECK(router.invoke({0x01BD3D,input_args}));
     CHECK(unrelated_object[0]==0xAABB&&ram[main]==0&&ram[input]==0);
     CHECK(!router.invoke({0x01BD3D,{}}));
+    // Identities start at 0 on the cartridge: the first reservation returns 1.
+    CHECK(router.invoke_value({0x023CC1,{}}).value()==1);
     CHECK(router.invoke_value({0x023CC1,{}}).value()==2);
-    CHECK(router.invoke_value({0x023CC1,{}}).value()==3);
     const std::array<Word,1> words{10};
     CHECK(router.invoke_value({0x023DC4,words}).value()==1);
     CHECK(router.invoke_value({0x023DC4,words}).value()==2);

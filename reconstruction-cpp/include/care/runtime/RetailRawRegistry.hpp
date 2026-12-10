@@ -1,5 +1,6 @@
 #pragma once
 #include <care/runtime/RetailStartupCore.hpp>
+#include <care/runtime/NearMemory.hpp>
 #include <array>
 #include <cstdint>
 #include <span>
@@ -11,17 +12,24 @@ namespace care::runtime::startup {
 // The original resets cursor to 0 and retries once. Index 0 is skipped.
 // The overlapping-symbol decompiler warning remains a trace caveat.
 inline CoreResult reserve_identity_023CC1(std::span<Word> r) noexcept {
-    if(!near_room(r,0x1412)||!near_room(r,0x1A23,32))return {};
+    // 0x023CC1: take the first free identity i >= [0x1412] in the 512-bit
+    // map at 0x1A23 (bit 15 - i % 16 of word i / 16, tested and set through
+    // 0x02BAE4 shifts), set it, and keep i in 0x1412 as the next search start;
+    // returns i + 1. A second pass starts again from 0; 0 when the map is full.
+    NearMemory m(r);if(!m.valid())return {};
     for(unsigned pass=0;pass<2;++pass){
-        for(unsigned i=1;i<512;++i){
-            if(i<=r[0x1412])continue;
-            auto& row=r[0x1A23+i/16];
-            const Word mask=static_cast<Word>(0x8000u>>(i%16));
-            if(row&mask)continue;
-            row=static_cast<Word>(row|mask);r[0x1412]=static_cast<Word>(i);
-            return {true,static_cast<Word>(i+1)};
+        for(Word row=0;row<32;++row){
+            for(Word bit=0;bit<16;++bit){
+                const Word i=static_cast<Word>(row*16+bit);
+                if(i<m.read(0x1412))continue;
+                const Word at=static_cast<Word>(0x1A23+row);
+                if((m.read(at)>>(15-bit))&1)continue;
+                m.write(at,static_cast<Word>(m.read(at)|(0x8000u>>bit)));
+                m.write(0x1412,i);
+                return {true,static_cast<Word>(i+1)};
+            }
         }
-        r[0x1412]=0;
+        m.write(0x1412,0);
     }
     return {true,0};
 }
@@ -50,15 +58,35 @@ inline bool valid_registry(std::span<const Word> r) noexcept {
     return true;
 }
 // 0x02103D: sorted full 32-bit key lookup; result is a record index.
+// 0x02103D(low, high): binary search of the registry (5-word records from
+// 0x1D13, 32-bit key at +0/+1, [0x1D05] records) with its state in RAM:
+// 0x1F05 first, 0x1F06 last, 0x1F07 middle ((first + last) >> 1 through
+// 0x02BAE4, 16-bit). Returns the index, or FFFF. With an empty registry
+// last starts at FFFF, as in the original.
 inline CoreResult find_registry_key_02103D(std::span<Word> r,Word low,Word high) noexcept {
-    if(!valid_registry(r))return {};
-    const auto key=std::uint32_t(low)|(std::uint32_t(high)<<16);
-    unsigned first=0,last=r[RegistryCount];
-    while(first<last){
-        const unsigned mid=first+(last-first)/2;
-        if(key_at(r,mid)<key)first=mid+1;else last=mid;
+    NearMemory m(r);if(!m.valid())return {};
+    const std::uint32_t key=(std::uint32_t(high)<<16)|low;
+    auto record_key=[&](Word index) noexcept {
+        const Word at=static_cast<Word>(0x1D13+index*5u);
+        return (std::uint32_t(m.read(static_cast<Word>(at+1)))<<16)|m.read(at);
+    };
+    m.write(0x1F05,0);
+    m.write(0x1F06,static_cast<Word>(m.read(0x1D05)-1));
+    for(unsigned step=0;;++step){
+        if(step==0x10000u)return {};          // cannot happen: the range halves
+        const Word middle=static_cast<Word>(static_cast<Word>(m.read(0x1F05)+m.read(0x1F06))>>1);
+        m.write(0x1F07,middle);
+        const auto here=record_key(middle);
+        if(key<here){
+            if(middle==0)return {true,0xFFFF};
+            m.write(0x1F06,static_cast<Word>(middle-1));
+        }else if(key>record_key(m.read(0x1F07))){
+            m.write(0x1F05,static_cast<Word>(m.read(0x1F07)+1));
+        }else{
+            return {true,middle};
+        }
+        if(m.read(0x1F05)>m.read(0x1F06))return {true,0xFFFF};
     }
-    return {true,first<r[RegistryCount]&&key_at(r,first)==key?static_cast<Word>(first):Word{0xFFFF}};
 }
 struct HandlerSlot {bool ok{};Word slot{};unsigned handler_index{};};
 inline HandlerSlot handler_for(std::span<const Word> r,unsigned index,Word event) noexcept {
@@ -87,46 +115,119 @@ inline void select_handler(std::span<Word> r,unsigned i,HandlerSlot h) noexcept 
 // 0x02111E: broadcast scans in registry order; targeted event uses the
 // two context words as an exact 32-bit key. Preserve the original clearing
 // of the event cursor after a targeted hit rather than treating it as broadcast.
-inline CoreResult first_event_02111E(std::span<Word> r,Word frame) noexcept {
-    if(!valid_registry(r)||!near_room(r,frame,7))return {};
-    std::array<Word,7> f{};std::copy_n(r.begin()+frame,7,f.begin());
-    if(f[0]==0){reset_event_cursor(r);return {true,0};}
-    const bool broadcast=f[1]==0&&f[2]==0;
-    unsigned first=0,last=r[RegistryCount];
-    if(!broadcast){
-        const auto key=find_registry_key_02103D(r,f[1],f[2]);
-        if(!key.ok)return {};
-        if(key.value==0xFFFF){reset_event_cursor(r);return {true,0};}
-        first=key.value;last=first+1;
-    }
-    for(unsigned i=first;i<last;++i){
-        const auto h=handler_for(r,i,f[0]);
-        if(!h.ok)return {};
-        if(!h.slot)continue;
-        reset_event_cursor(r);select_handler(r,i,h);
-        if(broadcast){
-            r[0x1D07]=f[0];r[0x1D08]=r[record_at(i)+2];r[0x1D09]=r[record_at(i)+3];
-            std::copy_n(f.begin()+3,4,r.begin()+0x1D0A);
+// 0x02111E(p): start delivering event p (p[0] the event, p[1..2] the
+// target key or 0:0 for all, p[3..6] the payload). Registry records are 5
+// words from 0x1D11 (+0 descriptor, +2/+3 key); a descriptor holds a handler
+// count at +1 and (event, slot) pairs from +4. The search state lives in
+// 0x1F05 (record), 0x1F06 (pair), 0x1F08, 0x1F09/0x1F0A (descriptor, pairs).
+// On the first record with a handler for the event: 0x1D06 = record and the
+// handler's slot word is returned; for a broadcast the cursor 0x1D07..0x1D0D
+// gets the event, the record's key and the payload, for a targeted event it
+// is cleared. No handler, an unknown key or p[0] == 0: everything cleared,
+// returns 0.
+inline CoreResult first_event_02111E(std::span<Word> r,Word p) noexcept {
+    NearMemory m(r);if(!m.valid())return {};
+    auto w=[](Word base,unsigned k) noexcept {return static_cast<Word>(base+k);};
+    auto clear=[&]() noexcept -> CoreResult {
+        for(Word a=0x1D07;a<=0x1D0D;++a)m.write(a,0);
+        m.write(0x1D06,0);m.write(0x1F10,0);
+        return {true,0};
+    };
+    auto broadcast=[&]() noexcept {return m.read(w(p,2))==0&&m.read(w(p,1))==0;};
+    if(m.read(p)==0)return clear();
+    m.write(0x1F05,0);
+    for(unsigned guard=0;guard<0x10000u;++guard){
+        // CHECK
+        if(m.read(0x1F05)>=m.read(0x1D05))return clear();
+        if(!broadcast()){
+            const auto found=find_registry_key_02103D(r,m.read(w(p,1)),m.read(w(p,2)));
+            if(!found.ok)return {};
+            m.write(0x1F08,found.value);
+            if(static_cast<std::int16_t>(found.value)<0)return clear();
+            m.write(0x1F05,found.value);
         }
-        return {true,h.slot};
+        // BODY: the handlers of record [0x1F05]
+        const Word i=m.read(0x1F05);
+        const Word descriptor=m.read(static_cast<Word>(0x1D11+i*5u));
+        m.write(0x1F09,descriptor);
+        m.write(0x1F0A,w(descriptor,4));
+        m.write(0x1F06,0);
+        if(m.read(w(descriptor,1))>0){
+            const Word pairs=m.read(0x1F0A);
+            for(;;){
+                const Word event=m.read(static_cast<Word>(pairs+m.read(0x1F06)*2u));
+                if(event==m.read(p)){
+                    Word tail_lo=0,tail_hi=0;
+                    if(broadcast()){
+                        m.write(0x1D07,event);
+                        const Word key=static_cast<Word>(0x1D13+i*5u);
+                        const Word lo=m.read(key),hi=m.read(w(key,1));
+                        m.write(0x1D08,lo);m.write(0x1D09,hi);
+                        const Word a=m.read(w(p,3)),b=m.read(w(p,4));
+                        m.write(0x1D0A,a);m.write(0x1D0B,b);
+                        tail_lo=m.read(w(p,5));tail_hi=m.read(w(p,6));
+                    }else{
+                        m.write(0x1D07,0);
+                        m.write(0x1D08,0);m.write(0x1D09,0);
+                        m.write(0x1D0A,0);m.write(0x1D0B,0);
+                    }
+                    m.write(0x1D0C,tail_lo);m.write(0x1D0D,tail_hi);
+                    m.write(0x1D06,i);
+                    m.write(0x1F10,0);
+                    return {true,m.read(static_cast<Word>(pairs+m.read(0x1F06)*2u+1))};
+                }
+                m.write(0x1F06,static_cast<Word>(m.read(0x1F06)+1));
+                if(m.read(0x1F06)>=m.read(w(m.read(0x1F09),1)))break;
+            }
+        }
+        if(!broadcast())return clear();
+        m.write(0x1F05,static_cast<Word>(m.read(0x1F05)+1));
     }
-    reset_event_cursor(r);return {true,0};
+    return {};
 }
-// 0x0211FF: continuation of an active broadcast; the original restart
-// flag resumes at index zero only when the selected index is zero.
+// 0x0211FF: deliver the current event (0x1D07) to the next record with a
+// handler for it, starting after record 0x1D06 (or at 0 when 0x1F10 is set
+// and 0x1D06 is 0); same state words as 0x02111E. On a match the cursor key
+// (0x1D08/0x1D09) and 0x1D06 are updated and the handler's slot word
+// returned; otherwise the cursor is cleared and 0 returned.
 inline CoreResult next_event_0211FF(std::span<Word> r) noexcept {
-    if(!valid_registry(r))return {};
-    const unsigned first=(r[0x1F10]==0||r[0x1D06]!=0)?unsigned(r[0x1D06])+1:0;
-    r[0x1F07]=static_cast<Word>(first);
-    if(r[0x1D07]!=0){
-        for(unsigned i=first;i<r[RegistryCount];++i){
-            const auto h=handler_for(r,i,r[0x1D07]);
-            if(!h.ok)return {};
-            if(!h.slot)continue;
-            select_handler(r,i,h);r[0x1D08]=r[record_at(i)+2];r[0x1D09]=r[record_at(i)+3];
-            return {true,h.slot};
+    NearMemory m(r);if(!m.valid())return {};
+    auto w=[](Word base,unsigned k) noexcept {return static_cast<Word>(base+k);};
+    auto clear=[&]() noexcept -> CoreResult {
+        for(Word a=0x1D07;a<=0x1D0D;++a)m.write(a,0);
+        m.write(0x1D06,0);m.write(0x1F10,0);
+        return {true,0};
+    };
+    const Word first=(m.read(0x1F10)!=0&&m.read(0x1D06)==0)?Word{0}:w(m.read(0x1D06),1);
+    m.write(0x1F07,first);
+    if(m.read(0x1D07)==0)return clear();
+    m.write(0x1F05,first);
+    if(m.read(0x1F05)>=m.read(0x1D05))return clear();
+    for(;;){
+        const Word i=m.read(0x1F05);
+        const Word descriptor=m.read(static_cast<Word>(0x1D11+i*5u));
+        m.write(0x1F09,descriptor);
+        m.write(0x1F0A,w(descriptor,4));
+        m.write(0x1F06,0);
+        if(m.read(w(descriptor,1))>0){
+            const Word pairs=m.read(0x1F0A);
+            const Word count_at=w(m.read(0x1F09),1);
+            for(;;){
+                const Word at=static_cast<Word>(pairs+m.read(0x1F06)*2u);
+                if(m.read(at)==m.read(0x1D07)){
+                    const Word key=static_cast<Word>(0x1D13+m.read(0x1F05)*5u);
+                    const Word lo=m.read(key),hi=m.read(w(key,1));
+                    m.write(0x1D08,lo);m.write(0x1D09,hi);
+                    m.write(0x1D06,m.read(0x1F05));
+                    m.write(0x1F10,0);
+                    return {true,m.read(w(at,1))};
+                }
+                m.write(0x1F06,w(m.read(0x1F06),1));
+                if(m.read(0x1F06)>=m.read(count_at))break;
+            }
         }
+        m.write(0x1F05,w(m.read(0x1F05),1));
+        if(m.read(0x1F05)>=m.read(0x1D05))return clear();
     }
-    reset_event_cursor(r);return {true,0};
 }
 } // namespace care::runtime::startup

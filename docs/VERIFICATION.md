@@ -106,12 +106,13 @@ uploads the full per-function report
 | batch | functions | match |
 |---|---:|---:|
 | direct + hardware leaf | 103 | 103 |
-| mass | 56 | 56 |
+| mass | 65 | 65 |
 | linked | 6 | 6 |
 | evidence | 25 | 25 |
 | extended | 7 | 7 |
 | resources | 10 | 10 |
 | audio | 17 | 17 |
+| startup | 14 | 13 |
 | delegate | 91 | 91 |
 
 Each is called through the same entry point and arguments the router uses.
@@ -248,7 +249,30 @@ never produces) or objects overlapping the caller's stack frame.
   - `0258EA`: when no sequence record is free, the original keeps slot
     `0xFFFF` and writes the record at 16-bit addresses anyway (bug B0004);
     the C++ had returned early.
-- Removed: the eleven activity handlers (`0217D5`, `0217F2`, `021886`,
+- The router's own startup layer (`care::runtime::startup`, run ahead of the
+  batches for its targets) had never been compared. Under the harness as batch
+  `startup`, 13 of its 14 functions now match:
+  - six matched as written (`023CAD`, `0294D8`, `00AB7D`, `014568`, `00DD30`,
+    `020F26`);
+  - `01750B`, `01BD3D`, `01C1FE` wrote cartridge space and wrapped wrongly:
+    rewritten on `NearMemory`; `01C1FE` also copies each word pair whole
+    before storing (the output may overlap the queue) and had limits the
+    original does not have;
+  - `023CC1` (identity allocator) started at identity 2: it began the scan
+    at 1 and compared with `>` where the original has `>=` (the old Ghidra
+    carry bug). On the cartridge identities start at 1 (bit 0), as
+    `023D14`'s release confirms. Every object key built from an identity
+    in the native session is therefore one lower than before (the root's
+    `0x8802` is `0x8801`); `retail_boot_original` is updated and the
+    session still runs from boot to Color Champion with the same counts;
+  - `02103D`, `02111E`, `0211FF` (registry search and event delivery) are
+    rewritten from the disassembly: the original keeps its search state in
+    RAM (`0x1F05`..`0x1F0A`), clears the event cursor in a set order and
+    does not validate the registry.
+  - `015E7E` waits for an interrupt (`0157AC`), which the interpreter does
+    not have; its earlier `matches` had no test behind it and it is back to
+    `compiles`.
+ (`0217D5`, `0217F2`, `021886`,
   `021BF0`, `021C11`, `021C56`, `021DDF`, `021DEF`, `021E06`, `021EBC`,
   `021EE8`). Nothing called them, and they had Ghidra's lost-argument ABI
   (callee arguments dropped). They are back to `decompiled` with a note.

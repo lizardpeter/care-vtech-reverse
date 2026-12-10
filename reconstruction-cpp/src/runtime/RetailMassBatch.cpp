@@ -571,20 +571,69 @@ static Result fn_0152E8(State& s,Args a) noexcept {
     m.write(u16(p+9),u16(event.value));
     return done();
 }
-static constexpr std::array<Entry,56> kFunctions = {{{0x00A17B,&fn_00A17B},{0x00AFBE,&fn_00AFBE},{0x00BF69,&fn_00BF69},{0x00BFDF,&fn_00BFDF},
- {0x00EC5C,&fn_00EC5C},{0x00ECB1,&fn_00ECB1},{0x00EE9F,&fn_00EE9F},{0x00EEE8,&fn_00EEE8},
- {0x00EF45,&fn_00EF45},{0x00F025,&fn_00F025},{0x00F23F,&fn_00F23F},{0x00FA12,&fn_00FA12},
- {0x010E16,&fn_010E16},{0x01274A,&fn_01274A},{0x012E6B,&fn_012E6B},{0x01329A,&fn_01329A},
- {0x0152E8,&fn_0152E8},{0x0160B7,&fn_0160B7},{0x016AA3,&fn_016AA3},{0x0174AB,&fn_0174AB},
- {0x0174B9,&fn_0174B9},{0x01750B,&fn_01750B},{0x017518,&fn_017518},{0x017526,&fn_017526},
- {0x018438,&fn_018438},{0x019FEE,&fn_019FEE},{0x01A107,&fn_01A107},{0x01A2CB,&fn_01A2CB},
- {0x01A30B,&fn_01A30B},{0x01A3A4,&fn_01A3A4},{0x01A3B5,&fn_01A3B5},{0x01A62A,&fn_01A62A},
- {0x01FD68,&fn_01FD68},{0x01FEF2,&fn_01FEF2},{0x01FEFD,&fn_01FEFD},{0x01FF22,&fn_01FF22},
- {0x0238F6,&fn_0238F6},{0x0242AE,&fn_0242AE},{0x0242F1,&fn_0242F1},{0x024949,&fn_024949},
- {0x0255B0,&fn_0255B0},{0x025699,&fn_025699},{0x025816,&fn_025816},{0x0258C6,&fn_0258C6},
- {0x0262D0,&fn_0262D0},{0x026D30,&fn_026D30},{0x026D55,&fn_026D55},{0x026DF6,&fn_026DF6},
- {0x026E30,&fn_026E30},{0x028362,&fn_028362},{0x028C63,&fn_028C63},{0x02B261,&fn_02B261},
- {0x02B2B4,&fn_02B2B4},{0x02BACF,&fn_02BACF},{0x02BAE4,&fn_02BAE4},{0x02BB0B,&fn_02BB0B}}};
+// 0x00A0D6: 0x00A17B(R1 = 0x3000), then clear bits 0 and 2 of 0x0254.
+// All registers are preserved.
+static Result fn_00A0D6(State& s,Args) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    if(!fn_00A17B(s,{0x3000,0,0,0}).ok)return {};
+    m.write(0x0254,m.read(0x0254)&0xFFFA);
+    return done();
+}
+// Entity frame requests through 0x00F23F(i, x, y) from an object's fields;
+// the result is dropped.
+// 0x00F8DB(p): (p[1], p[2], 0). 0x01A8EF(p): (p[0], p[1], 0). 0x021DDF(p): (p[2], 1, 0).
+static Result fn_00F8DB(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    return fn_00F23F(s,{m.read(u16(a[0]+1)),m.read(u16(a[0]+2)),0,0}).ok?done():Result{};
+}
+static Result fn_01A8EF(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    return fn_00F23F(s,{m.read(a[0]),m.read(u16(a[0]+1)),0,0}).ok?done():Result{};
+}
+static Result fn_021DDF(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    return fn_00F23F(s,{m.read(u16(a[0]+2)),1,0,0}).ok?done():Result{};
+}
+// Empty handlers (push bp; bp = sp + 1; pop bp; retf).
+static Result fn_01C9AF(State&,Args) noexcept {return done();}
+static Result fn_01CCB6(State&,Args) noexcept {return done();}
+static Result fn_01D216(State&,Args) noexcept {return done();}
+// Timer cancels through 0x026E30(owner, handle).
+// 0x01FF53(p): handle p[0], owner (0x0008, 0x0009).
+static Result fn_01FF53(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word handle=m.read(a[0]);
+    if(handle!=0xFFFF&&!fn_026E30(s,{m.read(0x0008),m.read(0x0009),handle,0}).ok)return {};
+    return done();
+}
+// 0x022CF3(p): handle p[17], owner (0x000A, 0x000B); p[17] = FFFF after.
+static Result fn_022CF3(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word slot=u16(a[0]+17);
+    const Word handle=m.read(slot);
+    if(handle!=0xFFFF){
+        if(!fn_026E30(s,{m.read(0x000A),m.read(0x000B),handle,0}).ok)return {};
+        m.write(slot,0xFFFF);
+    }
+    return done();
+}
+static constexpr std::array<Entry,65> kFunctions = {{{0x00A0D6,&fn_00A0D6},{0x00A17B,&fn_00A17B},{0x00AFBE,&fn_00AFBE},{0x00BF69,&fn_00BF69},
+ {0x00BFDF,&fn_00BFDF},{0x00EC5C,&fn_00EC5C},{0x00ECB1,&fn_00ECB1},{0x00EE9F,&fn_00EE9F},
+ {0x00EEE8,&fn_00EEE8},{0x00EF45,&fn_00EF45},{0x00F025,&fn_00F025},{0x00F23F,&fn_00F23F},
+ {0x00F8DB,&fn_00F8DB},{0x00FA12,&fn_00FA12},{0x010E16,&fn_010E16},{0x01274A,&fn_01274A},
+ {0x012E6B,&fn_012E6B},{0x01329A,&fn_01329A},{0x0152E8,&fn_0152E8},{0x0160B7,&fn_0160B7},
+ {0x016AA3,&fn_016AA3},{0x0174AB,&fn_0174AB},{0x0174B9,&fn_0174B9},{0x01750B,&fn_01750B},
+ {0x017518,&fn_017518},{0x017526,&fn_017526},{0x018438,&fn_018438},{0x019FEE,&fn_019FEE},
+ {0x01A107,&fn_01A107},{0x01A2CB,&fn_01A2CB},{0x01A30B,&fn_01A30B},{0x01A3A4,&fn_01A3A4},
+ {0x01A3B5,&fn_01A3B5},{0x01A62A,&fn_01A62A},{0x01A8EF,&fn_01A8EF},{0x01C9AF,&fn_01C9AF},
+ {0x01CCB6,&fn_01CCB6},{0x01D216,&fn_01D216},{0x01FD68,&fn_01FD68},{0x01FEF2,&fn_01FEF2},
+ {0x01FEFD,&fn_01FEFD},{0x01FF22,&fn_01FF22},{0x01FF53,&fn_01FF53},{0x021DDF,&fn_021DDF},
+ {0x022CF3,&fn_022CF3},{0x0238F6,&fn_0238F6},{0x0242AE,&fn_0242AE},{0x0242F1,&fn_0242F1},
+ {0x024949,&fn_024949},{0x0255B0,&fn_0255B0},{0x025699,&fn_025699},{0x025816,&fn_025816},
+ {0x0258C6,&fn_0258C6},{0x0262D0,&fn_0262D0},{0x026D30,&fn_026D30},{0x026D55,&fn_026D55},
+ {0x026DF6,&fn_026DF6},{0x026E30,&fn_026E30},{0x028362,&fn_028362},{0x028C63,&fn_028C63},
+ {0x02B261,&fn_02B261},{0x02B2B4,&fn_02B2B4},{0x02BACF,&fn_02BACF},{0x02BAE4,&fn_02BAE4},
+ {0x02BB0B,&fn_02BB0B}}};
 std::span<const Entry> functions() noexcept {return kFunctions;}
 Result dispatch(std::uint32_t word,State& s,Args a) noexcept {
     auto it=std::lower_bound(kFunctions.begin(),kFunctions.end(),word,

@@ -38,6 +38,31 @@ NAMED = {
     },
 }
 PARTIAL = {}
+# Header implementations proven whole against the cartridge (the router's
+# startup layer, run through the differential harness as batch "startup").
+NAMED_HEADERS = {
+    'include/care/runtime/RetailRawRegistry.hpp': {
+        'reserve_identity_023CC1': '023CC1',
+        'find_registry_key_02103D': '02103D',
+        'first_event_02111E': '02111E',
+        'next_event_0211FF': '0211FF',
+    },
+    'include/care/runtime/RetailStartupCore.hpp': {
+        'fill_01750B': '01750B',
+        'clear_queue_01BD3D': '01BD3D',
+        'clear_aux_023CAD': '023CAD',
+        'reset_registry_020F26': '020F26',
+        'reset_records_00DD30': '00DD30',
+        'dequeue_01C1FE': '01C1FE',
+        'controller_defaults_00AB7D': '00AB7D',
+    },
+    'include/care/runtime/RetailRootStartup.hpp': {
+        'cold_settings_0294D8': '0294D8',
+    },
+    'include/care/runtime/RetailCameraPosition.hpp': {
+        'position_camera_014568': '014568',
+    },
+}
 PARTIAL_HEADERS = {
     'include/care/runtime/RetailSceneTransfer.hpp': {
         'divide_02B93D': '02B93D',
@@ -56,23 +81,10 @@ PARTIAL_HEADERS = {
         'read_mode_index': '024EBD',
         'apply_resource_prefix_00C021': '00C021',
     },
-    'include/care/runtime/RetailRawRegistry.hpp': {
-        'reserve_identity_023CC1': '023CC1',
-        'find_registry_key_02103D': '02103D',
-        'first_event_02111E': '02111E',
-        'next_event_0211FF': '0211FF',
-    },
     'include/care/runtime/RetailEventStep.hpp': {
         'select_event_0240CA': '0240CA',
     },
     'include/care/runtime/RetailStartupCore.hpp': {
-        'fill_01750B': '01750B',
-        'clear_queue_01BD3D': '01BD3D',
-        'clear_aux_023CAD': '023CAD',
-        'reset_registry_020F26': '020F26',
-        'reset_records_00DD30': '00DD30',
-        'dequeue_01C1FE': '01C1FE',
-        'controller_defaults_00AB7D': '00AB7D',
     },
     'include/care/runtime/RetailStartupProgress.hpp': {
         'controller_start_01D785': '01D785',
@@ -109,6 +121,13 @@ def inventory(cpp_dir: Path):
             for symbol, address in table.get(name, {}).items():
                 if re.search(PREFIX + re.escape(symbol) + SUFFIX, source):
                     target.setdefault(address, set()).add(p.stem)
+    for name, symbols in NAMED_HEADERS.items():
+        p=cpp_dir/name
+        if not p.is_file():continue
+        source=re.sub(r'/\*.*?\*/|//[^\n]*', '', p.read_text(encoding='utf-8'), flags=re.S)
+        for symbol,address in symbols.items():
+            if re.search(PREFIX+re.escape(symbol)+SUFFIX,source):
+                native.setdefault(address,set()).add(p.stem)
     for name, symbols in PARTIAL_HEADERS.items():
         p=cpp_dir/name
         if not p.is_file():continue

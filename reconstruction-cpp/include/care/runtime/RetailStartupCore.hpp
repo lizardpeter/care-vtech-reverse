@@ -1,4 +1,7 @@
 #pragma once
+#include <care/runtime/NearMemory.hpp>
+#include <care/runtime/RetailSceneTransfer.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -14,14 +17,20 @@ constexpr bool near_room(std::span<const Word> ram,std::uint32_t p,
 }
 // 0x01750B: the original decrement-to-zero counter is a word.
 // Reject host spans crossing the near-bank boundary; no implicit far write.
+// 0x01750B(start, value, count): fill count words from start; 16-bit
+// addresses, cartridge writes ignored (NearMemory), as on the hardware.
 inline CoreResult fill_01750B(std::span<Word> r,Word start,Word value,Word count) noexcept {
-    if(!near_room(r,start,count))return {};
-    std::fill_n(r.begin()+start,count,value);return {true,0};
+    NearMemory m(r);if(!m.valid())return {};
+    for(;count!=0;--count)m.write(start++,value);
+    return {true,0};
 }
-// 0x01BD3D: the argument is a near pointer, not the active object span.
+// 0x01BD3D(q): clear the three header words of queue q with the queue
+// service bit (bit 1 of 0x3D21) held off.
 inline CoreResult clear_queue_01BD3D(std::span<Word> r,Word q) noexcept {
-    if(!near_room(r,q,3)||!near_room(r,0x3D21))return {};
-    r[0x3D21]&=0xFFFD;r[q]=0;r[q+1]=0;r[q+2]=0;r[0x3D21]|=2;
+    NearMemory m(r);if(!m.valid())return {};
+    m.write(0x3D21,m.read(0x3D21)&0xFFFD);
+    m.write(q,0);m.write(static_cast<Word>(q+1),0);m.write(static_cast<Word>(q+2),0);
+    m.write(0x3D21,m.read(0x3D21)|2);
     return {true,0};
 }
 // 0x023CAD: the decompiler flags overlapping symbols. Word locations
@@ -55,24 +64,35 @@ inline CoreResult reset_records_00DD30(std::span<Word> r) noexcept {
 // The original indirect arithmetic helper is modeled as remainder mod 50,
 // as in the existing enqueue implementation. Disallow queue/output overlap
 // (not used by the original main loop) rather than guessing alias behavior.
+// 0x01C1FE(q, out): take the head record of the 50-entry queue at q
+// (header: count, head, tail; 7-word records from q + 3) into out, with the
+// queue service bit (bit 1 of 0x3D21) held off. The words are copied in the
+// original's order (1, 2, 0, 3..6), the head advances mod 50 through
+// 0x02BB0B and the count drops; at zero head and tail are reset. Returns 1,
+// or 0 for an empty queue.
 inline CoreResult dequeue_01C1FE(std::span<Word> r,Word q,Word out) noexcept {
-    if(!near_room(r,q,3))return {};
-    const Word count=r[q];
-    if(!count)return {true,0};
-    if(count>50||r[q+1]>=50||r[q+2]>=50||!near_room(r,q,353)||
-       !near_room(r,out,7)||!near_room(r,0x3D21))return {};
-    const std::uint32_t first=q, end=first+353, dest=out;
-    if(dest<end&&first<dest+7)return {};
-    if((first<=0x3D21&&0x3D21<end)||(dest<=0x3D21&&0x3D21<dest+7))return {};
-    const Word head=r[q+1];const auto src=first+3+7u*head;
-    r[0x3D21]&=0xFFFD;
-    r[dest+1]=r[src+1];r[dest+2]=r[src+2];r[dest]=r[src];
-    r[dest+3]=r[src+3];r[dest+4]=r[src+4];
-    r[dest+5]=r[src+5];r[dest+6]=r[src+6];
-    r[q+1]=static_cast<Word>((head+1u)%50u);
-    r[q]=static_cast<Word>(count-1);
-    if(r[q]==0){r[q+1]=0;r[q+2]=0;}
-    r[0x3D21]|=2;return {true,1};
+    NearMemory m(r);if(!m.valid())return {};
+    auto at=[](Word base,unsigned k) noexcept {return static_cast<Word>(base+k);};
+    if(m.read(q)==0)return {true,0};
+    m.write(0x3D21,m.read(0x3D21)&0xFFFD);
+    // Each pair is read whole before either word is stored (out may overlap q).
+    auto pair=[&](unsigned from,unsigned to) noexcept {
+        const Word src=at(q,from+m.read(at(q,1))*7u);
+        const Word lo=m.read(src),hi=m.read(at(src,1));
+        m.write(at(out,to),lo);m.write(at(out,to+1),hi);
+    };
+    pair(4,1);
+    m.write(out,m.read(at(q,3+m.read(at(q,1))*7u)));
+    pair(6,3);
+    pair(8,5);
+    const auto next=menu_native::remainder_02BB0B(r,static_cast<Word>(m.read(at(q,1))+1),50);
+    if(!next)return {};
+    m.write(at(q,1),*next);
+    const Word count=static_cast<Word>(m.read(q)-1);
+    m.write(q,count);
+    if(count==0){m.write(at(q,1),0);m.write(at(q,2),0);}
+    m.write(0x3D21,m.read(0x3D21)|2);
+    return {true,1};
 }
 // 0x00AB7D: literal word-register state and controller defaults.
 // Overlapping-symbol warning and physical peripheral timing are unresolved.

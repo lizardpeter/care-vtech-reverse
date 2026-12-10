@@ -118,17 +118,28 @@ def check() -> int:
     return 1 if errors else 0
 
 
+def report_rows(report: Path):
+    """(address, status) for each row of a differential report. The status
+    column is found from the report's header row (the direct report has a
+    batch column before it, the delegate report does not)."""
+    column = None
+    for line in report.read_text(encoding="utf-8").splitlines():
+        fields = line.split("\t")
+        if fields and fields[0] == "address":
+            column = fields.index("status")
+            continue
+        if not line.startswith("0x") or column is None:
+            continue
+        yield fields[0], fields[column]
+
+
 def proven(reports: list[Path]) -> int:
     """Every `matches` row must be a match in one of the differential reports."""
     matched = set()
     for report in reports:
-        for line in report.read_text(encoding="utf-8").splitlines():
-            fields = line.split("\t")
-            if not line.startswith("0x"):
-                continue
-            status = fields[2] if fields[1] in ("direct", "leaf", "mass", "linked", "evidence", "extended", "resources", "audio") else fields[1]
+        for address, status in report_rows(report):
             if status == "match":
-                matched.add(fields[0])
+                matched.add(address)
     claims = [r["address"] for r in read() if r["status"] in ("matches", "integrated")]
     missing = [a for a in claims if a not in matched]
     for a in missing:
@@ -141,12 +152,8 @@ def promote(reports: list[Path]) -> None:
     """compiles -> matches for every address whose report rows all match."""
     results: dict[str, set[str]] = {}
     for report in reports:
-        for line in report.read_text(encoding="utf-8").splitlines():
-            if not line.startswith("0x"):
-                continue
-            fields = line.split("\t")
-            status = fields[2] if fields[1] in ("direct", "leaf", "mass", "linked", "evidence", "extended", "resources", "audio") else fields[1]
-            results.setdefault(fields[0], set()).add(status)
+        for address, status in report_rows(report):
+            results.setdefault(address, set()).add(status)
     rows = read()
     promoted = 0
     for r in rows:
