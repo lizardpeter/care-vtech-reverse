@@ -106,7 +106,7 @@ uploads the full per-function report
 | batch | functions | match |
 |---|---:|---:|
 | direct + hardware leaf | 103 | 103 |
-| mass | 45 | 45 |
+| mass | 56 | 56 |
 | linked | 6 | 6 |
 | evidence | 25 | 25 |
 | extended | 7 | 7 |

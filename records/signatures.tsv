@@ -63,3 +63,4 @@ entry	returns	params	registers	evidence
 0x02BA83	0	3	-	reads [bp+3]..[bp+5] into R1..R3
 0x01FEF2	0	2	-	r1 = [bp+3], r2 = [bp+4]; jmp 0x01FEF0: st [r1] = r2
 0x0262D0	0	2	-	stack arguments p and mode ([bp+3], [bp+4]); Ghidra lists R2 because the p[1] > 4 path stores R2 uninitialised (B0006)
+0x018438	0	0	-	no arguments; Ghidra lists R2 because the [0x0008] > 5 path plays an uninitialised R2 (B0007)

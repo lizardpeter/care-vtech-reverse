@@ -2,6 +2,7 @@
 #include <care/runtime/NearMemory.hpp>
 #include <care/runtime/RetailSceneTransfer.hpp>
 #include <care/runtime/RetailExtendedBatch.hpp>
+#include <care/audio/RetailEffectScheduler.hpp>
 #include <array>
 #include <algorithm>
 #include <cstdint>
@@ -181,6 +182,33 @@ static Result fn_00EE9F(State& s,Args a) noexcept {
     }
     return done();
 }
+// The call buffer: [0x0018] points at a buffer whose first word is the
+// append cursor; entries are `call` instructions ending in a RETF that the
+// next append overwrites. 0x019FEE resets it (cursor at +16, a bare RETF);
+// 0x01A2CB / 0x01A62A append `call 0x01A2BD` / `call 0x01A659` while the
+// cursor is at most +0x17A. All registers are preserved.
+namespace {
+[[nodiscard]] Result append_call(State& s,Word target) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word buffer=m.read(0x0018);
+    Word cursor=m.read(buffer);
+    if(u16(buffer+0x0180-6)<cursor)return done();
+    m.write(cursor++,0xF041);
+    m.write(cursor++,target);
+    m.write(cursor,0x9A90);
+    m.write(buffer,cursor);
+    return done();
+}
+}
+static Result fn_019FEE(State& s,Args) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word buffer=m.read(0x0018);
+    m.write(buffer,u16(buffer+16));
+    m.write(u16(buffer+16),0x9A90);
+    return done();
+}
+static Result fn_01A2CB(State& s,Args) noexcept {return append_call(s,0xA2BD);}
+static Result fn_01A62A(State& s,Args) noexcept {return append_call(s,0xA659);}
 // 0x00ECB1: entity[i] flags |= 0x2000 (i <= 99).
 static Result fn_00ECB1(State& s,Args a) noexcept {
     NearMemory m(s.ram);if(!m.valid())return {};
@@ -470,18 +498,93 @@ static Result fn_02B2B4(State& s,Args) noexcept {
 static Result fn_02BACF(State&,Args a) noexcept {return done(a[1]>=16?0:u16(static_cast<std::uint32_t>(a[0])<<a[1]));}
 static Result fn_02BAE4(State&,Args a) noexcept {return done(a[1]>=16?0:u16(a[0]>>a[1]));}
 struct Pair {std::uint32_t addr;Fn implementation;};
-static constexpr std::array<Entry,45> kFunctions = {{{0x00A17B,&fn_00A17B},{0x00AFBE,&fn_00AFBE},{0x00BF69,&fn_00BF69},{0x00BFDF,&fn_00BFDF},
+// Re-arm a timer: if the event handle at `slot` is set, cancel it through
+// 0x026E30(owner, handle) (and set it to FFFF where the original does), then
+// schedule 0x026D55(owner, delay, 0) and keep the new handle at `slot`. The
+// owner is a two-word pair read at `owner` each time.
+namespace {
+[[nodiscard]] Result rearm_timer(State& s,Word slot,Word owner,Word delay,bool clear) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word handle=m.read(slot);
+    if(handle!=0xFFFF){
+        if(!fn_026E30(s,{m.read(owner),m.read(u16(owner+1)),handle,0}).ok)return {};
+        if(clear)m.write(slot,0xFFFF);
+    }
+    const auto event=fn_026D55(s,{m.read(owner),m.read(u16(owner+1)),delay,0});
+    if(!event.ok)return {};
+    m.write(slot,u16(event.value));
+    return done();
+}
+}
+// 0x024949(p): p[1] for owner p[5..6], 0xD2F0, or 0x84D0 when bit 0 of 0x21FD is set.
+static Result fn_024949(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    return rearm_timer(s,u16(a[0]+1),u16(a[0]+5),(m.read(0x21FD)&1)==0?0xD2F0:0x84D0,false);
+}
+// 0x010E16(p): p[7] for owner p[18..19], 2000 + 500 * (([0x3D2C] + [0x3D2D]) & 7).
+static Result fn_010E16(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word spread=u16((m.read(0x3D2C)+m.read(0x3D2D))&7);
+    return rearm_timer(s,u16(a[0]+7),u16(a[0]+18),u16(spread*500+2000),false);
+}
+// 0x01274A(p): p[5] for owner p[14..15], 6000, cleared on cancel.
+static Result fn_01274A(State& s,Args a) noexcept {return rearm_timer(s,u16(a[0]+5),u16(a[0]+14),6000,true);}
+// 0x01329A(p): p[6] for the owner pair at 0x004C, 7000, cleared on cancel.
+static Result fn_01329A(State& s,Args a) noexcept {return rearm_timer(s,u16(a[0]+6),0x004C,7000,true);}
+// 0x01FD68(p): p[7] for owner p[10..11], 5000, cleared on cancel.
+static Result fn_01FD68(State& s,Args a) noexcept {return rearm_timer(s,u16(a[0]+7),u16(a[0]+10),5000,true);}
+// 0x025816(p, k): for k = 0..5 play sound 0x2031, 0x202E, 0x202D, 0x2030,
+// 0x202F or 0x2032 through 0x0258EA(sound, 0x7F, 63, 0x8001) and keep its
+// slot in p[14] (jump table at 0xBE9A).
+static Result fn_025816(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    static constexpr std::array<Word,6> sounds{0x2031,0x202E,0x202D,0x2030,0x202F,0x2032};
+    if(a[1]>5)return done();
+    care::audio::retail::State audio{s.ram,{},true};
+    const auto slot=care::audio::retail::play_0258EA(audio,sounds[a[1]],0x7F,63,0x8001);
+    if(!slot.ok)return {};
+    m.write(u16(a[0]+14),slot.value);
+    return done();
+}
+// 0x018438: play sound 0x2042, 0x2041, 0x203E, 0x203F, 0x2040 or 0x203D
+// for [0x0008] = 0..5 (jump table at 0xBD53) through 0x0258EA(sound, 0x7F,
+// 0x4F, 0x8001). For [0x0008] > 5 the original passes whatever R2 held
+// (B0007); that case is refused.
+static Result fn_018438(State& s,Args) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    static constexpr std::array<Word,6> sounds{0x2042,0x2041,0x203E,0x203F,0x2040,0x203D};
+    const Word k=m.read(0x0008);
+    if(k>5)return {};
+    care::audio::retail::State audio{s.ram,{},true};
+    if(!care::audio::retail::play_0258EA(audio,sounds[k],0x7F,0x4F,0x8001).ok)return {};
+    return done();
+}
+// 0x0152E8(p): p[9] = 0x026D55(owner p[12..13], 1300 + ([0x3D2C] + [0x3D2D])
+// mod 600 (0x02BB0B), 1).
+static Result fn_0152E8(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const auto spread=fn_02BB0B(s,{u16(m.read(0x3D2C)+m.read(0x3D2D)),600,0,0});
+    if(!spread.ok)return {};
+    const Word p=a[0];
+    const auto event=fn_026D55(s,{m.read(u16(p+12)),m.read(u16(p+13)),u16(spread.value+1300),1});
+    if(!event.ok)return {};
+    m.write(u16(p+9),u16(event.value));
+    return done();
+}
+static constexpr std::array<Entry,56> kFunctions = {{{0x00A17B,&fn_00A17B},{0x00AFBE,&fn_00AFBE},{0x00BF69,&fn_00BF69},{0x00BFDF,&fn_00BFDF},
  {0x00EC5C,&fn_00EC5C},{0x00ECB1,&fn_00ECB1},{0x00EE9F,&fn_00EE9F},{0x00EEE8,&fn_00EEE8},
  {0x00EF45,&fn_00EF45},{0x00F025,&fn_00F025},{0x00F23F,&fn_00F23F},{0x00FA12,&fn_00FA12},
- {0x012E6B,&fn_012E6B},{0x0160B7,&fn_0160B7},{0x016AA3,&fn_016AA3},{0x0174AB,&fn_0174AB},
+ {0x010E16,&fn_010E16},{0x01274A,&fn_01274A},{0x012E6B,&fn_012E6B},{0x01329A,&fn_01329A},
+ {0x0152E8,&fn_0152E8},{0x0160B7,&fn_0160B7},{0x016AA3,&fn_016AA3},{0x0174AB,&fn_0174AB},
  {0x0174B9,&fn_0174B9},{0x01750B,&fn_01750B},{0x017518,&fn_017518},{0x017526,&fn_017526},
- {0x01A107,&fn_01A107},{0x01A30B,&fn_01A30B},{0x01A3A4,&fn_01A3A4},{0x01A3B5,&fn_01A3B5},
- {0x01FEF2,&fn_01FEF2},{0x01FEFD,&fn_01FEFD},{0x01FF22,&fn_01FF22},{0x0238F6,&fn_0238F6},
- {0x0242AE,&fn_0242AE},{0x0242F1,&fn_0242F1},{0x0255B0,&fn_0255B0},{0x025699,&fn_025699},
- {0x0258C6,&fn_0258C6},{0x0262D0,&fn_0262D0},{0x026D30,&fn_026D30},{0x026D55,&fn_026D55},
- {0x026DF6,&fn_026DF6},{0x026E30,&fn_026E30},{0x028362,&fn_028362},{0x028C63,&fn_028C63},
- {0x02B261,&fn_02B261},{0x02B2B4,&fn_02B2B4},{0x02BACF,&fn_02BACF},{0x02BAE4,&fn_02BAE4},
- {0x02BB0B,&fn_02BB0B}}};
+ {0x018438,&fn_018438},{0x019FEE,&fn_019FEE},{0x01A107,&fn_01A107},{0x01A2CB,&fn_01A2CB},
+ {0x01A30B,&fn_01A30B},{0x01A3A4,&fn_01A3A4},{0x01A3B5,&fn_01A3B5},{0x01A62A,&fn_01A62A},
+ {0x01FD68,&fn_01FD68},{0x01FEF2,&fn_01FEF2},{0x01FEFD,&fn_01FEFD},{0x01FF22,&fn_01FF22},
+ {0x0238F6,&fn_0238F6},{0x0242AE,&fn_0242AE},{0x0242F1,&fn_0242F1},{0x024949,&fn_024949},
+ {0x0255B0,&fn_0255B0},{0x025699,&fn_025699},{0x025816,&fn_025816},{0x0258C6,&fn_0258C6},
+ {0x0262D0,&fn_0262D0},{0x026D30,&fn_026D30},{0x026D55,&fn_026D55},{0x026DF6,&fn_026DF6},
+ {0x026E30,&fn_026E30},{0x028362,&fn_028362},{0x028C63,&fn_028C63},{0x02B261,&fn_02B261},
+ {0x02B2B4,&fn_02B2B4},{0x02BACF,&fn_02BACF},{0x02BAE4,&fn_02BAE4},{0x02BB0B,&fn_02BB0B}}};
 std::span<const Entry> functions() noexcept {return kFunctions;}
 Result dispatch(std::uint32_t word,State& s,Args a) noexcept {
     auto it=std::lower_bound(kFunctions.begin(),kFunctions.end(),word,
