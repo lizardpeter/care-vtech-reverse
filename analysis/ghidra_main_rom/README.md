@@ -7,16 +7,23 @@ the earlier candidate-address scan.**
 
 - Input cartridge: `Care Bears - A Lesson in Caring (US) 80-092180`,
   LOW 4 MiB ROM, SHA-1 `a27f105fe32c3bfeb0ac4d745faafe1a12859045`.
-- Ghidra version: 11.4.2, language `unsp:LE:16:default`.
+- Ghidra version: 11.4.2, language `unsp:LE:16:default`, processor
+  `lizardpeter/ghidra-unSP` at `9b32102`: upstream `058b4cc` with the
+  subtract carry fixed (C = a >= b; upstream left out the + 1 of
+  a + ~b + 1, so JAE read as JA) and DS stepping on `ds:[r++]`/`[r--]`
+  at the 16-bit wrap instead of at 0x7FFF/0x8000. With the upstream
+  processor this pipeline reproduces the earlier corpus byte for byte;
+  with the fix, 189 of the 1,264 functions decompile differently.
 - Indirect class/call/bootstrap entrypoints seeded: **1,145 / 1,145
   successfully recognized by Ghidra**.
 - Total distinct functions after automatic analysis: **1,264**.
 - Ghidra decompiler outcomes: **1,264 completed / 0 reported failures**.
 - Raw Ghidra C-like pseudocode: **1,264 .c files**,
-  **955,753 bytes**, **41,557 lines**.
+  **950,965 bytes**, **41,446 lines**.
 - Two processor diagnostics during decompilation:
   p-code constructors could not be resolved at `0x0084F6` and `0x008536`.
-  Additionally, 85 pseudocode files contain Ghidra warning comments.
+  Additionally, 68 pseudocode files contain Ghidra warning comments
+  (85 with the upstream processor).
 - The Ghidra export has NOT been proven compilable and has NOT been
   verified against retail game behavior. Other unrecognized original
   functions may still exist.
@@ -26,9 +33,11 @@ the earlier candidate-address scan.**
 
 ## Corpus
 
-`care-ghidra-full-corpus.tar.gz` is **289,468 bytes** and has SHA-256:
+`care-ghidra-full-corpus.tar.gz` is **257,288 bytes** and has SHA-256:
 
-`13b8266ef5196cef52b84ae7bb866ed7c1c7dd683107e936e7a9f9f946661cb8`
+`f6d2f02755af2e2b86ccb8a7b3504d9e767826c85637790322c8fd85006a0243`
+
+(The archive is deterministic: sorted names, zero times and owners, `gzip -n`.)
 
 Unpack with:
 

@@ -1132,7 +1132,7 @@ entry	returns	params	registers	ghidra_return_type
 0x02A47B	0	2	-	void
 0x02A48E	1	2	-	int
 0x02A4EB	1	0	-	uint
-0x02A4EF	1	3	ds	int
+0x02A4EF	1	3	ds	undefined
 0x02A561	1	0	-	undefined1
 0x02A565	1	0	-	undefined1
 0x02A569	1	0	-	undefined1

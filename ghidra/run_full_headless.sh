@@ -42,6 +42,9 @@ mkdir -p "$OUTPUT_DIR/ghidra_project" "$OUTPUT_DIR/decompilation"
 
 python3 "$REPO_ROOT/tools/validate_ghidra_export.py" \
   "$OUTPUT_DIR/seeds" "$OUTPUT_DIR/decompilation"
-tar -czf "$OUTPUT_DIR/care-ghidra-pseudocode.tar.gz" -C "$OUTPUT_DIR/decompilation" \
-  functions functions.csv failures.csv manifest.json seed-report.csv
+# Deterministic archive: the same decompiler output gives the same hash.
+tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
+  -cf - -C "$OUTPUT_DIR/decompilation" \
+  functions functions.csv failures.csv manifest.json seed-report.csv \
+  | gzip -n -9 > "$OUTPUT_DIR/care-ghidra-pseudocode.tar.gz"
 echo "Real Ghidra decompilation archive: $OUTPUT_DIR/care-ghidra-pseudocode.tar.gz"

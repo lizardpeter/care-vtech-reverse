@@ -35,9 +35,9 @@ in git. Addresses are word addresses written `0x01670C`.
 
 ## Working rules
 
-- The Ghidra corpus is a guide, not the truth. Its unSP module drops the `+1`
-  from the subtract carry (`JAE`/`JB` are off by one at equality), it loses
-  stack parameters (`void FUN(void)` for functions that read `[bp+3]`) and
+- The Ghidra corpus is a guide, not the truth. It is generated with our fork
+  of the unSP module (`lizardpeter/ghidra-unSP`, subtract carry and DS
+  stepping fixed), but Ghidra still loses stack parameters (`void FUN(void)` for functions that read `[bp+3]`) and
   some jump tables. Check against the disassembly and prove with the harness.
 - Calling convention: stack arguments (first at `[bp+3]` after
   `push bp; bp = sp + 1`), CALL pushes PC then SR, result in R1 (R1:R2 for 32

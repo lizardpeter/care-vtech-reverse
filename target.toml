@@ -6,7 +6,7 @@ platform = "VTech V.Smile (SunPlus SPG24x)"
 cpu = "µ'nSP ISA 1.0, 16-bit words, little-endian"
 address_format = "word addresses, six hex digits with 0x prefix (0x01670C); LOW-chip byte offset = word * 2"
 ghidra = "11.4.2"
-ghidra_processor = "github.com/SamuelWAnderson45/ghidra-unSP (subtract carry bug: docs/VERIFICATION.md)"
+ghidra_processor = "github.com/lizardpeter/ghidra-unSP@9b32102 (upstream SamuelWAnderson45/ghidra-unSP 058b4cc + subtract carry and DS stepping fix)"
 reconstruction = "reconstruction-cpp/ (C++26)"
 
 # The repository is private and the verified dump lives in rom/.

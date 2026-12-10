@@ -27,7 +27,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth=1 https://github.com/SamuelWAnderson45/ghidra-unSP.git unsp
+          # Fork of SamuelWAnderson45/ghidra-unSP with the subtract carry and DS
+          # stepping fixed (see analysis/ghidra_main_rom/README.md), pinned.
+          git clone https://github.com/lizardpeter/ghidra-unSP.git unsp
+          git -C unsp checkout --detach 9b32102
           mkdir -p ghidra/Ghidra/Processors/unSP
           cp -r unsp/data unsp/Module.manifest unsp/extension.properties ghidra/Ghidra/Processors/unSP/
           chmod +x ghidra/support/sleigh ghidra/support/analyzeHeadless

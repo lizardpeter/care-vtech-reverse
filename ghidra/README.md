@@ -21,7 +21,7 @@ functions**. ROM bytes and Ghidra projects containing them remain untracked.
 
 ## Processor module
 
-Use the external [`ghidra-unSP`](https://github.com/SamuelWAnderson45/ghidra-unSP) processor module. Its language definition is:
+Use [`lizardpeter/ghidra-unSP`](https://github.com/lizardpeter/ghidra-unSP) at `9b32102`, a fork of [`SamuelWAnderson45/ghidra-unSP`](https://github.com/SamuelWAnderson45/ghidra-unSP) with the subtract carry and DS stepping fixed (`docs/VERIFICATION.md`). Its language definition is:
 
 ```text
 unsp:LE:16:default

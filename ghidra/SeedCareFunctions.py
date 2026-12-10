@@ -30,7 +30,8 @@ with open(entry_file, "r") as source:
         if entry in seen:
             continue
         seen.add(entry)
-        # Ghidra Address.getOffset is in bytes for this word-addressed ISA.\n        addr = toAddr(entry * 2)
+        # Ghidra Address.getOffset is in bytes for this word-addressed ISA.
+        addr = toAddr(entry * 2)
         state = ""
         detail = ""
         if not memory.contains(addr):

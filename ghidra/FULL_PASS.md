@@ -13,8 +13,8 @@ for the evidence, processor warnings, hashes, and remaining limitations.
 
 - Verified US 80-092180 LOW (4 MiB), SHA1
   `a27f105fe32c3bfeb0ac4d745faafe1a12859045`.
-- Ghidra with the third-party
-  [ghidra-unSP](https://github.com/SamuelWAnderson45/ghidra-unSP) processor
+- Ghidra with the [ghidra-unSP](https://github.com/lizardpeter/ghidra-unSP)
+  processor (our fork, at `9b32102`)
   installed and recognized as `unsp:LE:16:default`. That SLEIGH module is
   imperfect and cannot be assumed to recover all indirect control flow.
 - Python 3; shell script uses Bash, Linux or WSL.
