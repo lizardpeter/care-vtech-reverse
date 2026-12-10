@@ -106,6 +106,7 @@ public:
         std::string fault;
         std::uint64_t steps{};
         bool return_clobbered{}; // the code overwrote the saved return PC/SR
+        bool stack_written{};    // it stored through a pointer into the live stack
         bool step_limit{};
     };
     // Call the original function at `entry` the way the game's compiler does:
@@ -122,11 +123,21 @@ private:
     Word argument_base_{};
     unsigned depth_{}; // calls entered from the function under test
     std::uint32_t at_{}; // address of the instruction being executed
+    std::uint32_t stack_top_{};
+    bool stack_written_{};
+    // Provenance: whether a register or near word holds a value derived from
+    // SP or BP (a stack address), to tell an out-parameter from a data
+    // pointer that happens to reach the stack.
+    std::array<bool, 8> rt_{};
+    std::vector<std::uint8_t> mt_ = std::vector<std::uint8_t>(0x10000);
+    [[nodiscard]] bool derived(unsigned reg) const noexcept { return reg == SP || reg == BP || rt_[reg]; }
+    [[nodiscard]] bool marked(std::uint32_t address) const noexcept { return address < mt_.size() && mt_[address]; }
+    void mark(std::uint32_t address, bool on) noexcept { if (address < mt_.size()) mt_[address] = on; }
     bool frame_set_{};
 
     void add_lpc(std::uint32_t delta) noexcept;
     Word fetch() noexcept;
-    void push(Word value, Word& sp);
+    void push(Word value, Word& sp, bool stack_derived = false);
     Word pop(Word& sp);
     [[nodiscard]] std::uint32_t ds_address(unsigned reg) const noexcept {
         return ((static_cast<std::uint32_t>(r[SR]) << 6) & 0x3F0000u) | r[reg];

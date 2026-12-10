@@ -68,6 +68,16 @@ Trials that cannot be compared are skipped, not passed:
 
 A function needs at least a third of its trials compared to count.
 
+The reconstruction has no stack, so a trial where the original stores into
+its own live stack through a data pointer (a fill or copy whose range reaches
+the frame, then reads its clobbered locals back) is not comparable and is
+skipped. The interpreter tells that from an out-parameter, a pointer to a
+local passed to a callee, by provenance: each register and near word carries
+whether its value was derived from SP or BP, and only a store through a
+pointer that was not counts. (Comparing a second run with the stack elsewhere
+is not enough: a fill long enough to cover both stacks clobbers both runs
+alike.)
+
 Random inputs rarely reach the narrow cases (a switch arm for one value of a
 field, a flag that must be set). Both harnesses therefore log the original's
 own branches (call depth 0) and, after the random trials, keep making trials
@@ -96,10 +106,10 @@ uploads the full per-function report
 | batch | functions | match |
 |---|---:|---:|
 | direct + hardware leaf | 103 | 103 |
-| mass | 28 | 28 |
+| mass | 45 | 45 |
 | linked | 6 | 6 |
 | evidence | 25 | 25 |
-| extended | 6 | 6 |
+| extended | 7 | 7 |
 | resources | 10 | 10 |
 | audio | 17 | 17 |
 | delegate | 91 | 91 |

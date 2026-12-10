@@ -88,15 +88,15 @@ address	status	evidence	note
 0x00AF75	decompiled	ghidra corpus	
 0x00AF8E	decompiled	ghidra corpus	
 0x00AF9A	decompiled	ghidra corpus	
-0x00AFBE	decompiled	ghidra corpus	
+0x00AFBE	matches	tests/differential	
 0x00AFD7	decompiled	ghidra corpus	
 0x00AFEC	decompiled	ghidra corpus	
 0x00B064	decompiled	ghidra corpus	
 0x00B3E0	decompiled	ghidra corpus	
 0x00B40C	decompiled	ghidra corpus	
-0x00BF69	decompiled	ghidra corpus	
+0x00BF69	matches	tests/differential	
 0x00BF93	decompiled	ghidra corpus	
-0x00BFDF	decompiled	ghidra corpus	
+0x00BFDF	matches	tests/differential	
 0x00C007	matches	tests/differential	
 0x00C021	decompiled	ghidra corpus	
 0x00C809	decompiled	ghidra corpus	
@@ -142,20 +142,20 @@ address	status	evidence	note
 0x00E5AD	decompiled	ghidra corpus	
 0x00E9A7	decompiled	ghidra corpus	
 0x00EC39	decompiled	ghidra corpus	
-0x00EC5C	decompiled	ghidra corpus	
-0x00ECB1	decompiled	ghidra corpus	
+0x00EC5C	matches	tests/differential	
+0x00ECB1	matches	tests/differential	
 0x00ECC4	decompiled	ghidra corpus	
 0x00ED0F	decompiled	ghidra corpus	
 0x00EE60	decompiled	ghidra corpus	
-0x00EE9F	decompiled	ghidra corpus	
+0x00EE9F	matches	tests/differential	
 0x00EEBE	decompiled	ghidra corpus	
-0x00EEE8	decompiled	ghidra corpus	
+0x00EEE8	matches	tests/differential	
 0x00EF08	decompiled	ghidra corpus	
-0x00EF45	decompiled	ghidra corpus	
-0x00F025	decompiled	ghidra corpus	
+0x00EF45	matches	tests/differential	
+0x00F025	matches	tests/differential	
 0x00F062	decompiled	ghidra corpus	
 0x00F1EE	decompiled	ghidra corpus	
-0x00F23F	decompiled	ghidra corpus	
+0x00F23F	matches	tests/differential	
 0x00F330	decompiled	ghidra corpus	
 0x00F525	decompiled	ghidra corpus	
 0x00F559	decompiled	ghidra corpus	
@@ -424,7 +424,7 @@ address	status	evidence	note
 0x01A010	decompiled	ghidra corpus	
 0x01A066	decompiled	ghidra corpus	
 0x01A07A	decompiled	ghidra corpus	
-0x01A107	decompiled	ghidra corpus	
+0x01A107	matches	tests/differential	
 0x01A10F	decompiled	ghidra corpus	
 0x01A145	decompiled	ghidra corpus	
 0x01A1C7	decompiled	ghidra corpus	
@@ -440,8 +440,8 @@ address	status	evidence	note
 0x01A360	decompiled	ghidra corpus	
 0x01A388	matches	tests/differential	
 0x01A396	matches	tests/differential	
-0x01A3A4	decompiled	ghidra corpus	
-0x01A3B5	decompiled	ghidra corpus	
+0x01A3A4	matches	tests/differential	
+0x01A3B5	matches	tests/differential	
 0x01A3C6	matches	tests/differential	
 0x01A546	decompiled	ghidra corpus	
 0x01A565	decompiled	ghidra corpus	
@@ -642,7 +642,7 @@ address	status	evidence	note
 0x01FEF0	decompiled	ghidra corpus	
 0x01FEF2	matches	tests/differential	
 0x01FEFB	decompiled	ghidra corpus	
-0x01FEFD	decompiled	ghidra corpus	
+0x01FEFD	matches	tests/differential	
 0x01FF22	matches	tests/differential	
 0x01FF33	decompiled	ghidra corpus	
 0x01FF53	decompiled	ghidra corpus	
@@ -900,7 +900,7 @@ address	status	evidence	note
 0x02621A	decompiled	ghidra corpus	
 0x026275	decompiled	ghidra corpus	
 0x026292	decompiled	ghidra corpus	
-0x0262D0	decompiled	ghidra corpus	
+0x0262D0	matches	tests/differential	
 0x026361	decompiled	ghidra corpus	
 0x0263F9	decompiled	ghidra corpus	
 0x026410	matches	tests/differential	
@@ -1010,7 +1010,7 @@ address	status	evidence	note
 0x028362	matches	tests/differential	refuses the targets for which the original never terminates
 0x028373	decompiled	ghidra corpus	
 0x0283C9	decompiled	ghidra corpus	
-0x028411	decompiled	ghidra corpus	
+0x028411	matches	tests/differential	
 0x0284BB	decompiled	ghidra corpus	
 0x028520	decompiled	ghidra corpus	
 0x02863B	decompiled	ghidra corpus	
@@ -1039,7 +1039,7 @@ address	status	evidence	note
 0x028B7F	decompiled	ghidra corpus	
 0x028BB8	decompiled	ghidra corpus	
 0x028C52	decompiled	ghidra corpus	
-0x028C63	decompiled	ghidra corpus	
+0x028C63	matches	tests/differential	
 0x028CA6	decompiled	ghidra corpus	
 0x028CD2	matches	tests/differential	
 0x028CDB	decompiled	ghidra corpus	
@@ -1196,7 +1196,7 @@ address	status	evidence	note
 0x02B209	matches	tests/differential	
 0x02B224	matches	tests/differential	
 0x02B24A	matches	tests/differential	
-0x02B261	decompiled	ghidra corpus	
+0x02B261	matches	tests/differential	
 0x02B262	decompiled	ghidra corpus	
 0x02B2A3	decompiled	ghidra corpus	
 0x02B2AD	matches	tests/differential	

@@ -132,10 +132,12 @@ Outcome run(const Candidate& c, const Signature& sig, const std::vector<dt::Word
         input.reads = dt::ram_reads(reads, cpu.lowest_sp, dt::StackTop);
         // Only a run that returned normally says anything about the function's
         // own code (a clobbered return address runs whatever it points to).
-        if (original.ok && !original.return_clobbered && steering.explored(input, reached)) last_new = t;
-        // An input that makes the original overwrite its own return address,
-        // or walk random links forever, is outside what can be compared.
-        if (original.return_clobbered || (!original.ok && original.step_limit)) {
+        if (original.ok && !original.return_clobbered && !original.stack_written && steering.explored(input, reached))
+            last_new = t;
+        // An input that makes the original overwrite its own return address or
+        // its stack through a pointer, or walk random links forever, is outside
+        // what can be compared (the reconstruction has no stack).
+        if (original.return_clobbered || original.stack_written || (!original.ok && original.step_limit)) {
             ++out.skipped;
             continue;
         }

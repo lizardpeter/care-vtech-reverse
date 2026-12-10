@@ -1,6 +1,7 @@
 #include <care/runtime/RetailExtendedBatch.hpp>
 #include <care/runtime/NearMemory.hpp>
 #include <care/runtime/RetailSceneTransfer.hpp>
+#include <care/runtime/RetailMassBatch.hpp>
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -73,6 +74,45 @@ Result fn_026E69(State& s,Args a) noexcept {
     r[p]=a[0];r[p+1]=a[1];
     r[0x3d21]=static_cast<Word>(r[0x3d21]|2);
     return done(head);
+}
+
+// LOW-ROM 0x028411(p, x0, y0, x1, y1, h): set up a ballistic arc record at
+// p. The rise rate is 0x028362([0x2307], y1 - y0 < 0 ? h - (y1 - y0) : h),
+// with gravity [0x2307]; p[1] is 256 times the number of steps until the arc
+// is at or below y1 and falling again. The original loops forever on arcs
+// that never get there (for one, gravity 0 with a negative rate); this
+// refuses after 2^20 steps instead of hanging.
+Result fn_028411(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word p=a[0];
+    const Word rise=static_cast<Word>(a[4]-a[2]);
+    const Word height=static_cast<std::int16_t>(rise)<0?static_cast<Word>(-static_cast<Word>(rise-a[5])):a[5];
+    mass::State masses{s.ram};
+    const auto rate=mass::dispatch(0x028362,masses,{m.read(0x2307),height,0,0});
+    if(!rate.ok)return {};
+    auto field=[&](unsigned k) noexcept {return static_cast<Word>(p+k);};
+    m.write(field(4),static_cast<Word>(rate.value));
+    m.write(field(5),m.read(0x2307));
+    m.write(field(2),0);
+    m.write(field(3),0);
+    m.write(field(6),a[3]);
+    m.write(field(7),a[4]);
+    m.write(field(8),a[1]);
+    m.write(field(9),a[2]);
+    m.write(field(10),static_cast<Word>(a[3]-a[1]));
+    m.write(field(0),0x0100);
+    Word speed=m.read(field(4)),y=a[2],steps=0;
+    for(std::uint32_t guard=0;;++guard){
+        if(guard==(1u<<20))return {};
+        y=static_cast<Word>(y+speed);
+        speed=static_cast<Word>(speed+m.read(0x2307));
+        ++steps;
+        if(static_cast<std::int16_t>(y)<static_cast<std::int16_t>(m.read(field(7))))continue;
+        if(static_cast<std::int16_t>(speed)<0)continue;
+        break;
+    }
+    m.write(field(1),static_cast<Word>(steps<<8));
+    return done();
 }
 
 // LOW-ROM 0x00CFD5: signed rectangle intersection with 8 inputs.
@@ -173,13 +213,14 @@ Result fn_01C278(State& s,Args a) noexcept {
 }
 } // namespace
 std::span<const Entry> functions() noexcept {
-    static constexpr std::array<Entry,6> table{{
+    static constexpr std::array<Entry,7> table{{
         {0x00A710,1,&fn_00A710},
         {0x00CFD5,8,&fn_00CFD5},
         {0x01A642,5,&fn_01A642},
         {0x01C137,2,&fn_01C137},
         {0x01C278,7,&fn_01C278},
         {0x026E69,4,&fn_026E69},
+        {0x028411,6,&fn_028411},
     }};
     return table;
 }

@@ -12,7 +12,7 @@ int main(){
     std::array<Word,64> obj{};
     State s{obj,mem};
     const auto table=functions();
-    REQUIRE(table.size()==6);
+    REQUIRE(table.size()==7);
     for(std::size_t i=1;i<table.size();++i)
         REQUIRE(table[i-1].original_word<table[i].original_word);
     REQUIRE(!dispatch(0xABCDEF,s,{}).ok);
@@ -113,5 +113,5 @@ int main(){
     REQUIRE(!dispatch(0x01A642,small,{1,2,3,4,5}).ok);
     REQUIRE(!dispatch(0x01C137,small,{0,1}).ok);
     REQUIRE(!dispatch(0x01C278,small,{1,2,3,4,5,6,7}).ok);
-    std::cout<<"6 original functions: focused regressions passed\n";
+    std::cout<<"7 original functions: focused regressions passed\n";
 }

@@ -54,7 +54,8 @@ Word Unsp::fetch() noexcept {
     return w;
 }
 
-void Unsp::push(Word value, Word& sp) {
+void Unsp::push(Word value, Word& sp, bool stack_derived) {
+    mark(sp, stack_derived);
     bus_.write(sp, value);
     sp = static_cast<Word>(sp - 1);
     if (&sp == &r[SP] && sp < lowest_sp) lowest_sp = sp;
@@ -121,14 +122,18 @@ bool Unsp::alu(Word op) {
         if (op0 == 0xD) { // PUSH rA-(n-1)..rA to [rB]
             if (opn > opa + 1) return fail("push register range " + hex(op));
             unsigned reg = opa;
-            for (unsigned i = 0; i < opn; ++i) push(r[reg--], r[opb]);
+            for (unsigned i = 0; i < opn; ++i, --reg) push(r[reg], r[opb], derived(reg));
             return true;
         }
         if (op0 == 0x9) {
             if (op == 0x9A98) return fail("RETI at " + hex(lpc() - 1, 6));
             if (opa + opn > 7) return fail("pop register range " + hex(op));
             unsigned reg = opa; // POP rA+1..rA+n from [rB]
-            for (unsigned i = 0; i < opn; ++i) r[++reg] = pop(r[opb]);
+            for (unsigned i = 0; i < opn; ++i) {
+                ++reg;
+                r[reg] = pop(r[opb]);
+                rt_[reg] = marked(r[opb]);
+            }
             return true;
         }
         return fail("bad stack op " + hex(op));
@@ -137,13 +142,16 @@ bool Unsp::alu(Word op) {
 
     const bool store = op0 == 0xD;
     Word a = r[opa], b = 0;
+    // Provenance (see derived()): whether each operand came from SP/BP.
+    bool at = derived(opa), bt = false;
     std::uint32_t address = 0;
     bool memory_result = false; // op1=4 opn=3: result goes to [imm16]
+    bool pointer_derived = false; // the indirect address register came from SP/BP
 
     switch (op1) {
     case 0: // rA op [bp+imm6]
         address = static_cast<Word>(r[BP] + (op & 0x3F));
-        if (!store) b = bus_.read(address);
+        if (!store) { b = bus_.read(address); bt = marked(address); }
         break;
     case 1: // rA op imm6
         if (store) return fail("store to immediate " + hex(op));
@@ -162,7 +170,8 @@ bool Unsp::alu(Word op) {
         };
         if (mode == 3) bump(+1);
         address = ds ? ds_address(opb) : r[opb];
-        if (!store) b = bus_.read(address);
+        pointer_derived = derived(opb);
+        if (!store) { b = bus_.read(address); bt = marked(address); }
         if (mode == 1) bump(-1);
         if (mode == 2) bump(+1);
         break;
@@ -172,20 +181,25 @@ bool Unsp::alu(Word op) {
         case 0: // rA op rB
             if (store) return fail("store to register " + hex(op));
             b = r[opb];
+            bt = derived(opb);
             break;
         case 1: // rA = rB op imm16
             if (store) return fail("store to immediate " + hex(op));
             a = r[opb];
+            at = derived(opb);
             b = fetch();
             break;
         case 2: // rA = rB op [imm16]
             a = r[opb];
+            at = derived(opb);
             address = fetch();
-            if (!store) b = bus_.read(address);
+            if (!store) { b = bus_.read(address); bt = marked(address); }
             break;
         case 3: // [imm16] = rB op rA   (ST: [imm16] = rB; assemblers encode rA == rB)
             b = a;
+            bt = at;
             a = r[opb];
+            at = derived(opb);
             address = fetch();
             memory_result = true;
             break;
@@ -196,12 +210,14 @@ bool Unsp::alu(Word op) {
             v >>= (opn - 3);
             sb = v & 0xF;
             b = static_cast<Word>(v >> 4);
+            bt = derived(opb);
             break;
         }
         }
         break;
     case 5: { // LSL / LSR through the shift buffer
         if (store) return fail("store with shift " + hex(op));
+        bt = derived(opb);
         if (opn & 4) {
             const std::uint32_t v = ((static_cast<std::uint32_t>(r[opb]) << 4) | sb) >> (opn - 3);
             sb = v & 0xF;
@@ -215,6 +231,7 @@ bool Unsp::alu(Word op) {
     }
     case 6: { // ROL / ROR through the shift buffer
         if (store) return fail("store with rotate " + hex(op));
+        bt = derived(opb);
         std::uint64_t v = ((((static_cast<std::uint64_t>(sb) << 16) | r[opb]) << 4) | sb);
         if (opn & 4) {
             v >>= (opn - 3);
@@ -228,7 +245,7 @@ bool Unsp::alu(Word op) {
     }
     case 7: // rA op [imm6]
         address = op & 0x3F;
-        if (!store) b = bus_.read(address);
+        if (!store) { b = bus_.read(address); bt = marked(address); }
         break;
     default:
         return fail("bad addressing mode " + hex(op));
@@ -238,7 +255,17 @@ bool Unsp::alu(Word op) {
         if (compare_log) compare_log->insert(b);
         if (compare_pairs && compare_pairs->size() < 4096) compare_pairs->emplace_back(at_, a, b);
     }
+    // A store into the live stack (above SP, up to the caller's frame)
+    // through a pointer that does not come from SP/BP: a data value that
+    // happens to point at the stack, so the code overwrites its own frame.
+    // (An out-parameter, a pointer to a local passed down, comes from SP/BP.)
+    const bool frame_access = op1 == 0 || pointer_derived;
+    auto note_stack_store = [&](std::uint32_t to, bool value_derived) {
+        if (!frame_access && to > r[SP] && to <= stack_top_) stack_written_ = true;
+        mark(to, value_derived);
+    };
     if (store) {
+        note_stack_store(address, at);
         bus_.write(address, a);
         return true;
     }
@@ -262,8 +289,14 @@ bool Unsp::alu(Word op) {
     default: return fail("bad ALU op " + hex(op));
     }
     if (!write) return true;
-    if (memory_result) bus_.write(address, static_cast<Word>(result));
-    else r[opa] = static_cast<Word>(result);
+    if (memory_result) {
+        note_stack_store(address, at || bt);
+        bus_.write(address, static_cast<Word>(result));
+    }
+    else {
+        r[opa] = static_cast<Word>(result);
+        rt_[opa] = op0 == 0x9 || op0 == 0x6 ? bt : (at || bt);
+    }
     return true;
 }
 
@@ -370,6 +403,10 @@ Unsp::CallResult Unsp::call(std::uint32_t entry, std::span<const Word> args, Wor
     r[SP] = stack_top;
     lowest_sp = stack_top;
     depth_ = 0;
+    stack_top_ = stack_top;
+    stack_written_ = false;
+    rt_.fill(false);
+    std::fill(mt_.begin(), mt_.end(), std::uint8_t{0});
     r[SR] = 0;
     for (std::size_t i = args.size(); i-- > 0;) push(args[i], r[SP]);
     const Word caller_sr = static_cast<Word>(((caller_ds & 0x3F) << 10) | (sentinel >> 16));
@@ -399,6 +436,7 @@ Unsp::CallResult Unsp::call(std::uint32_t entry, std::span<const Word> args, Wor
         }
     }
     out.return_clobbered = bus_.guard_hit;
+    out.stack_written = stack_written_;
     bus_.guard_low = 1;
     bus_.guard_high = 0;
     if (!out.fault.empty()) return out;

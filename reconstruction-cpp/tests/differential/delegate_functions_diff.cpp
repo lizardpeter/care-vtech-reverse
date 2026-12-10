@@ -227,7 +227,9 @@ Outcome run(std::uint32_t address, delegate::Function fn, const dt::Signature& s
         input.reads = dt::ram_reads(reads, static_cast<dt::Word>(original.lowest_sp), dt::StackTop);
         // Only a run that returned normally says anything about the function's
         // own code (a clobbered return address runs whatever it points to).
-        if (original.result.ok && !original.result.return_clobbered && steering.explored(input, reached)) last_new = t;
+        if (original.result.ok && !original.result.return_clobbered && !original.result.stack_written &&
+            steering.explored(input, reached))
+            last_new = t;
         if (!original.result.ok) {
             out = {"original-fault", original.result.fault, t};
             return out;
@@ -235,7 +237,8 @@ Outcome run(std::uint32_t address, delegate::Function fn, const dt::Signature& s
         // An object pointer reaching the caller's stack makes the calls depend
         // on what the stack holds; the native runtime has no such stack.
         const Run alternate = original_run(dt::AlternateStackTop);
-        if (!alternate.result.ok || !same_calls(original.calls, alternate.calls)) {
+        if (!alternate.result.ok || original.result.stack_written || original.result.return_clobbered ||
+            !same_calls(original.calls, alternate.calls)) {
             ++skipped;
             continue;
         }

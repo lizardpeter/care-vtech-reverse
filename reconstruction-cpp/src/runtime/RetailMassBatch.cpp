@@ -1,6 +1,7 @@
 #include <care/runtime/RetailMassBatch.hpp>
 #include <care/runtime/NearMemory.hpp>
 #include <care/runtime/RetailSceneTransfer.hpp>
+#include <care/runtime/RetailExtendedBatch.hpp>
 #include <array>
 #include <algorithm>
 #include <cstdint>
@@ -90,6 +91,179 @@ static Result fn_017526(State& s,Args a) noexcept {
     if(sum>>16)m.write(a[0],u16(m.read(a[0])+1));
     m.write(a[1],u16(sum));return done();
 }
+// The entity table: 100 entries of 16 words from 0x0655. Fields used here:
+// +0/+1 a far list base (segment, offset), +4 flags, +5/+6 a far pair
+// returned by 0x00EEE8, +7/+8 and +9/+10 the selected (x, y), +12/+13 and
+// +14/+15 the far cursors derived from that selection.
+namespace {
+constexpr Word kEntities=0x0655;
+constexpr Word kEntityCount=100;
+// ds:[offset] with DS = segment & 0x3F, as after `sr = (sr & 0x3FF) | segment << 10`.
+// 0x3D2F reads back the DS just set.
+[[nodiscard]] Word far_at(const NearMemory& m,Word segment,Word offset) noexcept {
+    const std::uint32_t address=(std::uint32_t{segment&0x3Fu}<<16)|offset;
+    if(address==NearMemory::DataSegmentRegister)return 0;
+    return address<0x10000?m.read(offset):m.read_far(address);
+}
+}
+// 0x00EC5C(i): take the first free entity (flags bit 15 set; the index goes
+// through 0x0D98, 100 when none is free) and mark it in use; i is released
+// (bit 15 set) unless it is the one taken or FFFF. Returns the entity taken,
+// or FFFF when none is free or i is out of range.
+static Result fn_00EC5C(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word i=a[0];
+    if(i!=0xFFFF&&i>=kEntityCount)return done(0xFFFF);
+    auto flags=[&](Word n) noexcept {return u16(u16(n<<4)+kEntities+4);};
+    m.write(0x0D98,0);
+    if(static_cast<std::int16_t>(m.read(flags(0)))>=0){
+        for(;;){
+            const Word n=u16(m.read(0x0D98)+1);
+            m.write(0x0D98,n);
+            if(n>=kEntityCount||static_cast<std::int16_t>(m.read(flags(n)))<0)break;
+        }
+    }
+    if(m.read(0x0D98)==i)return done(m.read(0x0D98));
+    if(i!=0xFFFF)m.write(flags(i),m.read(flags(i))|0x8000);
+    const Word n=m.read(0x0D98);
+    if(n>=kEntityCount)return done(0xFFFF);
+    m.write(flags(n),m.read(flags(n))&0x7FFF);
+    return done(m.read(0x0D98));
+}
+// 0x00F025(lo, hi): the entity whose +2/+3 pair is (lo, hi), searched in
+// order through 0x0D98; FFFF when none matches or the pair is (0, 0).
+static Result fn_00F025(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word lo=a[0],hi=a[1];
+    if(lo==0&&hi==0)return done(0xFFFF);
+    m.write(0x0D98,0);
+    auto matches=[&](Word n) noexcept {
+        const Word at=u16(u16(n<<4)+kEntities+2);
+        return m.read(u16(at+1))==hi&&m.read(at)==lo;
+    };
+    if(!matches(0)){
+        for(;;){
+            const Word n=u16(m.read(0x0D98)+1);
+            m.write(0x0D98,n);
+            if(n>=kEntityCount)return done(0xFFFF);
+            if(matches(n))break;
+        }
+    }
+    const Word n=m.read(0x0D98);
+    return done(n>=kEntityCount?0xFFFF:n);
+}
+// 0x01A107(R1 value, R2 at, R3 count): fill count words from at (16-bit
+// addresses) with value. R1..R3 are preserved.
+static Result fn_01A107(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    Word at=a[1];
+    for(Word n=a[2];n!=0;--n)m.write(at++,a[0]);
+    return done();
+}
+// 0x01A3A4 / 0x01A3B5: clear bit 3 of 0x2813 / 0x2819; R1 comes back as it went in.
+static Result fn_01A3A4(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    m.write(0x2813,m.read(0x2813)&0xFFF7);return done(a[0]);
+}
+static Result fn_01A3B5(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    m.write(0x2819,m.read(0x2819)&0xFFF7);return done(a[0]);
+}
+// 0x00AFBE: a delay of jumps (registers preserved); 0x02B261: a bare RETF.
+static Result fn_00AFBE(State&,Args) noexcept {return done();}
+static Result fn_02B261(State&,Args) noexcept {return done();}
+// 0x00EE9F(i, a, b): entity[i] +5/+6 = (a, b) for i <= 99.
+static Result fn_00EE9F(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    if(a[0]<kEntityCount){
+        const Word e=u16(u16(a[0]<<4)+kEntities);
+        m.write(u16(e+5),a[1]);m.write(u16(e+6),a[2]);
+    }
+    return done();
+}
+// 0x00ECB1: entity[i] flags |= 0x2000 (i <= 99).
+static Result fn_00ECB1(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    if(a[0]<kEntityCount){
+        const Word at=u16((a[0]<<4)+kEntities+4);
+        m.write(at,m.read(at)|0x2000);
+    }
+    return done();
+}
+// 0x00EEE8: copy entity[i] +5/+6 to 0x0D9D/0x0D9E and return them as
+// R2:R1; FFFF:FFFF for i > 99.
+static Result fn_00EEE8(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    if(a[0]>=kEntityCount)return done(0xFFFFFFFFu);
+    const Word e=u16(a[0]<<4);
+    m.write(0x0D9D,m.read(u16(e+kEntities+5)));
+    m.write(0x0D9E,m.read(u16(e+kEntities+6)));
+    return done((std::uint32_t{m.read(0x0D9E)}<<16)|m.read(0x0D9D));
+}
+namespace {
+// One step of the entity far cursor at 0x0D9B (segment) : 0x0D9C (offset):
+// load it from `from`, advance it `skip` words through 0x017518, read the
+// link stored there (ds:[offset]), reload it from `from` and advance it by
+// that link. `scratch` (0x0D98 or 0x0D99) holds each distance in turn.
+void advance_cursor(State& s,NearMemory& m,Word from,Word skip,Word scratch) noexcept {
+    m.write(0x0D9B,m.read(from));
+    m.write(0x0D9C,m.read(u16(from+1)));
+    m.write(scratch,skip);
+    (void)fn_017518(s,{0x0D9B,0x0D9C,skip,0});
+    const Word link=far_at(m,m.read(0x0D9B),m.read(0x0D9C));
+    m.write(scratch,link);
+    m.write(0x0D9B,m.read(from));
+    m.write(0x0D9C,m.read(u16(from+1)));
+    (void)fn_017518(s,{0x0D9B,0x0D9C,link,0});
+}
+void store_cursor(NearMemory& m,Word to) noexcept {
+    m.write(to,m.read(0x0D9B));
+    m.write(u16(to+1),m.read(0x0D9C));
+}
+}
+// 0x00EF45(i, x, y): select frame (x, y) for entity i: the cursor from the
+// entity's base (+0/+1) skips 2x + 4 words and follows the link there into
+// +12/+13; from that it skips y + 2 and follows again into +14/+15. Nothing
+// happens when (x, y) is already selected (+7/+8).
+static Result fn_00EF45(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    if(a[0]>=kEntityCount)return done();
+    const Word e=u16(u16(a[0]<<4)+kEntities);
+    const Word x=a[1],y=a[2];
+    if(m.read(u16(e+7))==x&&m.read(u16(e+8))==y)return done();
+    advance_cursor(s,m,e,u16((x<<1)+4),0x0D98);
+    store_cursor(m,u16(e+12));
+    advance_cursor(s,m,u16(e+12),u16(y+2),0x0D98);
+    store_cursor(m,u16(e+14));
+    m.write(u16(e+7),x);m.write(u16(e+8),y);
+    m.write(u16(e+9),x);m.write(u16(e+10),y);
+    return done();
+}
+// 0x00F23F(i, x, y): queue entity i's next frame. The cursors are rebuilt
+// from the selected (x, y) in +7/+8 (the x step only when +7 differs from
+// the requested x), then 0x026E69(+2, +3, 1, x) schedules it; its result goes
+// to +11. On success the request is kept in +9/+10, flag 0x0400 is set and
+// it returns 1; otherwise 0.
+static Result fn_00F23F(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    if(a[0]>=kEntityCount)return done(0);
+    const Word e=u16(u16(a[0]<<4)+kEntities);
+    const Word x=a[1],y=a[2];
+    if(m.read(u16(e+7))!=x){
+        advance_cursor(s,m,e,u16((m.read(u16(e+7))<<1)+4),0x0D99);
+        store_cursor(m,u16(e+12));
+    }
+    advance_cursor(s,m,u16(e+12),u16(m.read(u16(e+8))+2),0x0D99);
+    store_cursor(m,u16(e+14));
+    extended::State scheduler{{},s.ram};
+    const auto slot=extended::dispatch(0x026E69,scheduler,{m.read(u16(e+2)),m.read(u16(e+3)),1,x});
+    if(!slot.ok)return {};
+    m.write(u16(e+11),slot.value);
+    if(slot.value==0xFFFF)return done(0);
+    m.write(u16(e+9),x);m.write(u16(e+10),y);
+    m.write(u16(e+4),m.read(u16(e+4))|0x0400);
+    return done(1);
+}
 // 0x0160B7: same 16-bit carry semantics as the game's global counter helper.
 static Result fn_0160B7(State& s,Args a) noexcept {return fn_017518(s,a);}
 // 0x01A30B: RGB555 channel interpolation with fifth-bit fixed-point weight.
@@ -110,6 +284,54 @@ static Result fn_01FF22(State& s,Args a) noexcept {
 static Result fn_01FEF2(State& s,Args a) noexcept {
     NearMemory m(s.ram);if(!m.valid())return {};
     m.write(a[0],a[1]);return done();
+}
+// 0x01FEFD(n, r, g, b): palette entry n (0x2B00 + n) = RGB555 of an 8-bit
+// colour, stored through 0x01FEF2.
+static Result fn_01FEFD(State& s,Args a) noexcept {
+    const Word colour=u16((((a[1]<<7)&0x7C00)+((a[2]<<2)&0x03E0)+((a[3]>>3)&31))&0x7FFF);
+    return fn_01FEF2(s,{u16(a[0]+0x2B00),colour,0,0});
+}
+// 0x00BFDF(at, value, count): store value into count words from at, each
+// through 0x01FEF2. 0x00BF69(at, from, count): the same, copying from from.
+static Result fn_00BFDF(State& s,Args a) noexcept {
+    Word at=a[0];
+    for(Word n=a[2];n!=0;--n)if(!fn_01FEF2(s,{at++,a[1],0,0}).ok)return {};
+    return done();
+}
+static Result fn_00BF69(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    Word at=a[0],from=a[1];
+    for(Word n=a[2];n!=0;--n)if(!fn_01FEF2(s,{at++,m.read(from++),0,0}).ok)return {};
+    return done();
+}
+// 0x0262D0(p, mode): sprite id p[3] from p[1] (0..4) and whether p[2] is
+// set, through the jump tables at 0xB6B3 (mode 0) and 0xB6B8 (otherwise).
+// Arm 3 of the second stores p[2] != 0. For p[1] > 4 the original stores
+// whatever R2 held on entry (B0006); the caller's R2 is not known here, so
+// that case is refused.
+static Result fn_0262D0(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    static constexpr std::array<std::array<Word,2>,5> idle{{{14,15},{25,26},{30,31},{3,2},{20,21}}};
+    static constexpr std::array<std::array<Word,2>,5> moving{{{16,17},{23,24},{28,29},{0,1},{18,19}}};
+    const Word p=a[0];
+    const Word k=m.read(u16(p+1));
+    if(k>4)return {};
+    const bool set=m.read(u16(p+2))!=0;
+    m.write(u16(p+3),(a[1]==0?idle:moving)[k][set?1:0]);
+    return done();
+}
+// 0x028C63(p): for p[3] = 0, 2, .., 10 copy one palette word from the group
+// at 0x2B31 into the group at 0x2B37 (jump table at 0xBDA9), then p[4] = 1.
+static Result fn_028C63(State& s,Args a) noexcept {
+    NearMemory m(s.ram);if(!m.valid())return {};
+    const Word p=a[0];
+    const Word k=m.read(u16(p+3));
+    static constexpr std::array<std::array<Word,2>,6> copies{{
+        {0x2B3B,0x2B35},{0x2B3C,0x2B36},{0x2B38,0x2B32},{0x2B39,0x2B33},{0x2B3A,0x2B34},{0x2B37,0x2B31}}};
+    if(k<=10&&(k&1)==0)
+        if(!fn_01FEF2(s,{copies[k/2][0],m.read(copies[k/2][1]),0,0}).ok)return {};
+    m.write(u16(p+4),1);
+    return done();
 }
 // 0x0238F6: reset 6 pairs of activity object data and 0x10/0x11 flags.
 // Field 0x10 is cleared first, then six word pairs, then field 0x11.
@@ -248,13 +470,18 @@ static Result fn_02B2B4(State& s,Args) noexcept {
 static Result fn_02BACF(State&,Args a) noexcept {return done(a[1]>=16?0:u16(static_cast<std::uint32_t>(a[0])<<a[1]));}
 static Result fn_02BAE4(State&,Args a) noexcept {return done(a[1]>=16?0:u16(a[0]>>a[1]));}
 struct Pair {std::uint32_t addr;Fn implementation;};
-static constexpr std::array<Entry,28> kFunctions = {{{0x00A17B,&fn_00A17B},{0x00FA12,&fn_00FA12},{0x012E6B,&fn_012E6B},
- {0x0160B7,&fn_0160B7},{0x016AA3,&fn_016AA3},{0x0174AB,&fn_0174AB},{0x0174B9,&fn_0174B9},
- {0x01750B,&fn_01750B},{0x017518,&fn_017518},{0x017526,&fn_017526},{0x01A30B,&fn_01A30B},
- {0x01FEF2,&fn_01FEF2},{0x01FF22,&fn_01FF22},{0x0238F6,&fn_0238F6},{0x0242AE,&fn_0242AE},{0x0242F1,&fn_0242F1},
- {0x0255B0,&fn_0255B0},{0x025699,&fn_025699},{0x0258C6,&fn_0258C6},{0x026D30,&fn_026D30},
- {0x026D55,&fn_026D55},{0x026DF6,&fn_026DF6},{0x026E30,&fn_026E30},{0x028362,&fn_028362},
- {0x02B2B4,&fn_02B2B4},{0x02BACF,&fn_02BACF},{0x02BAE4,&fn_02BAE4},{0x02BB0B,&fn_02BB0B}}};
+static constexpr std::array<Entry,45> kFunctions = {{{0x00A17B,&fn_00A17B},{0x00AFBE,&fn_00AFBE},{0x00BF69,&fn_00BF69},{0x00BFDF,&fn_00BFDF},
+ {0x00EC5C,&fn_00EC5C},{0x00ECB1,&fn_00ECB1},{0x00EE9F,&fn_00EE9F},{0x00EEE8,&fn_00EEE8},
+ {0x00EF45,&fn_00EF45},{0x00F025,&fn_00F025},{0x00F23F,&fn_00F23F},{0x00FA12,&fn_00FA12},
+ {0x012E6B,&fn_012E6B},{0x0160B7,&fn_0160B7},{0x016AA3,&fn_016AA3},{0x0174AB,&fn_0174AB},
+ {0x0174B9,&fn_0174B9},{0x01750B,&fn_01750B},{0x017518,&fn_017518},{0x017526,&fn_017526},
+ {0x01A107,&fn_01A107},{0x01A30B,&fn_01A30B},{0x01A3A4,&fn_01A3A4},{0x01A3B5,&fn_01A3B5},
+ {0x01FEF2,&fn_01FEF2},{0x01FEFD,&fn_01FEFD},{0x01FF22,&fn_01FF22},{0x0238F6,&fn_0238F6},
+ {0x0242AE,&fn_0242AE},{0x0242F1,&fn_0242F1},{0x0255B0,&fn_0255B0},{0x025699,&fn_025699},
+ {0x0258C6,&fn_0258C6},{0x0262D0,&fn_0262D0},{0x026D30,&fn_026D30},{0x026D55,&fn_026D55},
+ {0x026DF6,&fn_026DF6},{0x026E30,&fn_026E30},{0x028362,&fn_028362},{0x028C63,&fn_028C63},
+ {0x02B261,&fn_02B261},{0x02B2B4,&fn_02B2B4},{0x02BACF,&fn_02BACF},{0x02BAE4,&fn_02BAE4},
+ {0x02BB0B,&fn_02BB0B}}};
 std::span<const Entry> functions() noexcept {return kFunctions;}
 Result dispatch(std::uint32_t word,State& s,Args a) noexcept {
     auto it=std::lower_bound(kFunctions.begin(),kFunctions.end(),word,
