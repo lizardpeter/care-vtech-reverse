@@ -676,7 +676,7 @@ Regs fn_015707(Cpu& m, Args a, Regs) {
     }
     const Regs c2 = m.call(0x015853);
     m.call(0x01A618, c2.r1, c2.r2, 0xA, 8);
-    m.call(0x02A565);
+    m.call(0x02A565, a[0], a[1], 0x13, 2, 0x4334, v5, 0x4364, m[0x12], m[0xA], m[0xB]);
     return {};
 }
 
@@ -685,12 +685,12 @@ Regs fn_015707(Cpu& m, Args a, Regs) {
 Regs fn_015768(Cpu& m, Args, Regs) {
     if (m[9] == 0xFFFF) {
         if ((m[8] & 1) != 0) {
-            m.call(0x02A561);
+            m.call(0x02A561, 0, m[0x18] + 0x10);
             m.call(0x019FEE);
             m.set(8, 0);
         }
     } else {
-        m.call(0x02A56D);
+        m.call(0x02A56D, 0x13, m[0xE], m[0xF]);
     }
     return {};
 }
@@ -719,7 +719,7 @@ Regs fn_0157AC(Cpu& m, Args, Regs) {
 
 // 0x0157B5
 Regs fn_0157B5(Cpu& m, Args, Regs) {
-    if (m[9] == 0) m.call(0x02A56D);
+    if (m[9] == 0) m.call(0x02A56D, 0x13, m[0x10], m[0x11]);
     return {};
 }
 
@@ -884,7 +884,7 @@ Regs fn_015980(Cpu& m, Args, Regs) {
             else {
                 if (m[9] == 0xFFFF) m.call(0x0159B3);
                 else {
-                    m.call(0x02A569);
+                    m.call(0x02A569, 0x13, m[0xC], m[0xD]);
                 }
             }
         } else {

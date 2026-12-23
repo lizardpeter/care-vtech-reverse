@@ -9,6 +9,7 @@ Read `target.toml`, `STATUS.md` and `docs/VERIFICATION.md` first.
 | `rom/` | verified two-chip cartridge dump (private repo) | the user |
 | `analysis/` | tool output only: Ghidra corpus, summaries, `ghidra_main_rom/signatures.tsv` | tools; fix the tool and re-run, never edit |
 | `reconstruction-cpp/` | the C++26 reconstruction, native frontends, tests | authored |
+| `reconstruction-cpp/src/machine/`, `include/care/machine/` | the native machine: hardware model, hand-written reset/interrupt/jump code, timing, window support | authored |
 | `reconstruction-cpp/tests/differential/` | µ'nSP interpreter and the tests that compare reconstructions with the cartridge | authored |
 | `reconstruction-cpp/src/lifted/` | every function as structured C++, written by `tools/lift` from the cartridge | generated; fix `tools/lift` and re-run, never edit |
 | `records/functions.tsv` | one status per original function | authored, checked by CI |
@@ -35,6 +36,11 @@ in git. Addresses are word addresses written `0x01670C`.
 - `matches` has two kinds of evidence: `tests/differential` (hand-written C++)
   and `tests/differential (lifted)` (generated). A lifted function is proven
   but unnamed; rewriting it by hand moves it to the first kind.
+- The game itself is `care_game` / `care_game_windows`: the lifted code on the
+  hardware model. After any change to `tools/lift`, `src/machine` or `Cpu.hpp`
+  run `machine_diff build/care.bin 9000 random:4 - records/unset_locals.tsv`.
+  The older router session (`care_native*`, `care::runtime::native::Router`)
+  has unproven hand-written cases; do not extend it.
 - Regenerate the lifted code with `python3 tools/lift/unsp_lift.py
   build/care.bin analysis/ghidra_main_rom/signatures.tsv
   reconstruction-cpp/src/lifted`; CI fails if the committed output differs.

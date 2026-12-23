@@ -73,11 +73,7 @@ Regs fn_026083(Cpu& m, Args a, Regs) {
 Regs fn_0260CB(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m);
     const Frame frame(m, 31, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
-    m.set(fp + 7, a[4]);
+    frame.arguments(a);
     Word ds = 0, r1 = 0, r2 = 0, r4 = 0, v1 = 0, v5 = 0, v8 = 0;
     {
         const Word t1 = m[fp + 3];
@@ -608,11 +604,7 @@ Regs fn_0265B8(Cpu& m, Args a, Regs) {
 Regs fn_0265E9(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m); const Word ds0 = m.ds;
     const Frame frame(m, 39, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
-    m.set(fp + 7, a[4]);
+    frame.arguments(a);
     Word ds = 0, r3 = 0, v1 = 0, v10 = 0, v11 = 0, v12 = 0, v16 = 0, v17 = 0, v3 = 0, v8 = 0;
     bool fZ = false;
     const Word t1 = m[fp + 3];
@@ -1037,11 +1029,7 @@ Regs fn_026AB6(Cpu& m, Args, Regs) {
 Regs fn_026AD5(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m); const Word ds0 = m.ds;
     const Frame frame(m, 34, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
-    m.set(fp + 7, a[4]);
+    frame.arguments(a);
     Word ds = 0, r1 = 0, r3 = 0, r4 = 0, v1 = 0, v10 = 0, v13 = 0, v14 = 0, v15 = 0, v7 = 0, v9 = 0;
     bool fC = false, fZ = false;
     const Word t1 = m[fp + 3];

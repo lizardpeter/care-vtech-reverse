@@ -54,7 +54,7 @@ jobs:
       - name: Check executable architecture and imports
         shell: msys2 {0}
         run: |
-          for exe in care_native_windows care_menu_windows; do
+          for exe in care_game_windows care_native_windows care_menu_windows; do
             objdump -f "build/windows/$exe.exe" | tee "$exe-architecture.txt"
             grep -q 'i386:x86-64' "$exe-architecture.txt"
             objdump -p "build/windows/$exe.exe" | grep 'DLL Name:' | tee "$exe-imports.txt"
@@ -64,7 +64,7 @@ jobs:
         shell: msys2 {0}
         run: |
           mkdir -p windows-dist
-          cp build/windows/care_native_windows.exe build/windows/care_menu_windows.exe tools/build_rom.py reconstruction-cpp/WINDOWS_NATIVE.md care_*-imports.txt care_*-architecture.txt windows-ctest.xml windows-dist/
+          cp build/windows/care_game_windows.exe build/windows/care_native_windows.exe build/windows/care_menu_windows.exe tools/build_rom.py reconstruction-cpp/WINDOWS_NATIVE.md care_*-imports.txt care_*-architecture.txt windows-ctest.xml windows-dist/
       - name: Publish Windows test evidence even on test failure
         if: always()
         uses: actions/upload-artifact@v4

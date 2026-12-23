@@ -36,7 +36,7 @@ address	status	evidence	note
 0x00A165	matches	tests/differential	
 0x00A17B	matches	tests/differential	arm 1 (R1 bits 13..12 = 1) calls 02B1F1/02B1F3/008009 and is refused; arms 0, 2, 3 proven
 0x00A1CC	matches	tests/differential (lifted)	
-0x00A239	decompiled	ghidra corpus	
+0x00A239	matches	tests/differential (machine)	
 0x00A31B	matches	tests/differential (lifted)	
 0x00A382	matches	tests/differential	
 0x00A3A7	matches	tests/differential	
@@ -83,6 +83,12 @@ address	status	evidence	note
 0x00AD30	matches	tests/differential (lifted)	
 0x00AD6A	matches	tests/differential (lifted)	
 0x00AD8B	matches	tests/differential (lifted)	
+0x00AE99	matches	tests/differential (lifted)	
+0x00AE9A	matches	tests/differential (lifted)	
+0x00AEC5	matches	tests/differential (lifted)	
+0x00AF1A	matches	tests/differential (machine)	
+0x00AF1F	matches	tests/differential (lifted)	
+0x00AF3C	matches	tests/differential (lifted)	
 0x00AF61	matches	tests/differential (lifted)	
 0x00AF6B	matches	tests/differential	
 0x00AF75	matches	tests/differential (lifted)	
@@ -90,8 +96,8 @@ address	status	evidence	note
 0x00AF9A	matches	tests/differential (lifted)	
 0x00AFBE	matches	tests/differential	
 0x00AFD7	matches	tests/differential (lifted)	
-0x00AFEC	decompiled	ghidra corpus	
-0x00B064	decompiled	ghidra corpus	
+0x00AFEC	matches	tests/differential (machine)	
+0x00B064	matches	tests/differential (machine)	the restart itself (switch pressed) is not compared
 0x00B3E0	matches	tests/differential (lifted)	
 0x00B40C	matches	tests/differential (lifted)	
 0x00BF69	matches	tests/differential	
@@ -121,7 +127,7 @@ address	status	evidence	note
 0x00D88A	matches	tests/differential (lifted)	
 0x00D8E5	matches	tests/differential (lifted)	
 0x00D9A4	matches	tests/differential (lifted)	
-0x00D9C8	compiles		lifted, not proven: waits
+0x00D9C8	matches	tests/differential (machine)	
 0x00D9D4	matches	tests/differential	
 0x00D9DC	matches	tests/differential	
 0x00D9E4	matches	tests/differential	
@@ -554,7 +560,7 @@ address	status	evidence	note
 0x01D5C3	matches	tests/differential (lifted)	
 0x01D63B	matches	tests/differential (lifted)	
 0x01D77D	matches	tests/differential	
-0x01D785	compiles		lifted, not proven: waits
+0x01D785	matches	tests/differential (machine)	
 0x01D79F	matches	tests/differential (lifted)	
 0x01D901	matches	tests/differential (lifted)	
 0x01DDBD	matches	tests/differential (lifted)	
@@ -1017,7 +1023,7 @@ address	status	evidence	note
 0x02866B	matches	tests/differential	
 0x028679	matches	tests/differential (lifted)	
 0x028698	matches	tests/differential (lifted)	
-0x0286D5	decompiled	ghidra corpus	
+0x0286D5	compiles		hand-written (src/machine): stops the native machine where the original puts the console to sleep
 0x028758	matches	tests/differential (lifted)	
 0x02876E	matches	tests/differential (lifted)	
 0x0287A9	compiles		lifted, not proven: waits
@@ -1133,10 +1139,10 @@ address	status	evidence	note
 0x02A48E	matches	tests/differential (lifted)	
 0x02A4EB	matches	tests/differential	
 0x02A4EF	matches	tests/differential (lifted)	
-0x02A561	decompiled	ghidra corpus	
-0x02A565	decompiled	ghidra corpus	
-0x02A569	decompiled	ghidra corpus	
-0x02A56D	decompiled	ghidra corpus	
+0x02A561	compiles		hand-written (src/machine), not reached by a compared session
+0x02A565	compiles		hand-written (src/machine), not reached by a compared session
+0x02A569	compiles		hand-written (src/machine), not reached by a compared session
+0x02A56D	compiles		hand-written (src/machine), not reached by a compared session
 0x02A575	matches	tests/differential (lifted)	
 0x02A5E2	matches	tests/differential	
 0x02A611	matches	tests/differential (lifted)	
@@ -1251,7 +1257,7 @@ address	status	evidence	note
 0x02B9DA	matches	tests/differential	
 0x02B9E1	matches	tests/differential (lifted)	
 0x02BA0E	matches	tests/differential (lifted)	
-0x02BA36	compiles		lifted, not proven: low-coverage
+0x02BA36	matches	tests/differential (machine)	
 0x02BA40	compiles		lifted, not proven: waits
 0x02BA5D	matches	tests/differential	
 0x02BA67	matches	tests/differential (lifted)	

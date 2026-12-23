@@ -47,7 +47,8 @@ public:
            !check(client_->GetService(__uuidof(IAudioRenderClient),reinterpret_cast<void**>(&render_)))){close();return false;}
         return true;
     }
-    bool pump(RetailPcmMixer& mixer){
+    // Mixer: anything with render(span of interleaved stereo samples).
+    template<class Mixer> bool pump(Mixer& mixer){
         if(!client_||!render_)return false;
         UINT32 padding{};if(!check(client_->GetCurrentPadding(&padding))||padding>frames_)return false;
         const UINT32 count=frames_-padding;

@@ -11,6 +11,12 @@ The verified two-chip cartridge dump is kept in [`rom/`](rom/) (this repository 
 
 The hashes match the known-good MAME software-list dump.
 
+## Status
+
+The game runs natively from its own reset code: `STATUS.md` has the count of
+functions proven against the cartridge, `docs/VERIFICATION.md` how, and
+`reconstruction-cpp/WINDOWS_NATIVE.md` how to play it (`care_game_windows`).
+
 ## Current reverse-engineering status
 
 The first structural pass is already well beyond simple file carving:

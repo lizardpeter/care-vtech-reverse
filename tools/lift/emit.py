@@ -504,8 +504,7 @@ class Emitter:
         if self.frame:
             low = min([0] + [e[5] for o in f.out.values() for e in o[1] if e[0] in ('call', 'icall')] + [(f.local_low or 0) - 1])
             head.append(IND + f'const Frame frame(m, {-low + 2}, {-(f.local_low or 0) if f.mem_locals else 0}); const Word fp = frame.fp;')
-            if f.mem_args:
-                for i in range(f.params): head.append(IND + f'm.set(fp + {3 + i}, a[{i}]);')
+            if f.mem_args: head.append(IND + 'frame.arguments(a);')
         decl = {}
         for n, v in sorted(self.vars):
             decl.setdefault('bool' if v in FLAGS else 'Word', []).append(n)
@@ -513,7 +512,7 @@ class Emitter:
             z = 'false' if t == 'bool' else '0'
             head.append(IND + f'{t} ' + ', '.join(f'{n} = {z}' for n in ns) + ';')
         joined = '\n'.join(text)
-        a = 'a' if 'a[' in joined or f.mem_args and f.params else ''
+        a = 'a' if 'a[' in joined or f.mem_args else ''
         i = 'in' if 'in.' in joined else ''
         c = 'm' if 'm.' in joined or 'm[' in joined or head and any('(m' in h for h in head) else ''
         return f'Regs fn_{f.entry:06X}(Cpu&{" " + c if c else ""}, Args{" " + a if a else ""}, Regs{" " + i if i else ""}) {{\n' + '\n'.join(head + text) + '\n}\n'

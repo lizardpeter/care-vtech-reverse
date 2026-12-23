@@ -20,11 +20,7 @@ Regs fn_02B022(Cpu& m, Args a, Regs) {
 Regs fn_02B046(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m);
     const Frame frame(m, 38, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
-    m.set(fp + 7, a[4]);
+    frame.arguments(a);
     const Word t1 = m[fp + 3];
     const Word t2 = m[fp + 4];
     const Word t3 = m[fp + 5];
@@ -282,18 +278,21 @@ Regs fn_02B2B4(Cpu& m, Args, Regs) {
 
 
 // 0x02B2D8
-Regs fn_02B2D8(Cpu& m, Args, Regs) {
-    Word r2 = 0;
+Regs fn_02B2D8(Cpu& m, Args, Regs in) {
+    Word r2 = 0, r3 = 0;
     {
         const Word t1 = m[0x3D27];
         r2 = t1;
+        r3 = in.r3;
         if ((t1 & 0x8000) != 0) {
-            m.set(m[0x22FC] + 0x22F4, r2 & 0x3FF);
+            const Word t2 = m[0x22FC] + 0x22F4;
+            m.set(t2, r2 & 0x3FF);
             m.set(0x22FC, (m[0x22FC] + 1) & 7);
+            r3 = t2;
         }
     }
     m.set(0x3D25, m[0x3D25] | 0x2000);
-    return {};
+    return regs(0, r2, r3);
 }
 
 
@@ -349,7 +348,7 @@ L_02B320:;
         ++r4;
     }
     m.set(0x22FD, r1);
-    return {};
+    return regs(r1);
 }
 
 
@@ -421,8 +420,9 @@ Regs fn_02B3CE(Cpu& m, Args a, Regs) {
 // 0x02B411
 Regs fn_02B411(Cpu& m, Args a, Regs) {
     const Frame frame(m, 3, 0); const Word fp = frame.fp;
+    frame.arguments(a);
     Word r1 = 0;
-    if ((a[3] | a[2]) != 0) {
+    if ((m[fp + 6] | m[fp + 5]) != 0) {
         const Word c1 = m.call_with(regs(0, 0, 0, 0, fp + 0), 0x02B420).r1;
         r1 = c1;
     } else {
@@ -961,9 +961,10 @@ Regs fn_02B8AB(Cpu& m, Args, Regs) {
 // 0x02B8E3
 Regs fn_02B8E3(Cpu& m, Args a, Regs) {
     const Frame frame(m, 3, 0); const Word fp = frame.fp;
+    frame.arguments(a);
     Word r1 = 0;
     m.call_with(regs(0, 0, 0, 0, fp + 0), 0x02B903);
-    if ((a[3] | a[2]) != 0) {
+    if ((m[fp + 6] | m[fp + 5]) != 0) {
         const Word c1 = m.call_with(regs(0, 0, 0, 0, fp + 0), 0x02B420).r1;
         r1 = c1;
         if (s(m[0x2200]) < 0) r1 = ~r1 + 1;
@@ -1008,7 +1009,8 @@ Regs fn_02B903(Cpu& m, Args, Regs in) {
 // 0x02B930
 Regs fn_02B930(Cpu& m, Args a, Regs) {
     const Frame frame(m, 3, 0); const Word fp = frame.fp;
-    if (a[1] == 0) return regs(0xFFFF);
+    frame.arguments(a);
+    if (m[fp + 4] == 0) return regs(0xFFFF);
     const Word c1 = m.call_with(regs(0, 0, 0, 0, fp + 0), 0x02B93D).r1;
     return regs(c1);
 }
@@ -1061,9 +1063,10 @@ Regs fn_02B93D(Cpu& m, Args, Regs in) {
 // 0x02B96E
 Regs fn_02B96E(Cpu& m, Args a, Regs) {
     const Frame frame(m, 3, 0); const Word fp = frame.fp;
+    frame.arguments(a);
     Word r1 = 0;
     m.call_with(regs(0, 0, 0, 0, fp + 0), 0x02B986);
-    if (a[1] != 0) {
+    if (m[fp + 4] != 0) {
         const Word c1 = m.call_with(regs(0, 0, 0, 0, fp + 0), 0x02B93D).r1;
         r1 = c1;
         if (s(m[0x2200]) < 0) r1 = -r1;
@@ -1124,8 +1127,9 @@ Regs fn_02B9A5(Cpu& m, Args, Regs) {
 
 
 // 0x02B9DA
-Regs fn_02B9DA(Cpu& m, Args, Regs) {
+Regs fn_02B9DA(Cpu& m, Args a, Regs) {
     const Frame frame(m, 3, 0); const Word fp = frame.fp;
+    frame.arguments(a);
     m.call_with(regs(0, 0, 0, 0, fp + 0), 0x02B9E1);
     return {};
 }
@@ -1155,10 +1159,11 @@ Regs fn_02B9E1(Cpu& m, Args, Regs in) {
 // 0x02BA0E
 Regs fn_02BA0E(Cpu& m, Args a, Regs) {
     const Frame frame(m, 3, 0); const Word fp = frame.fp;
+    frame.arguments(a);
     Word r1 = 0, r4 = 0;
     m.set(0x2200, m[0x2200] & 0xFFFE);
-    if (s(a[0]) < 0) m.set(0x2200, m[0x2200] | 1);
-    if (a[1] != 0) {
+    if (s(m[fp + 3]) < 0) m.set(0x2200, m[0x2200] | 1);
+    if (m[fp + 4] != 0) {
         m.call_with(regs(0, 0, 0, 0, fp + 0), 0x02B986);
         const Word c1 = m.call_with(regs(0, 0, 0, 0, fp + 0), 0x02B93D).r2;
         const Word t2 = m[0x2200];
@@ -1180,8 +1185,7 @@ Regs fn_02BA0E(Cpu& m, Args a, Regs) {
 // 0x02BA36
 Regs fn_02BA36(Cpu& m, Args a, Regs) {
     const Frame frame(m, 5, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
+    frame.arguments(a);
     m.call_slot(fp + 3);
     return {};
 }
@@ -1391,8 +1395,9 @@ L_02BAF7:;
 
 
 // 0x02BAF9
-Regs fn_02BAF9(Cpu& m, Args, Regs) {
+Regs fn_02BAF9(Cpu& m, Args a, Regs) {
     const Frame frame(m, 3, 0); const Word fp = frame.fp;
+    frame.arguments(a);
     Word r1 = 0, r2 = 0;
     {
         m.call_with(regs(0, 0, 0, 0, fp + 0), 0x02B903);
@@ -1411,8 +1416,9 @@ Regs fn_02BAF9(Cpu& m, Args, Regs) {
 // 0x02BB0B
 Regs fn_02BB0B(Cpu& m, Args a, Regs) {
     const Frame frame(m, 3, 0); const Word fp = frame.fp;
+    frame.arguments(a);
     Word r1 = 0;
-    if (a[1] != 0) {
+    if (m[fp + 4] != 0) {
         const Word c1 = m.call_with(regs(0, 0, 0, 0, fp + 0), 0x02B93D).r2;
         r1 = c1;
     } else {

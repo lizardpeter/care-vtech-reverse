@@ -9,11 +9,7 @@ namespace care::lifted {
 Regs fn_02A01A(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m);
     const Frame frame(m, 27, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
-    m.set(fp + 7, a[4]);
+    frame.arguments(a);
     Word ds = 0, r1 = 0, v1 = 0, v10 = 0, v14 = 0, v15 = 0, v16 = 0, v17 = 0, v6 = 0, v7 = 0, v8 = 0, v9 = 0;
     {
         const Word t1 = m[fp + 3];
@@ -142,11 +138,7 @@ Regs fn_02A154(Cpu& m, Args a, Regs) {
 Regs fn_02A160(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m);
     const Frame frame(m, 27, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
-    m.set(fp + 7, a[4]);
+    frame.arguments(a);
     Word ds = 0, r1 = 0, v10 = 0, v11 = 0, v6 = 0, v7 = 0, v8 = 0, v9 = 0;
     {
         const Word t1 = m[fp + 3];
@@ -615,11 +607,7 @@ Regs fn_02A5E2(Cpu& m, Args, Regs) {
 Regs fn_02A611(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m);
     const Frame frame(m, 27, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
-    m.set(fp + 7, a[4]);
+    frame.arguments(a);
     Word ds = 0, r1 = 0, v1 = 0, v4 = 0, v7 = 0;
     {
         const Word t1 = m[fp + 3];
@@ -1042,11 +1030,7 @@ Regs fn_02AA4B(Cpu& m, Args a, Regs) {
 Regs fn_02AA6E(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m);
     const Frame frame(m, 27, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
-    m.set(fp + 7, a[4]);
+    frame.arguments(a);
     Word ds = 0, r1 = 0, r2 = 0, r4 = 0, v10 = 0, v4 = 0, v5 = 0, v6 = 0, v7 = 0, v8 = 0, v9 = 0;
     {
         const Word t1 = m[fp + 3];
@@ -1145,11 +1129,7 @@ Regs fn_02AB61(Cpu& m, Args a, Regs) {
 Regs fn_02AB72(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m);
     const Frame frame(m, 32, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
-    m.set(fp + 7, a[4]);
+    frame.arguments(a);
     Word r1 = 0, v4 = 0, v5 = 0;
     {
         const Word t1 = m[fp + 3];
@@ -1274,11 +1254,7 @@ Regs fn_02AC64(Cpu& m, Args a, Regs) {
 Regs fn_02AC75(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m);
     const Frame frame(m, 26, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
-    m.set(fp + 7, a[4]);
+    frame.arguments(a);
     Word ds = 0, r1 = 0, r2 = 0, r3 = 0, v4 = 0, v5 = 0, v6 = 0, v7 = 0, v8 = 0, v9 = 0;
     {
         const Word t1 = m[fp + 3];
@@ -1513,11 +1489,7 @@ Regs fn_02AE41(Cpu& m, Args, Regs) {
 Regs fn_02AE6F(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m);
     const Frame frame(m, 26, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
-    m.set(fp + 7, a[4]);
+    frame.arguments(a);
     Word ds = 0, r1 = 0, r3 = 0, v10 = 0, v4 = 0, v5 = 0, v6 = 0, v7 = 0, v8 = 0, v9 = 0;
     {
         const Word t1 = m[fp + 3];

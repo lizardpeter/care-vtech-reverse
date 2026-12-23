@@ -9,7 +9,10 @@
 //
 // Not modelled (on purpose, for function-level tests): interrupts, cycle
 // timing, and hardware side effects of I/O registers. The I/O window is plain
-// memory, which is also how the native reconstruction sees it.
+// memory, which is also how the native reconstruction sees it. OriginalMachine
+// (original_machine.hpp) adds them, through Bus::space/chip and on_reti.
+#include <care/machine/Spg24x.hpp>
+
 #include <array>
 #include <functional>
 #include <map>
@@ -41,6 +44,11 @@ struct Bus {
     const std::vector<Word>* shared_rom{};
     bool ds_by_pointer{}; // the DS register window was reached through a pointer
     std::vector<Word> ram = std::vector<Word>(0x8000);
+    // For a whole machine: the full word space (replaces ram and rom) and the
+    // hardware behind 0x2800..0x3FFF.
+    std::span<Word> space{};
+    machine::Spg24x* chip{};
+    std::uint64_t stores{};
     std::optional<std::string> fault;
     std::uint64_t ignored_writes{};        // writes above RAM (no effect on hardware)
     std::vector<std::uint32_t>* read_log{}; // when set, every data read address is appended
@@ -81,6 +89,10 @@ public:
     std::function<bool(std::uint32_t target, Unsp& cpu)> on_call;
     // A far call through a pointer slot (see alu): slot address, target, its DS.
     std::function<void(Word slot, std::uint32_t target, Word ds, Unsp& cpu)> on_slot_call;
+    // RETI, after SR and PC are popped. Without it RETI is a fault.
+    std::function<void()> on_reti;
+    // Any far jump through a pointer slot, before it happens (whole machine).
+    std::function<void()> on_far_jump;
     // Coverage of the function under test's own code (call depth 0): every
     // conditional branch it executes, keyed by address, with bit 0 set once
     // taken and bit 1 once not taken; and every computed PC write (jump

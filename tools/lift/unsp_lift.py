@@ -30,6 +30,15 @@ FLAGS = ('fN', 'fZ', 'fS', 'fC')
 DSREG = 0x3D2F
 
 
+# Entries the Ghidra corpus does not list: the interrupt handlers the cartridge's
+# vectors (0xFFF8..0xFFFF) name. They end with RETI and keep every register.
+INTERRUPTS = {0x00AE99: 'unused', 0x00AE9A: 'IRQ7 timebase', 0x00AEC5: 'IRQ0 video',
+              0x00AF1F: 'IRQ3 UART and ADC', 0x00AF3C: 'IRQ5 external'}
+# Not lifted, but written by hand (src/machine/HandWritten.cpp): tail jumps through a
+# (SR, PC) pair among the caller's own arguments; the words the callers push.
+EXTERNAL = {0x02A561: 2, 0x02A565: 10, 0x02A569: 3, 0x02A56D: 3}
+
+
 class LiftError(Exception):
     pass
 
@@ -281,7 +290,9 @@ class Function:
             if op0 == 15: raise LiftError(f'jump {op:04X}')
             return 'cond', [t, nx]
         if op == 0x9A90: return 'ret', []
-        if op == 0x9A98: raise LiftError('interrupt handler (reti)')
+        if op == 0x9A98:
+            if self.entry in INTERRUPTS: return 'ret', []
+            raise LiftError('interrupt handler (reti)')
         if op1 == 2:
             if op0 == 9 and opa + opn >= 7:
                 if opa == 5 and opn == 2: return 'icall', [self.icont[a]] if a in self.icont else []
@@ -382,7 +393,7 @@ class Function:
                         lambda: disj(Z, S), lambda: bnot(disj(Z, S)), lambda: bnot(('bne', N, S)),
                         lambda: ('bne', N, S)][op0]()
                 term = ('cond', cond); continue
-            if op == 0x9A90:
+            if op in (0x9A90, 0x9A98):
                 if get('sp') != ('fp', 0): raise LiftError(f'return with unbalanced stack at {a:06X}')
                 term = ('ret',); continue
             if op1 == 2:
@@ -498,16 +509,24 @@ class Function:
             if r not in info['keeps']: env[r] = ('o', b.start, i, r)
         env['sb'] = ('v', 'sb!')
 
-    def fresh(self, b, a, env, k):
-        """words pushed for the call at a: those stored since the previous call"""
-        i = b.insns.index(a); n = 0
-        for x in reversed(b.insns[:i]):
+    def fresh(self, b, a, env, k, popped=0, seen=()):
+        """words pushed for the call at a: those stored since the previous call,
+        also in the blocks before (the fewest, where several paths meet).
+        `popped`: words a later `sp += n` took off again."""
+        n = 0
+
+        def push(c):
+            nonlocal n, popped
+            gone = min(popped, c); popped -= gone; n += c - gone
+        for x in reversed(b.insns[:b.insns.index(a)] if a is not None else b.insns):
             op = self.rom[x]
-            if op >> 12 == 15 and (op >> 6) & 7 == 1: break
-            if op >> 12 == 13 and op & 7 == 0 and (op >> 6) & 7 == 2: n += (op >> 3) & 7
-            elif op & 0xF1FF == 0xD0C8: n += 1
-            elif op & 0xFFC0 == 0x0040: n -= op & 0x3F
-        return n
+            if op >> 12 == 15 and (op >> 6) & 7 == 1: return n
+            if op >> 12 == 13 and op & 7 == 0 and (op >> 6) & 7 == 2: push((op >> 3) & 7)
+            elif op & 0xF1FF == 0xD0C8: push(1)
+            elif op & 0xFFC0 == 0x0040: popped += op & 0x3F
+        before = [p for p in self.blocks.values() if b.start in p.succ and p.start not in seen and p is not b]
+        if not before or b.start == self.entry or any(p.kind == 'icall' for p in before): return n
+        return n + min(self.fresh(p, None, env, k, popped, (*seen, b.start)) for p in before)
 
     def do_icall(self, b, a, ptr, env, eff, get, spk, slot):
         k = spk()                       # [k+1] = SR, [k+2] = return PC
@@ -625,6 +644,13 @@ class Function:
                 else: loc = True
             for x in kids(e): walk(x)
         for e in self.roots(live, values_only=True): walk(e)
+        # A callee given the frame in BP reads this function's arguments (and
+        # locals) through it: they have to be in memory.
+        for env, eff, term in self.out.values():
+            for e in eff:
+                if e[0] == 'call' and e[3].get('bp', ('',))[0] == 'fp':
+                    args = True
+                    if e[3]['bp'][1] < 0: loc = True
         return loc, args
 
     def used_vars(self):
@@ -795,7 +821,7 @@ class Program:
         self.called = set()
 
     def info(self, t):
-        return self.infos.get(t, {'params': 0, 'regs': (), 'keeps': frozenset({'bp'})})
+        return self.infos.get(t, {'params': EXTERNAL.get(t, 0), 'regs': (), 'keeps': frozenset({'bp'})})
 
     def params(self, t): return self.info(t)['params']
 
@@ -848,7 +874,7 @@ def main():
         if l.startswith('0x'):
             f = l.rstrip('\n').split('\t')
             sigs[int(f[0], 16)] = (f[1] != '0', f[4] in ('undefined4', 'long', 'ulong', 'dword'))
-    p = Program(Rom(o.rom), sorted(sigs), sigs); p.run(sys.stderr)
+    p = Program(Rom(o.rom), sorted(set(sigs) | set(INTERRUPTS)), sigs); p.run(sys.stderr)
     text = {}
     for e, f in p.fn.items():
         try: text[e] = emit.Emitter(f).function()

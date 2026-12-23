@@ -9,11 +9,7 @@ namespace care::lifted {
 Regs fn_02311C(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m);
     const Frame frame(m, 34, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
-    m.set(fp + 7, a[4]);
+    frame.arguments(a);
     const Word t1 = m[fp + 3];
     const Word t2 = m[fp + 4];
     const Word t3 = m[fp + 5];

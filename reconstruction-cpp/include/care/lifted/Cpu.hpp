@@ -44,20 +44,25 @@ public:
     Dispatch dispatch{};
     Spin on_spin{};
     Word frame_low{}, frame_high{}; // the innermost RAM frame's locals (for tests)
+    // Hardware registers, 0x2800..0x3FFF; without these they are plain words.
+    Word (*io_read)(void* user, Word address){};
+    void (*io_write)(void* user, Word address, Word value){};
 
     [[nodiscard]] Word operator[](int address) const noexcept {
         const auto a = static_cast<Word>(address);
-        return a == DataSegmentRegister ? ds : memory[a];
+        return near(a);
     }
     [[nodiscard]] Word far(int segment, int offset) const noexcept {
         const std::size_t a = (static_cast<std::size_t>(segment & 0x3F) << 16) | static_cast<Word>(offset);
         if (a == DataSegmentRegister) return static_cast<Word>(segment & 0x3F);
+        if (a < RamWords) return near(static_cast<Word>(a));
         return a < memory.size() ? memory[a] : Word{0};
     }
     // The cartridge ignores writes.
     void set(int address, int value) noexcept {
         const auto a = static_cast<Word>(address);
         if (a >= RamWords) return;
+        if (io_write && is_register(a)) { io_write(user, a, static_cast<Word>(value)); return; }
         memory[a] = static_cast<Word>(value);
         if (a == DataSegmentRegister) ds = static_cast<Word>(value & 0x3F);
     }
@@ -91,6 +96,11 @@ public:
     void bad_switch() noexcept {} // a jump-table index past its checked bound: cannot happen
 
 private:
+    [[nodiscard]] static constexpr bool is_register(Word a) noexcept { return a >= 0x2800 && a < 0x4000 && a != DataSegmentRegister; }
+    [[nodiscard]] Word near(Word a) const noexcept {
+        if (a == DataSegmentRegister) return ds;
+        return io_read && is_register(a) ? io_read(user, a) : memory[a];
+    }
     template <class... A> static Args pack(A... args) noexcept {
         static_assert(sizeof...(A) <= 16);
         return Args{{static_cast<Word>(args)...}, sizeof...(A)};
@@ -116,6 +126,11 @@ struct Frame {
         m.sp = static_cast<Word>(m.sp - depth);
         m.frame_low = static_cast<Word>(fp - locals);
         m.frame_high = fp;
+    }
+    // All of them, not only those the function names: it may walk past those
+    // through a pointer to the first.
+    void arguments(const Args& a) const noexcept {
+        for (std::size_t i = 0; i < a.count; ++i) m_.set(static_cast<Word>(fp + 3 + i), a[i]);
     }
     ~Frame() { m_.sp = fp; m_.frame_low = low_; m_.frame_high = high_; }
     Frame(const Frame&) = delete;

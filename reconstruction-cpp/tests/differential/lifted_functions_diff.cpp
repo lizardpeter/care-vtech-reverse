@@ -168,6 +168,7 @@ struct Test {
         };
         cpu.on_call = [&](std::uint32_t target, dt::Unsp& c) { enter(target, false, c.ds(), c); return true; };
         cpu.on_slot_call = [&](Word, std::uint32_t target, Word ds, dt::Unsp& c) { enter(target, true, ds, c); };
+        cpu.on_reti = [] {}; // an interrupt handler: SR and PC are popped as by a return
         o.bus.read_log = reads ? reads : &log;
         if (cover) {
             cpu.branch_log = &cover->branches;

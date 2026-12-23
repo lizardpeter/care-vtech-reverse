@@ -1,5 +1,27 @@
 # Care Bears native Windows runtime
 
+## The game: `care_game_windows`
+
+The whole game from the cartridge's reset code, as the original functions in
+C++ on a model of the console's hardware (`docs/VERIFICATION.md`, "The whole
+game"). It needs `care.bin` (from `tools/build_rom.py`) beside it, as its
+argument, or chosen when it asks.
+
+| key | joystick 1 | joystick 2 (`--two-players`) |
+|---|---|---|
+| move | arrows | I J K L |
+| OK | Enter or Space | P |
+| quit / back | Backspace | O |
+| help | H | |
+| Learning Zone | Z | |
+| green, blue, yellow, red | 1 2 3 4 | |
+
+Escape closes it. `--self-test care.bin report.txt` runs it without a window.
+The rest of this file is about the older `care_native_windows`, which routes
+events through hand-written code and covers only part of the game.
+
+## The older runtime
+
 The full original-event native runtime is available as the `care_native_windows` CMake target. The older `care_menu_windows` target remains an independent direct-entry diagnostic, not the full startup path. Neither executable packages cartridge data.
 
 ## Build on Windows

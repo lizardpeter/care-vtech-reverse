@@ -95,7 +95,7 @@ Regs fn_02405D(Cpu& m, Args, Regs) {
 
 // 0x0240CA
 Regs fn_0240CA(Cpu& m, Args, Regs) {
-    Word r1 = 0, r3 = 0, r4 = 0;
+    Word r1 = 0, r3 = 0, r4 = 0, v2 = 0, v3 = 0;
     for (;;) {
         {
             const Word c1 = m.call(0x0211FF).r1;
@@ -110,6 +110,8 @@ Regs fn_0240CA(Cpu& m, Args, Regs) {
                 r1 = c3;
                 r3 = m[0x22C5];
                 r4 = m[0x22C6];
+                v2 = m[0x22C8];
+                v3 = m[0x22C7];
             } else {
                 {
                     const Word c4 = m.call(0x01C1FE, m[0x21D2], 0x22C2).r1;
@@ -139,9 +141,11 @@ L_024125:;
                 r1 = c9;
                 r3 = m[0x22C5];
                 r4 = m[0x22C6];
+                v2 = m[0x22C8];
+                v3 = m[0x22C7];
             }
         }
-        m.call_slot(m[0x21D0], r1, r3, r4);
+        m.call_slot(m[0x21D0], r1, r3, r4, v3, v2);
         m.call(0x023E69, m[0x21D3]);
     }
 }
@@ -739,11 +743,7 @@ Regs fn_0246A5(Cpu& m, Args a, Regs) {
 Regs fn_0246EC(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m); const Word ds0 = m.ds;
     const Frame frame(m, 23, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
-    m.set(fp + 7, a[4]);
+    frame.arguments(a);
     Word ds = 0, r1 = 0, v1 = 0, v10 = 0, v4 = 0, v5 = 0, v6 = 0, v7 = 0, v8 = 0, v9 = 0;
     {
         const Word t1 = m[fp + 3];

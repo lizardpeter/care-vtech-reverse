@@ -15,6 +15,10 @@ Word Bus::read(std::uint32_t address) {
     address &= 0x3FFFFF;
     if (read_log) read_log->push_back(address);
     if (address == DataSegmentRegister && cpu) return cpu->ds();
+    if (!space.empty()) {
+        if (chip && address < 0x8000 && machine::Spg24x::is_register(static_cast<Word>(address))) return chip->read(static_cast<Word>(address));
+        return space[address];
+    }
     if (address < ram.size()) return ram[address];
     const auto& image = shared_rom ? *shared_rom : rom;
     if (address < image.size()) return image[address];
@@ -25,7 +29,11 @@ void Bus::write(std::uint32_t address, Word value) {
     address &= 0x3FFFFF;
     if (address < ram.size()) {
         if (address >= guard_low && address <= guard_high) guard_hit = true;
-        ram[address] = value;
+        if (!space.empty()) {
+            ++stores;
+            if (chip && address != DataSegmentRegister && machine::Spg24x::is_register(static_cast<Word>(address))) chip->write(static_cast<Word>(address), value);
+            else space[address] = value;
+        } else ram[address] = value;
         if (address == DataSegmentRegister && cpu) cpu->set_ds(value);
         return;
     }
@@ -126,7 +134,14 @@ bool Unsp::alu(Word op) {
             return true;
         }
         if (op0 == 0x9) {
-            if (op == 0x9A98) return fail("RETI at " + hex(lpc() - 1, 6));
+            if (op == 0x9A98) {
+                if (!on_reti) return fail("RETI at " + hex(lpc() - 1, 6));
+                r[SR] = pop(r[SP]);
+                r[PC] = pop(r[SP]);
+                on_reti();
+                return true;
+            }
+            if ((op & 0xFFF8) == 0x9A90 && opb != SP && on_far_jump) on_far_jump();
             // `pop sr, pc <- [rB]` from a pointer other than SP: a far call through
             // a (SR, PC) slot, the return address having been pushed by hand.
             if ((op & 0xFFF8) == 0x9A90 && opb != SP && depth_ == 0 && on_slot_call) {

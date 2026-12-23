@@ -1479,6 +1479,132 @@ Regs fn_00AD8B(Cpu& m, Args, Regs) {
 }
 
 
+// 0x00AE99
+Regs fn_00AE99(Cpu&, Args, Regs) {
+    return {};
+}
+
+
+// 0x00AE9A
+Regs fn_00AE9A(Cpu& m, Args, Regs) {
+    Word r1 = 0;
+    bool fZ = false;
+    if ((m[0x3D22] & 2) != 0) {
+        {
+            m.call(0x026EE0);
+            const Word t1 = m[0x2206];
+            r1 = t1;
+            if (t1 != 0) {
+                fZ = r1 == 0x3C00;
+                if (r1 <= 0x3C00) {
+                    if (!fZ) goto L_00AEB1;
+                    m.call(0x02B897);
+                }
+                m.set(0x2206, 0x3C01);
+                goto L_00AEBB;
+            }
+            m.call(0x02B88B);
+        }
+L_00AEB1:;
+        m.set(0x2206, m[0x2206] + 1);
+L_00AEBB:;
+        m.set(0x220C, m[0x220C] + 4);
+        m.set(0x3D22, 2);
+    }
+    return {};
+}
+
+
+// 0x00AEC5
+Regs fn_00AEC5(Cpu& m, Args, Regs) {
+    Word r1 = 0;
+    {
+        m.call(0x025A33);
+        const Word t1 = m[0x2863] & m[0x2862];
+        const Word t2 = t1 & 7;
+        m.set(0x2863, t2);
+        r1 = t2;
+        if ((t1 & 1) == 1) {
+            m.set(0x1408, m[0x1408] + 1);
+            if ((m[0x1408] & 7) == 0) m.set(0x3D25, m[0x3D25] | 0x1000);
+            if (m[0x2204] != 0) {
+                const Word t3 = m[0x2205];
+                r1 = t3;
+                if (t3 != 0) {
+                    --r1;
+                    if (r1 > 6) m.set(0x2205, 6);
+                    else {
+                        m.set(0x2205, r1);
+                    }
+                }
+            }
+            if (s(m[0x21CE]) >= 2) {
+                {
+                    const Word t5 = m[0x21CF];
+                    r1 = t5;
+                    if (t5 != 0) {
+                        --r1;
+                        if (r1 <= 0x28) {
+                            m.set(0x21CF, r1);
+                            goto L_00AF09;
+                        }
+                    }
+                }
+                m.set(0x21CF, 0x28);
+            }
+L_00AF09:;
+            {
+                const Word t4 = m[0x22D2];
+                r1 = t4;
+                if (t4 != 0) {
+                    if (r1 == 2) m.call(0x015768);
+                    else {
+                        m.set(0x22D2, r1 + 1);
+                    }
+                }
+            }
+            m.set(0x220C, 0);
+        }
+    }
+    return {};
+}
+
+
+// 0x00AF1F
+Regs fn_00AF1F(Cpu& m, Args, Regs in) {
+    Word r1 = 0;
+    {
+        const Word t1 = m[0x3D22];
+        r1 = t1;
+        if ((t1 & 0x100) == 0) {
+            if ((r1 & 0x2000) != 0) {
+                const Regs c2 = m.call_with(regs(0, 0, in.r3), 0x02B2D8);
+                const Word c3 = m.call_with(regs(0, c2.r2, c2.r3, in.r4), 0x02B2F1).r1;
+                m.set(0x21CE, c3);
+                m.set(0x3D22, 0x2000);
+            }
+        } else {
+            m.call(0x00A9AC);
+            m.set(0x3D22, 0x100);
+        }
+    }
+    return {};
+}
+
+
+// 0x00AF3C
+Regs fn_00AF3C(Cpu& m, Args, Regs) {
+    if ((m[0x3D22] & 0x200) == 0) {
+        m.call(0x00AAED);
+        m.set(0x3D22, 0x1000);
+    } else {
+        m.call(0x00AAB6);
+        m.set(0x3D22, 0x200);
+    }
+    return {};
+}
+
+
 // 0x00AF61
 Regs fn_00AF61(Cpu& m, Args, Regs) {
     Word r1 = 0;

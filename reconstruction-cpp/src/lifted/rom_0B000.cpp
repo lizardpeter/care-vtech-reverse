@@ -65,10 +65,7 @@ Regs fn_00BF69(Cpu& m, Args a, Regs) {
 Regs fn_00BF93(Cpu& m, Args a, Regs) {
     const DsScope ds_scope(m);
     const Frame frame(m, 12, 0); const Word fp = frame.fp;
-    m.set(fp + 3, a[0]);
-    m.set(fp + 4, a[1]);
-    m.set(fp + 5, a[2]);
-    m.set(fp + 6, a[3]);
+    frame.arguments(a);
     Word v2 = 0, v3 = 0;
     {
         const Word t1 = m[fp + 3];

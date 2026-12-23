@@ -96,7 +96,8 @@ function (with `CARE_DIFF_ONLY`). Before this, a deliberately wrong arm in
 ## Lifted functions
 
 `tools/lift` translates the original machine code into structured C++
-(`reconstruction-cpp/src/lifted`, 1,249 of the 1,264 functions; generated,
+(`reconstruction-cpp/src/lifted`, 1,249 of the 1,264 functions of the Ghidra
+corpus and five interrupt handlers it does not list; generated,
 never edited: fix the tool and re-run it). It follows the code itself, not
 Ghidra's output: each block is evaluated symbolically, parameters, register
 inputs, results and preserved registers are solved over the whole program,
@@ -120,10 +121,11 @@ a local is used without being set. Where the original does that, the function
 is listed in `records/unset_locals.tsv` (34 functions, bug B0008) and any
 function not listed fails the test.
 
-1,242 functions match. The rest, and why:
+1,247 functions match (the five handlers included). The rest, and why:
 
-- `00D9C8`, `01D785`, `0287A9`, `02BA40` wait for an interrupt, which the
-  interpreter does not have; `02BA36` has no comparable trial;
+- `00D9C8`, `01D785`, `0287A9`, `02BA40` wait for an interrupt, which a function
+  test does not have, and `02BA36` has no comparable trial; the whole-game
+  comparison proves three of these (`00D9C8`, `01D785`, `02BA36`);
 - `008110`, `008139` depend on `0080EA`, which is not lifted;
 - not lifted (15): `0080EA`, `008387`, `0084CB`, `008520`, `00A06E`,
   `00A239`, `00AFEC`, `00B064`, `01FEF0`, `01FEFB`, `0286D5`, `02A561`,
@@ -132,8 +134,8 @@ function not listed fails the test.
 
 What a match does not say: about 450 of 5,160 branches went only one way
 in the compared trials (coverage column), and timing and interrupts are not
-modelled. The generated code is proven function by function; it is not yet
-what the native game runs.
+modelled. What a function test cannot see, because it only knows one function,
+the whole-game comparison below does.
 
 ### How good is the test
 
@@ -147,6 +149,45 @@ the callee does not read). The other 7 are real misses, on paths or values
 the trials did not reach: `01A1C7`, `01B823`, `01C68A`, `01CF63`, `01E819`,
 `022C70`, `0279FA`. So expect roughly 2% of such errors to go unseen, nearly
 all behind branches the coverage column shows as one-way or rare.
+
+## The whole game
+
+`machine_diff` runs the game twice from the cartridge's reset vector, side by
+side: the original code in the interpreter (`original_machine.hpp`) and the
+native machine (`care::machine::NativeMachine`: the lifted functions plus the
+few in `src/machine/HandWritten.cpp`). Each has its own copy of the same
+hardware model (`care::machine::Spg24x`: video interrupt, DMA, timebases,
+GPIO, UART, ADC, sound processor, joysticks) and gets the same joystick input,
+from a script or from a random player (`random:SEED`). At every call either
+makes, the target and all memory outside the stack must be equal.
+
+Time is tied to calls, not cycles (`Timing.hpp`): every call costs a fixed
+time, a waiting loop runs until the next interrupt, and interrupts are taken
+at calls. Both machines follow the same rule, so they can be compared exactly;
+neither has the console's exact speed inside a frame.
+
+56 random players (seeds 1 to 56, 9,000 frames or 2.5 minutes each) ran
+identically: 366 million calls, 23 of the 39 modes in the registry (among the
+values seen in [0x21FE]) and 930 of the 1,270 functions. Six of them run in
+CTest and reach 858. What no session reached is not covered by this test:
+the other modes, and the functions only they use.
+
+It found what the function tests could not, all in how functions fit together:
+
+- `02B93D` (division) reads its caller's arguments through the caller's BP;
+  the callers had not put them in memory;
+- the event dispatcher `0240CA` passes five words to a handler, of which the
+  lifter had counted three (its pushes are split over two blocks);
+- the object constructors walk from a pointer to their first argument to
+  arguments they never name; all passed arguments are now in memory for them.
+
+The unset locals (B0008) matter in play: 28 of the 34 functions are
+called, and in `01B390` a jump was seen to start from a position left on the stack. Here
+those functions get zeroed locals in the original too, so that the rest can be
+compared.
+
+`care_game` runs the native machine without a window (pictures, WAV, scripts);
+`care_game_windows` is the game itself.
 
 ## Results
 
