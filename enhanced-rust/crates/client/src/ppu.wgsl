@@ -37,8 +37,9 @@ fn size_of(attributes: u32) -> vec2<u32> {
 fn tile_pixel(segment: u32, tile: u32, attributes: u32, at: vec2<u32>) -> u32 {
     let size = size_of(attributes);
     let bits = 2u * ((attributes & 3u) + 1u);
-    let flip = vec2<bool>((attributes & 4u) != 0u, (attributes & 8u) != 0u);
-    let p = select(at, size - 1u - at, flip);
+    var p = at;
+    if (attributes & 4u) != 0u { p.x = size.x - 1u - p.x; }
+    if (attributes & 8u) != 0u { p.y = size.y - 1u - p.y; }
     let row_words = bits * size.x / 16u;
     let base = segment * 0x40u + row_words * (size.y * tile + p.y);
     let bit = p.x * bits;

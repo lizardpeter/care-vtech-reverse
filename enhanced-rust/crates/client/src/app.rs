@@ -1,6 +1,6 @@
 //! The window, on a desktop or in a web page.
 use crate::controls::{Action, Controls, MenuKey};
-use crate::gpu::{Gpu, HEIGHT, WIDTH};
+use crate::gpu::Gpu;
 use crate::menu::{Ask, Menu, Overlay, no_cartridge};
 use crate::settings::Settings;
 use crate::sound::Speaker;
@@ -98,9 +98,17 @@ impl App {
                 #[cfg(target_arch = "wasm32")]
                 crate::web::accepted();
             }
-            Err(CartridgeError::Size) => self.problem = "That is not this cartridge: the size is wrong.".into(),
-            Err(CartridgeError::Content) => self.problem = "That is another cartridge, or a damaged copy.".into(),
+            Err(CartridgeError::Size) => self.explain("That is not this cartridge: the size is wrong.".into()),
+            Err(CartridgeError::Content) => self.explain("That is another cartridge, or a damaged copy.".into()),
         }
+    }
+
+    /// Why there is no game now.
+    fn explain(&mut self, problem: String) {
+        log::error!("{problem}");
+        #[cfg(target_arch = "wasm32")]
+        crate::web::say(&problem);
+        self.problem = problem;
     }
 
     fn start(&mut self) {
@@ -171,6 +179,7 @@ impl App {
         self.apply_settings();
         let period = Duration::from_secs_f64(1.0 / FRAME_RATE);
         let mut next = now + period;
+        let mut stopped = None;
         let mut changed = self.menu.open || self.playing.is_none();
         if let Some(p) = self.playing.as_mut().filter(|_| !self.menu.open) {
             // After a pause, such as a hidden tab, the game goes on instead of catching up.
@@ -183,12 +192,10 @@ impl App {
                     p.game.set_pad(i, input);
                 }
                 if let Err(stop) = p.game.run_frame() {
-                    self.problem = match stop {
+                    stopped = Some(match stop {
                         Stop::Missing(at) => format!("The game reached code nobody has translated yet, at 0x{at:06X}."),
                         _ => "The game switched the console off.".into(),
-                    };
-                    log::error!("{}", self.problem);
-                    self.playing = None;
+                    });
                     break;
                 }
                 p.sound.clear();
@@ -202,6 +209,10 @@ impl App {
             if let Some(p) = &self.playing {
                 next = p.due;
             }
+        }
+        if let Some(why) = stopped {
+            self.playing = None;
+            self.explain(why);
         }
         if changed {
             self.draw(events);
@@ -226,7 +237,8 @@ impl App {
         let mut encoder = screen.gpu.device.create_command_encoder(&Default::default());
         screen.gpu.show(&mut encoder, &texture.texture, self.settings.look);
         let mut asked = None;
-        if self.menu.open || self.playing.is_none() {
+        // Without a cartridge a web page shows its own words over the canvas.
+        if self.menu.open || (self.playing.is_none() && cfg!(not(target_arch = "wasm32"))) {
             // Readable on any display, and never larger than the window.
             let scale = (self.window.as_ref().map_or(1.0, |w| w.scale_factor() as f32) * 1.2).min(texture.texture.height() as f32 / 560.0);
             let (menu, settings, problem, playing) = (&mut self.menu, &mut self.settings, &self.problem, self.playing.is_some());
@@ -300,7 +312,7 @@ impl ApplicationHandler<Outside> for App {
             .with_title("Care Bears: A Lesson in Caring")
             .with_fullscreen(self.settings.fullscreen.then_some(Fullscreen::Borderless(None)));
         #[cfg(not(target_arch = "wasm32"))]
-        let look = look.with_inner_size(winit::dpi::LogicalSize::new(3 * WIDTH, 3 * HEIGHT));
+        let look = look.with_inner_size(winit::dpi::LogicalSize::new(3 * crate::gpu::WIDTH, 3 * crate::gpu::HEIGHT));
         #[cfg(target_arch = "wasm32")]
         let look = crate::web::on_page(look.with_fullscreen(None));
         let window = match events.create_window(look) {

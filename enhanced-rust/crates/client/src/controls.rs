@@ -2,7 +2,7 @@
 use care_game::PadInput;
 use gilrs::{Axis, Button, Gilrs};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use winit::keyboard::KeyCode;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -74,13 +74,18 @@ pub enum MenuKey {
     Choose,
 }
 
+/// A joystick only reports a new state once it has sent the last one, so a tap
+/// of a frame or two could go by unseen.
+const SHORTEST: u32 = 4;
+
 #[derive(Default)]
 pub struct Controls {
     held: HashSet<KeyCode>,
-    /// Pressed since the last frame, so that a tap between two frames counts.
-    tapped: HashSet<KeyCode>,
-    /// The buttons on a touch screen.
+    /// The frames for which a key counts as held at least.
+    tapped: HashMap<KeyCode, u32>,
+    /// The buttons on a touch screen, and the same for them.
     touched: HashSet<Action>,
+    touch_tapped: HashMap<Action, u32>,
     pads: Option<Gilrs>,
     /// The gamepads in the order they came: the first is joystick 1.
     order: Vec<gilrs::GamepadId>,
@@ -95,18 +100,24 @@ impl Controls {
     pub fn key(&mut self, key: KeyCode, down: bool) {
         if down {
             self.held.insert(key);
-            self.tapped.insert(key);
+            self.tapped.insert(key, SHORTEST);
         } else {
             self.held.remove(&key);
         }
     }
     pub fn touch(&mut self, action: Action, down: bool) {
-        if down { self.touched.insert(action) } else { self.touched.remove(&action) };
+        if down {
+            self.touched.insert(action);
+            self.touch_tapped.insert(action, SHORTEST);
+        } else {
+            self.touched.remove(&action);
+        }
     }
     pub fn let_go(&mut self) {
         self.held.clear();
         self.tapped.clear();
         self.touched.clear();
+        self.touch_tapped.clear();
     }
 
     /// Takes in what the gamepads did, and gives what of it is for the menu.
@@ -134,11 +145,16 @@ impl Controls {
 
     /// Both joysticks for the next frame.
     pub fn joysticks(&mut self, bindings: &[Binding]) -> [PadInput; 2] {
-        let mut on: [HashSet<Action>; 2] = [self.touched.clone(), HashSet::new()];
-        for b in bindings.iter().filter(|b| self.held.contains(&b.key) || self.tapped.contains(&b.key)) {
+        let mut on: [HashSet<Action>; 2] = [self.touched.iter().chain(self.touch_tapped.keys()).copied().collect(), HashSet::new()];
+        for b in bindings.iter().filter(|b| self.held.contains(&b.key) || self.tapped.contains_key(&b.key)) {
             on[b.player & 1].insert(b.action);
         }
-        self.tapped.clear();
+        let last = |frames: &mut u32| {
+            *frames -= 1;
+            *frames > 0
+        };
+        self.tapped.retain(|_, frames| last(frames));
+        self.touch_tapped.retain(|_, frames| last(frames));
         if let Some(pads) = &self.pads {
             for (&id, on) in self.order.iter().zip(&mut on) {
                 let Some(pad) = pads.connected_gamepad(id) else { continue };
@@ -187,12 +203,14 @@ mod tests {
     }
 
     #[test]
-    fn a_tap_between_frames_lasts_one_frame() {
+    fn a_tap_between_frames_is_seen() {
         let keys = default_bindings();
         let mut c = Controls::default();
         c.key(KeyCode::Enter, true);
         c.key(KeyCode::Enter, false);
-        assert_eq!(c.joysticks(&keys)[0].buttons, 1);
+        for _ in 0..SHORTEST {
+            assert_eq!(c.joysticks(&keys)[0].buttons, 1);
+        }
         assert_eq!(c.joysticks(&keys)[0].buttons, 0);
     }
 

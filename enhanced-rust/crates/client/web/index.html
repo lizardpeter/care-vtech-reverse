@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Care Bears: A Lesson in Caring</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; font: 17px/1.45 system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #game { position: fixed; inset: 0; width: 100vw; height: 100dvh; outline: none; }
+  #start { position: fixed; inset: 0; display: grid; place-items: center; padding: 1.25rem; background: #10162e; }
+  #start[hidden] { display: none; }
+  #start > div { max-width: 30rem; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 .75rem; }
+  p { margin: 0 0 1rem; }
+  #message { color: #ffb4b4; }
+  #message:empty { display: none; }
+  button { font: inherit; }
+  #choose { min-height: 3rem; padding: 0 1.4rem; border: 0; border-radius: .6rem; background: #ffd45e; color: #221600; font-weight: 600; cursor: pointer; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  small { color: #b9c2e0; }
+  /* Touch buttons: only where there is no mouse. */
+  #touch { display: none; }
+  @media (pointer: coarse) {
+    #keys { display: none; }
+    body.playing #touch { display: block; }
+    #touch button { position: absolute; border: 2px solid #fff6; border-radius: 50%; background: #0008; color: #fff; padding: 0; touch-action: none; }
+    #touch button.on { background: #fff8; }
+    #stick, #buttons { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 14px); width: 168px; height: 168px; }
+    #stick { left: calc(env(safe-area-inset-left) + 14px); }
+    #buttons { right: calc(env(safe-area-inset-right) + 14px); }
+    #stick { border: 2px solid #fff6; border-radius: 50%; background: #0006; touch-action: none; }
+    #stick i { position: absolute; left: 54px; top: 54px; width: 56px; height: 56px; border-radius: 50%; background: #fffa; }
+    #buttons button { width: 60px; height: 60px; font-size: .8rem; }
+    #ok { right: 0; bottom: 0; width: 84px !important; height: 84px !important; font-size: 1.1rem !important; }
+    #back { left: 0; bottom: 0; } #help { right: 0; top: 0; } #zone { left: 14px; top: 28px; }
+    #colours { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); display: flex; gap: 14px; }
+    #colours button { position: static; width: 44px; height: 44px; }
+    #menu { position: fixed !important; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); width: 44px; height: 44px; }
+    #colours [data-action="8"] { background: #1f9d3a; } #colours [data-action="9"] { background: #2563eb; }
+    #colours [data-action="10"] { background: #d9a400; } #colours [data-action="11"] { background: #d92626; }
+    @media (orientation: portrait) { #game { height: 75vw; top: calc(env(safe-area-inset-top) + 64px); bottom: auto; } }
+  }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="The game"></canvas>
+<div id="touch">
+  <div id="stick"><i></i></div>
+  <div id="buttons">
+    <button id="ok" data-action="4">OK</button><button id="back" data-action="5">Back</button>
+    <button id="help" data-action="6">Help</button><button id="zone" data-action="7">Zone</button>
+  </div>
+  <div id="colours">
+    <button data-action="8" aria-label="Green"></button><button data-action="9" aria-label="Blue"></button>
+    <button data-action="10" aria-label="Yellow"></button><button data-action="11" aria-label="Red"></button>
+  </div>
+  <button id="menu" aria-label="Settings">&#9776;</button>
+</div>
+<div id="start"><div>
+  <h1>Care Bears: A Lesson in Caring</h1>
+  <p id="message" role="alert"></p>
+  <p id="ask">Loading the game&hellip;</p>
+  <button id="choose" hidden>Choose the cartridge file</button>
+  <p id="keys"><br><small>Arrows or WASD move, Enter or Space is OK, Backspace goes back, H is help, Z is the Learning Zone,
+  1&ndash;4 are the colours. Esc opens the settings, where every key can be changed. Gamepads work too.</small></p>
+</div></div>
+<input id="file" type="file" accept=".bin,application/octet-stream" multiple hidden>
+<script type="module">
+  import init, { insert, touch, menu } from "./care_client.js";
+  import { begin } from "./page.js";
+  begin(init, insert, touch, menu);
+</script>
+</body>
+</html>
