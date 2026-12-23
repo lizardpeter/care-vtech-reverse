@@ -1,0 +1,38 @@
+# Original functions that, on some input, use a local variable they never set (bug B0008): the value is
+# whatever the stack held. `effect` is one observed difference between a stack of leftovers and one of zeros.
+# The lifted differential test fails for any such function not listed here.
+address	effect
+0x00F7E7	call 1 00F062: argument 3 original 3176 (of 5) lifted 0000
+0x01045B	at call 3 010670: [0010] original 0000 lifted 0004
+0x010670	call 2 00F23F: argument 1 original B472 (of 3) lifted 0000
+0x012511	call 2 00F23F: argument 1 original 2E0E (of 3) lifted 0000
+0x012928	call 4 0212CC: argument 2 original 6200 (of 3) lifted 0000
+0x013083	call 3 00F23F: argument 1 original 0005 (of 3) lifted 0000
+0x015115	call 2 00F23F: argument 1 original 0001 (of 3) lifted 0000
+0x015612	call 2 0258EA: argument 0 original AE5B (of 4) lifted 0000
+0x015707	at call 2 015853: [2725] original 0020 lifted 0000
+0x019443	call 1 00F23F: argument 1 original 001D (of 3) lifted 0000
+0x01B1D8	call 1 00F23F: argument 1 original 880C (of 3) lifted 0000
+0x01B390	call 3 028411: argument 1 original 0031 (of 6) lifted 0000
+0x01D327	call 2 0258EA: argument 0 original 0005 (of 4) lifted 0000
+0x01ED86	call 3 00F23F: argument 1 original 9996 (of 3) lifted 0000
+0x01FC86	call 3 00F23F: argument 1 original 0004 (of 3) lifted 0000
+0x021FBD	call 2 00F23F: argument 1 original 000C (of 3) lifted 0000
+0x022309	call 1 00F23F: argument 1 original D6AD (of 3) lifted 0000
+0x023704	call 2 01C278: argument 6 original B7EC (of 7) lifted 0000
+0x026361	call 3 00EF45: argument 1 original 800C (of 3) lifted 0000
+0x0264D8	call 1 00F23F: argument 1 original 92CF (of 3) lifted 0000
+0x0270CA	call 5 00F23F: argument 1 original 0002 (of 3) lifted 0000
+0x0276F2	call 2 00F23F: argument 1 original 0895 (of 3) lifted 0000
+0x027FC2	call 3 00EF45: argument 1 original 8000 (of 3) lifted 0000
+0x028FDA	call 1 00F23F: argument 1 original E909 (of 3) lifted 0000
+0x0290DC	call 1 0258EA: argument 0 original 0009 (of 4) lifted 0000
+0x029DFB	call 1 00F23F: argument 1 original 003F (of 3) lifted 0000
+0x02A295	call 1 00F062: argument 3 original 128E (of 5) lifted 0000
+0x02A3C0	call 1 00F062: argument 3 original 0035 (of 5) lifted 0000
+0x02A48E	call 1 00EF45: argument 1 original 7380 (of 3) lifted 0000
+0x02A7F4	call 2 00F23F: argument 1 original 003C (of 3) lifted 0000
+0x02AA6E	at call 5 00ECB1: [006A] original 0002 lifted F111
+0x02AB72	after return: [0008] original 0773 lifted F111
+0x02AC75	call 2 0255B0: argument 0 original 0037 (of 3) lifted 0000
+0x02ADAC	result R1 original 089E lifted 0000

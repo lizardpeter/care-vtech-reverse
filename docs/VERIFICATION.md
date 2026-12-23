@@ -93,6 +93,61 @@ jump-table targets were compared. `CARE_DIFF_BRANCHES=1` lists them for one
 function (with `CARE_DIFF_ONLY`). Before this, a deliberately wrong arm in
 `0x01233A` passed all 600 random trials; it is now caught.
 
+## Lifted functions
+
+`tools/lift` translates the original machine code into structured C++
+(`reconstruction-cpp/src/lifted`, 1,249 of the 1,264 functions; generated,
+never edited: fix the tool and re-run it). It follows the code itself, not
+Ghidra's output: each block is evaluated symbolically, parameters, register
+inputs, results and preserved registers are solved over the whole program,
+and the blocks are put back into `if`, loops and `switch` (with `goto` where
+the original's flow does not nest). `care/lifted/Cpu.hpp` is the small
+interface the output is written on. The names in it are still addresses.
+
+`lifted_functions_diff.cpp` proves each one on its own. As for the delegates,
+the original runs with every CALL intercepted, but here nothing is left out:
+target and order of the calls, every stack argument and register the callee
+takes, DS, all RAM at each call and after the return, the results callers
+use, the registers claimed preserved, and the interrupt enables. Intercepted
+callees return random values and change random words of RAM the function
+reads. 400 random trials are followed by coverage-steered ones (at most
+8,000) until each branch direction seen has been compared at least 24 times
+or 1,200 trials bring nothing new; straight-line code gets 200.
+
+The stack starts at zero, because the C++ starts its locals at zero. A third
+of the trials run again with leftovers on the stack: a difference there means
+a local is used without being set. Where the original does that, the function
+is listed in `records/unset_locals.tsv` (34 functions, bug B0008) and any
+function not listed fails the test.
+
+1,242 functions match. The rest, and why:
+
+- `00D9C8`, `01D785`, `0287A9`, `02BA40` wait for an interrupt, which the
+  interpreter does not have; `02BA36` has no comparable trial;
+- `008110`, `008139` depend on `0080EA`, which is not lifted;
+- not lifted (15): `0080EA`, `008387`, `0084CB`, `008520`, `00A06E`,
+  `00A239`, `00AFEC`, `00B064`, `01FEF0`, `01FEFB`, `0286D5`, `02A561`,
+  `02A565`, `02A569`, `02A56D` (they store SR, use MULS, are the interrupt or
+  reset code, or are fragments jumped into from other functions).
+
+What a match does not say: about 450 of 5,160 branches went only one way
+in the compared trials (coverage column), and timing and interrupts are not
+modelled. The generated code is proven function by function; it is not yet
+what the native game runs.
+
+### How good is the test
+
+Single errors were planted in 299 lifted functions (a changed constant,
+compare, operator, argument or address) and each run through the test: 283
+gave a mismatch and 4 an endless loop, reported as `timeout`, which
+`records_matches_proven` refuses. 12 passed. 5 of those change nothing
+that can be observed (`00B3E0` the length of a delay loop, `02483A` and
+`02B986` bits that are then dropped, `02B930` and `02B9DA` a scratch register
+the callee does not read). The other 7 are real misses, on paths or values
+the trials did not reach: `01A1C7`, `01B823`, `01C68A`, `01CF63`, `01E819`,
+`022C70`, `0279FA`. So expect roughly 2% of such errors to go unseen, nearly
+all behind branches the coverage column shows as one-way or rare.
+
 ## Results
 
 `records/functions.tsv` holds one status per original function; a function

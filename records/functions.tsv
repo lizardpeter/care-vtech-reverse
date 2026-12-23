@@ -1,61 +1,61 @@
 # One status per original function; see tools/records.py and docs/VERIFICATION.md.
 address	status	evidence	note
-0x008009	decompiled	ghidra corpus	
-0x008056	decompiled	ghidra corpus	
+0x008009	matches	tests/differential (lifted)	
+0x008056	matches	tests/differential (lifted)	
 0x0080EA	decompiled	ghidra corpus	
-0x008110	decompiled	ghidra corpus	
-0x008139	decompiled	ghidra corpus	
-0x008160	decompiled	ghidra corpus	
-0x008267	decompiled	ghidra corpus	
-0x008285	decompiled	ghidra corpus	
-0x0082AD	decompiled	ghidra corpus	
-0x0082C8	decompiled	ghidra corpus	
-0x0082DB	decompiled	ghidra corpus	
-0x0082EB	decompiled	ghidra corpus	
-0x008326	decompiled	ghidra corpus	
-0x008347	decompiled	ghidra corpus	
-0x008366	decompiled	ghidra corpus	
+0x008110	compiles		lifted, not proven: mismatch
+0x008139	compiles		lifted, not proven: original-fault
+0x008160	matches	tests/differential (lifted)	
+0x008267	matches	tests/differential (lifted)	
+0x008285	matches	tests/differential (lifted)	
+0x0082AD	matches	tests/differential (lifted)	
+0x0082C8	matches	tests/differential (lifted)	
+0x0082DB	matches	tests/differential (lifted)	
+0x0082EB	matches	tests/differential (lifted)	
+0x008326	matches	tests/differential (lifted)	
+0x008347	matches	tests/differential (lifted)	
+0x008366	matches	tests/differential (lifted)	
 0x008387	decompiled	ghidra corpus	
-0x008422	decompiled	ghidra corpus	
+0x008422	matches	tests/differential (lifted)	
 0x00845B	matches	tests/differential	
-0x008460	decompiled	ghidra corpus	
+0x008460	matches	tests/differential (lifted)	
 0x0084CB	decompiled	ghidra corpus	
-0x00850F	decompiled	ghidra corpus	
+0x00850F	matches	tests/differential (lifted)	
 0x008520	decompiled	ghidra corpus	
 0x00A014	matches	tests/differential	
-0x00A01C	decompiled	ghidra corpus	
+0x00A01C	matches	tests/differential (lifted)	
 0x00A03E	matches	tests/differential	
-0x00A046	decompiled	ghidra corpus	
-0x00A051	decompiled	ghidra corpus	
+0x00A046	matches	tests/differential (lifted)	
+0x00A051	matches	tests/differential (lifted)	
 0x00A06E	decompiled	ghidra corpus	
 0x00A0D6	matches	tests/differential	
-0x00A10E	decompiled	ghidra corpus	
+0x00A10E	matches	tests/differential (lifted)	
 0x00A118	matches	tests/differential	
-0x00A123	decompiled	ghidra corpus	
-0x00A12D	decompiled	ghidra corpus	
+0x00A123	matches	tests/differential (lifted)	
+0x00A12D	matches	tests/differential (lifted)	
 0x00A165	matches	tests/differential	
 0x00A17B	matches	tests/differential	arm 1 (R1 bits 13..12 = 1) calls 02B1F1/02B1F3/008009 and is refused; arms 0, 2, 3 proven
-0x00A1CC	decompiled	ghidra corpus	
+0x00A1CC	matches	tests/differential (lifted)	
 0x00A239	decompiled	ghidra corpus	
-0x00A31B	decompiled	ghidra corpus	
+0x00A31B	matches	tests/differential (lifted)	
 0x00A382	matches	tests/differential	
 0x00A3A7	matches	tests/differential	
 0x00A3CD	matches	tests/differential	
 0x00A3E4	matches	tests/differential	
-0x00A405	decompiled	ghidra corpus	
-0x00A43A	decompiled	ghidra corpus	
-0x00A46E	decompiled	ghidra corpus	
-0x00A51D	decompiled	ghidra corpus	
-0x00A541	decompiled	ghidra corpus	
+0x00A405	matches	tests/differential (lifted)	
+0x00A43A	matches	tests/differential (lifted)	
+0x00A46E	matches	tests/differential (lifted)	
+0x00A51D	matches	tests/differential (lifted)	
+0x00A541	matches	tests/differential (lifted)	
 0x00A572	matches	tests/differential	
 0x00A5A2	matches	tests/differential	
 0x00A5B6	matches	tests/differential	
-0x00A629	decompiled	ghidra corpus	
-0x00A63D	decompiled	ghidra corpus	
+0x00A629	matches	tests/differential (lifted)	
+0x00A63D	matches	tests/differential (lifted)	
 0x00A655	matches	tests/differential	
-0x00A65A	decompiled	ghidra corpus	
-0x00A6D0	decompiled	ghidra corpus	
-0x00A6E9	decompiled	ghidra corpus	
+0x00A65A	matches	tests/differential (lifted)	
+0x00A6D0	matches	tests/differential (lifted)	
+0x00A6E9	matches	tests/differential (lifted)	
 0x00A710	matches	tests/differential	
 0x00A772	matches	tests/differential	
 0x00A77F	matches	tests/differential	
@@ -63,312 +63,312 @@ address	status	evidence	note
 0x00A7B1	matches	tests/differential	
 0x00A7C2	matches	tests/differential	
 0x00A7CC	matches	tests/differential	
-0x00A7E8	decompiled	ghidra corpus	
-0x00A819	decompiled	ghidra corpus	
-0x00A851	decompiled	ghidra corpus	
-0x00A89A	decompiled	ghidra corpus	
-0x00A8AD	decompiled	ghidra corpus	
-0x00A8D3	decompiled	ghidra corpus	
-0x00A8FA	decompiled	ghidra corpus	
-0x00A9AC	decompiled	ghidra corpus	
-0x00AAB6	decompiled	ghidra corpus	
-0x00AAED	decompiled	ghidra corpus	
-0x00AB26	decompiled	ghidra corpus	
+0x00A7E8	matches	tests/differential (lifted)	
+0x00A819	matches	tests/differential (lifted)	
+0x00A851	matches	tests/differential (lifted)	
+0x00A89A	matches	tests/differential (lifted)	
+0x00A8AD	matches	tests/differential (lifted)	
+0x00A8D3	matches	tests/differential (lifted)	
+0x00A8FA	matches	tests/differential (lifted)	
+0x00A9AC	matches	tests/differential (lifted)	
+0x00AAB6	matches	tests/differential (lifted)	
+0x00AAED	matches	tests/differential (lifted)	
+0x00AB26	matches	tests/differential (lifted)	
 0x00AB7D	matches	tests/differential	
 0x00AC0E	matches	tests/differential	
-0x00AC47	decompiled	ghidra corpus	
+0x00AC47	matches	tests/differential (lifted)	
 0x00ACB3	matches	tests/differential	
-0x00ACB7	decompiled	ghidra corpus	
-0x00ACC3	decompiled	ghidra corpus	
-0x00AD30	decompiled	ghidra corpus	
-0x00AD6A	decompiled	ghidra corpus	
-0x00AD8B	decompiled	ghidra corpus	
-0x00AF61	decompiled	ghidra corpus	
+0x00ACB7	matches	tests/differential (lifted)	
+0x00ACC3	matches	tests/differential (lifted)	
+0x00AD30	matches	tests/differential (lifted)	
+0x00AD6A	matches	tests/differential (lifted)	
+0x00AD8B	matches	tests/differential (lifted)	
+0x00AF61	matches	tests/differential (lifted)	
 0x00AF6B	matches	tests/differential	
-0x00AF75	decompiled	ghidra corpus	
-0x00AF8E	decompiled	ghidra corpus	
-0x00AF9A	decompiled	ghidra corpus	
+0x00AF75	matches	tests/differential (lifted)	
+0x00AF8E	matches	tests/differential (lifted)	
+0x00AF9A	matches	tests/differential (lifted)	
 0x00AFBE	matches	tests/differential	
-0x00AFD7	decompiled	ghidra corpus	
+0x00AFD7	matches	tests/differential (lifted)	
 0x00AFEC	decompiled	ghidra corpus	
 0x00B064	decompiled	ghidra corpus	
-0x00B3E0	decompiled	ghidra corpus	
-0x00B40C	decompiled	ghidra corpus	
+0x00B3E0	matches	tests/differential (lifted)	
+0x00B40C	matches	tests/differential (lifted)	
 0x00BF69	matches	tests/differential	
-0x00BF93	decompiled	ghidra corpus	
+0x00BF93	matches	tests/differential (lifted)	
 0x00BFDF	matches	tests/differential	
 0x00C007	matches	tests/differential	
-0x00C021	decompiled	ghidra corpus	
-0x00C809	decompiled	ghidra corpus	
-0x00C926	decompiled	ghidra corpus	
-0x00C982	decompiled	ghidra corpus	
-0x00CAD3	decompiled	ghidra corpus	
-0x00CAFE	decompiled	ghidra corpus	
+0x00C021	matches	tests/differential (lifted)	
+0x00C809	matches	tests/differential (lifted)	
+0x00C926	matches	tests/differential (lifted)	
+0x00C982	matches	tests/differential (lifted)	
+0x00CAD3	matches	tests/differential (lifted)	
+0x00CAFE	matches	tests/differential (lifted)	
 0x00CB29	matches	tests/differential	
-0x00CB31	decompiled	ghidra corpus	
-0x00CEA0	decompiled	ghidra corpus	
-0x00CEE3	decompiled	ghidra corpus	
+0x00CB31	matches	tests/differential (lifted)	
+0x00CEA0	matches	tests/differential (lifted)	
+0x00CEE3	matches	tests/differential (lifted)	
 0x00CFD5	matches	tests/differential	
-0x00D01F	decompiled	ghidra corpus	
-0x00D351	decompiled	ghidra corpus	
-0x00D41A	decompiled	ghidra corpus	
-0x00D439	decompiled	ghidra corpus	
-0x00D51A	decompiled	ghidra corpus	
-0x00D63A	decompiled	ghidra corpus	
-0x00D75F	decompiled	ghidra corpus	
+0x00D01F	matches	tests/differential (lifted)	
+0x00D351	matches	tests/differential (lifted)	
+0x00D41A	matches	tests/differential (lifted)	
+0x00D439	matches	tests/differential (lifted)	
+0x00D51A	matches	tests/differential (lifted)	
+0x00D63A	matches	tests/differential (lifted)	
+0x00D75F	matches	tests/differential (lifted)	
 0x00D7AB	matches	tests/differential	
-0x00D7BF	decompiled	ghidra corpus	
-0x00D88A	decompiled	ghidra corpus	
-0x00D8E5	decompiled	ghidra corpus	
-0x00D9A4	decompiled	ghidra corpus	
-0x00D9C8	decompiled	ghidra corpus	
+0x00D7BF	matches	tests/differential (lifted)	
+0x00D88A	matches	tests/differential (lifted)	
+0x00D8E5	matches	tests/differential (lifted)	
+0x00D9A4	matches	tests/differential (lifted)	
+0x00D9C8	compiles		lifted, not proven: waits
 0x00D9D4	matches	tests/differential	
 0x00D9DC	matches	tests/differential	
 0x00D9E4	matches	tests/differential	
 0x00DA01	matches	tests/differential	
-0x00DA17	decompiled	ghidra corpus	
-0x00DA41	decompiled	ghidra corpus	
-0x00DBF4	decompiled	ghidra corpus	
+0x00DA17	matches	tests/differential (lifted)	
+0x00DA41	matches	tests/differential (lifted)	
+0x00DBF4	matches	tests/differential (lifted)	
 0x00DCF2	matches	tests/differential	
-0x00DD04	decompiled	ghidra corpus	
+0x00DD04	matches	tests/differential (lifted)	
 0x00DD30	matches	tests/differential	
-0x00DD7A	decompiled	ghidra corpus	
-0x00DDD5	decompiled	ghidra corpus	
-0x00DE9C	decompiled	ghidra corpus	
+0x00DD7A	matches	tests/differential (lifted)	
+0x00DDD5	matches	tests/differential (lifted)	
+0x00DE9C	matches	tests/differential (lifted)	
 0x00DFF9	matches	tests/differential	
-0x00E003	decompiled	ghidra corpus	
-0x00E15C	decompiled	ghidra corpus	
-0x00E227	decompiled	ghidra corpus	
-0x00E5AD	decompiled	ghidra corpus	
-0x00E9A7	decompiled	ghidra corpus	
-0x00EC39	decompiled	ghidra corpus	
+0x00E003	matches	tests/differential (lifted)	
+0x00E15C	matches	tests/differential (lifted)	
+0x00E227	matches	tests/differential (lifted)	
+0x00E5AD	matches	tests/differential (lifted)	
+0x00E9A7	matches	tests/differential (lifted)	
+0x00EC39	matches	tests/differential (lifted)	
 0x00EC5C	matches	tests/differential	
 0x00ECB1	matches	tests/differential	
-0x00ECC4	decompiled	ghidra corpus	
-0x00ED0F	decompiled	ghidra corpus	
-0x00EE60	decompiled	ghidra corpus	
+0x00ECC4	matches	tests/differential (lifted)	
+0x00ED0F	matches	tests/differential (lifted)	
+0x00EE60	matches	tests/differential (lifted)	
 0x00EE9F	matches	tests/differential	
-0x00EEBE	decompiled	ghidra corpus	
+0x00EEBE	matches	tests/differential (lifted)	
 0x00EEE8	matches	tests/differential	
-0x00EF08	decompiled	ghidra corpus	
+0x00EF08	matches	tests/differential (lifted)	
 0x00EF45	matches	tests/differential	
 0x00F025	matches	tests/differential	
-0x00F062	decompiled	ghidra corpus	
-0x00F1EE	decompiled	ghidra corpus	
+0x00F062	matches	tests/differential (lifted)	
+0x00F1EE	matches	tests/differential (lifted)	
 0x00F23F	matches	tests/differential	
-0x00F330	decompiled	ghidra corpus	
-0x00F525	decompiled	ghidra corpus	
-0x00F559	decompiled	ghidra corpus	
-0x00F596	decompiled	ghidra corpus	
-0x00F5F5	decompiled	ghidra corpus	
-0x00F65B	decompiled	ghidra corpus	
-0x00F6BE	decompiled	ghidra corpus	
-0x00F6F2	decompiled	ghidra corpus	
-0x00F711	decompiled	ghidra corpus	
-0x00F724	decompiled	ghidra corpus	
-0x00F7E7	decompiled	ghidra corpus	
+0x00F330	matches	tests/differential (lifted)	
+0x00F525	matches	tests/differential (lifted)	
+0x00F559	matches	tests/differential (lifted)	
+0x00F596	matches	tests/differential (lifted)	
+0x00F5F5	matches	tests/differential (lifted)	
+0x00F65B	matches	tests/differential (lifted)	
+0x00F6BE	matches	tests/differential (lifted)	
+0x00F6F2	matches	tests/differential (lifted)	
+0x00F711	matches	tests/differential (lifted)	
+0x00F724	matches	tests/differential (lifted)	
+0x00F7E7	matches	tests/differential (lifted)	
 0x00F8DB	matches	tests/differential	
-0x00F8ED	decompiled	ghidra corpus	
+0x00F8ED	matches	tests/differential (lifted)	
 0x00F914	matches	tests/differential	
-0x00F922	decompiled	ghidra corpus	
-0x00F964	decompiled	ghidra corpus	
-0x00F999	decompiled	ghidra corpus	
-0x00F9E4	decompiled	ghidra corpus	
+0x00F922	matches	tests/differential (lifted)	
+0x00F964	matches	tests/differential (lifted)	
+0x00F999	matches	tests/differential (lifted)	
+0x00F9E4	matches	tests/differential (lifted)	
 0x00FA12	matches	tests/differential	
-0x00FA2F	decompiled	ghidra corpus	
-0x00FBF3	decompiled	ghidra corpus	
-0x010000	decompiled	ghidra corpus	
-0x0100F0	decompiled	ghidra corpus	
+0x00FA2F	matches	tests/differential (lifted)	
+0x00FBF3	matches	tests/differential (lifted)	
+0x010000	matches	tests/differential (lifted)	
+0x0100F0	matches	tests/differential (lifted)	
 0x010118	matches	tests/differential	
 0x010126	matches	tests/differential	
-0x010141	decompiled	ghidra corpus	
-0x0101D0	decompiled	ghidra corpus	
-0x0103BE	decompiled	ghidra corpus	
-0x01045B	decompiled	ghidra corpus	
-0x0105E2	decompiled	ghidra corpus	
-0x010623	decompiled	ghidra corpus	
-0x010670	decompiled	ghidra corpus	
-0x0108D8	decompiled	ghidra corpus	
-0x010A52	decompiled	ghidra corpus	
-0x010C18	decompiled	ghidra corpus	
-0x010C36	decompiled	ghidra corpus	
-0x010CB8	decompiled	ghidra corpus	
-0x010CFC	decompiled	ghidra corpus	
-0x010D36	decompiled	ghidra corpus	
+0x010141	matches	tests/differential (lifted)	
+0x0101D0	matches	tests/differential (lifted)	
+0x0103BE	matches	tests/differential (lifted)	
+0x01045B	matches	tests/differential (lifted)	
+0x0105E2	matches	tests/differential (lifted)	
+0x010623	matches	tests/differential (lifted)	
+0x010670	matches	tests/differential (lifted)	
+0x0108D8	matches	tests/differential (lifted)	
+0x010A52	matches	tests/differential (lifted)	
+0x010C18	matches	tests/differential (lifted)	
+0x010C36	matches	tests/differential (lifted)	
+0x010CB8	matches	tests/differential (lifted)	
+0x010CFC	matches	tests/differential (lifted)	
+0x010D36	matches	tests/differential (lifted)	
 0x010E16	matches	tests/differential	
-0x010E4D	decompiled	ghidra corpus	
-0x010E85	decompiled	ghidra corpus	
-0x010F10	decompiled	ghidra corpus	
+0x010E4D	matches	tests/differential (lifted)	
+0x010E85	matches	tests/differential (lifted)	
+0x010F10	matches	tests/differential (lifted)	
 0x011005	matches	tests/differential	
-0x011011	decompiled	ghidra corpus	
-0x011045	decompiled	ghidra corpus	
-0x0110A0	decompiled	ghidra corpus	
-0x0110D4	decompiled	ghidra corpus	
-0x011145	decompiled	ghidra corpus	
-0x0111AC	decompiled	ghidra corpus	
-0x0111FA	decompiled	ghidra corpus	
+0x011011	matches	tests/differential (lifted)	
+0x011045	matches	tests/differential (lifted)	
+0x0110A0	matches	tests/differential (lifted)	
+0x0110D4	matches	tests/differential (lifted)	
+0x011145	matches	tests/differential (lifted)	
+0x0111AC	matches	tests/differential (lifted)	
+0x0111FA	matches	tests/differential (lifted)	
 0x011288	matches	tests/differential	
-0x01129B	decompiled	ghidra corpus	
-0x0112CC	decompiled	ghidra corpus	
-0x0113A0	decompiled	ghidra corpus	
-0x0113A6	decompiled	ghidra corpus	
-0x0114B6	decompiled	ghidra corpus	
-0x01150A	decompiled	ghidra corpus	
-0x011609	decompiled	ghidra corpus	
-0x0117DF	decompiled	ghidra corpus	
-0x011E26	decompiled	ghidra corpus	
-0x011E4D	decompiled	ghidra corpus	
-0x011EA9	decompiled	ghidra corpus	
-0x011F49	decompiled	ghidra corpus	
-0x012019	decompiled	ghidra corpus	
+0x01129B	matches	tests/differential (lifted)	
+0x0112CC	matches	tests/differential (lifted)	
+0x0113A0	matches	tests/differential (lifted)	
+0x0113A6	matches	tests/differential (lifted)	
+0x0114B6	matches	tests/differential (lifted)	
+0x01150A	matches	tests/differential (lifted)	
+0x011609	matches	tests/differential (lifted)	
+0x0117DF	matches	tests/differential (lifted)	
+0x011E26	matches	tests/differential (lifted)	
+0x011E4D	matches	tests/differential (lifted)	
+0x011EA9	matches	tests/differential (lifted)	
+0x011F49	matches	tests/differential (lifted)	
+0x012019	matches	tests/differential (lifted)	
 0x012062	matches	tests/differential	
-0x012070	decompiled	ghidra corpus	
-0x0120BA	decompiled	ghidra corpus	
-0x0120F9	decompiled	ghidra corpus	
+0x012070	matches	tests/differential (lifted)	
+0x0120BA	matches	tests/differential (lifted)	
+0x0120F9	matches	tests/differential (lifted)	
 0x01233A	matches	tests/differential	
-0x0123C4	decompiled	ghidra corpus	
-0x0124D0	decompiled	ghidra corpus	
-0x0124EB	decompiled	ghidra corpus	
-0x012511	decompiled	ghidra corpus	
-0x0126E1	decompiled	ghidra corpus	
+0x0123C4	matches	tests/differential (lifted)	
+0x0124D0	matches	tests/differential (lifted)	
+0x0124EB	matches	tests/differential (lifted)	
+0x012511	matches	tests/differential (lifted)	
+0x0126E1	matches	tests/differential (lifted)	
 0x01274A	matches	tests/differential	
-0x01277D	decompiled	ghidra corpus	
-0x0127F6	decompiled	ghidra corpus	
-0x01281C	decompiled	ghidra corpus	
-0x012898	decompiled	ghidra corpus	
-0x012928	decompiled	ghidra corpus	
-0x0129BB	decompiled	ghidra corpus	
-0x012A23	decompiled	ghidra corpus	
-0x012A9A	decompiled	ghidra corpus	
-0x012AE8	decompiled	ghidra corpus	
+0x01277D	matches	tests/differential (lifted)	
+0x0127F6	matches	tests/differential (lifted)	
+0x01281C	matches	tests/differential (lifted)	
+0x012898	matches	tests/differential (lifted)	
+0x012928	matches	tests/differential (lifted)	
+0x0129BB	matches	tests/differential (lifted)	
+0x012A23	matches	tests/differential (lifted)	
+0x012A9A	matches	tests/differential (lifted)	
+0x012AE8	matches	tests/differential (lifted)	
 0x012B58	matches	tests/differential	
-0x012B6B	decompiled	ghidra corpus	
-0x012C6B	decompiled	ghidra corpus	
+0x012B6B	matches	tests/differential (lifted)	
+0x012C6B	matches	tests/differential (lifted)	
 0x012CD8	matches	tests/differential	
-0x012CE5	decompiled	ghidra corpus	
-0x012D2E	decompiled	ghidra corpus	
-0x012D76	decompiled	ghidra corpus	
+0x012CE5	matches	tests/differential (lifted)	
+0x012D2E	matches	tests/differential (lifted)	
+0x012D76	matches	tests/differential (lifted)	
 0x012E6B	matches	tests/differential	
-0x012E98	decompiled	ghidra corpus	
-0x01301E	decompiled	ghidra corpus	
-0x013051	decompiled	ghidra corpus	
-0x013083	decompiled	ghidra corpus	
-0x013278	decompiled	ghidra corpus	
+0x012E98	matches	tests/differential (lifted)	
+0x01301E	matches	tests/differential (lifted)	
+0x013051	matches	tests/differential (lifted)	
+0x013083	matches	tests/differential (lifted)	
+0x013278	matches	tests/differential (lifted)	
 0x01329A	matches	tests/differential	
-0x0132C9	decompiled	ghidra corpus	
-0x01339B	decompiled	ghidra corpus	
-0x0133C0	decompiled	ghidra corpus	
-0x01343D	decompiled	ghidra corpus	
-0x013477	decompiled	ghidra corpus	
-0x013492	decompiled	ghidra corpus	
-0x013502	decompiled	ghidra corpus	
-0x0135C7	decompiled	ghidra corpus	
-0x013600	decompiled	ghidra corpus	
-0x01364B	decompiled	ghidra corpus	
-0x0136C4	decompiled	ghidra corpus	
-0x013787	decompiled	ghidra corpus	
+0x0132C9	matches	tests/differential (lifted)	
+0x01339B	matches	tests/differential (lifted)	
+0x0133C0	matches	tests/differential (lifted)	
+0x01343D	matches	tests/differential (lifted)	
+0x013477	matches	tests/differential (lifted)	
+0x013492	matches	tests/differential (lifted)	
+0x013502	matches	tests/differential (lifted)	
+0x0135C7	matches	tests/differential (lifted)	
+0x013600	matches	tests/differential (lifted)	
+0x01364B	matches	tests/differential (lifted)	
+0x0136C4	matches	tests/differential (lifted)	
+0x013787	matches	tests/differential (lifted)	
 0x0137EB	matches	tests/differential	
-0x0137FD	decompiled	ghidra corpus	
-0x013836	decompiled	ghidra corpus	
-0x01385A	decompiled	ghidra corpus	
-0x0138C4	decompiled	ghidra corpus	
-0x0138F7	decompiled	ghidra corpus	
-0x013A06	decompiled	ghidra corpus	
-0x013A33	decompiled	ghidra corpus	
-0x013C04	decompiled	ghidra corpus	
-0x013EA5	decompiled	ghidra corpus	
+0x0137FD	matches	tests/differential (lifted)	
+0x013836	matches	tests/differential (lifted)	
+0x01385A	matches	tests/differential (lifted)	
+0x0138C4	matches	tests/differential (lifted)	
+0x0138F7	matches	tests/differential (lifted)	
+0x013A06	matches	tests/differential (lifted)	
+0x013A33	matches	tests/differential (lifted)	
+0x013C04	matches	tests/differential (lifted)	
+0x013EA5	matches	tests/differential (lifted)	
 0x013FF4	matches	tests/differential	
-0x014001	decompiled	ghidra corpus	
-0x0141B8	decompiled	ghidra corpus	
-0x0141D4	decompiled	ghidra corpus	
-0x014291	decompiled	ghidra corpus	
-0x01441F	decompiled	ghidra corpus	
+0x014001	matches	tests/differential (lifted)	
+0x0141B8	matches	tests/differential (lifted)	
+0x0141D4	matches	tests/differential (lifted)	
+0x014291	matches	tests/differential (lifted)	
+0x01441F	matches	tests/differential (lifted)	
 0x014543	matches	tests/differential	
 0x014568	matches	tests/differential	
-0x01494E	decompiled	ghidra corpus	
+0x01494E	matches	tests/differential (lifted)	
 0x0149BD	matches	tests/differential	
-0x0149DA	decompiled	ghidra corpus	
+0x0149DA	matches	tests/differential (lifted)	
 0x014A46	matches	tests/differential	
 0x014A4E	matches	tests/differential	
 0x014A5E	matches	tests/differential	
-0x014A6E	decompiled	ghidra corpus	
+0x014A6E	matches	tests/differential (lifted)	
 0x014C09	matches	tests/differential	
 0x014C30	matches	tests/differential	
-0x014C58	decompiled	ghidra corpus	
-0x014DAD	decompiled	ghidra corpus	
+0x014C58	matches	tests/differential (lifted)	
+0x014DAD	matches	tests/differential (lifted)	
 0x014DF4	matches	tests/differential	
-0x014E02	decompiled	ghidra corpus	
-0x014E43	decompiled	ghidra corpus	
+0x014E02	matches	tests/differential (lifted)	
+0x014E43	matches	tests/differential (lifted)	
 0x014F43	matches	tests/differential	
-0x014F51	decompiled	ghidra corpus	
-0x014FE7	decompiled	ghidra corpus	
-0x0150ED	decompiled	ghidra corpus	
-0x0150FF	decompiled	ghidra corpus	
-0x015115	decompiled	ghidra corpus	
+0x014F51	matches	tests/differential (lifted)	
+0x014FE7	matches	tests/differential (lifted)	
+0x0150ED	matches	tests/differential (lifted)	
+0x0150FF	matches	tests/differential (lifted)	
+0x015115	matches	tests/differential (lifted)	
 0x0152E8	matches	tests/differential	
-0x01530E	decompiled	ghidra corpus	
-0x0153B7	decompiled	ghidra corpus	
-0x015557	decompiled	ghidra corpus	
-0x015588	decompiled	ghidra corpus	
+0x01530E	matches	tests/differential (lifted)	
+0x0153B7	matches	tests/differential (lifted)	
+0x015557	matches	tests/differential (lifted)	
+0x015588	matches	tests/differential (lifted)	
 0x0155FE	matches	tests/differential	
-0x015612	decompiled	ghidra corpus	
+0x015612	matches	tests/differential (lifted)	
 0x0156B4	matches	tests/differential	
-0x0156BC	decompiled	ghidra corpus	
-0x015707	decompiled	ghidra corpus	
-0x015768	decompiled	ghidra corpus	
+0x0156BC	matches	tests/differential (lifted)	
+0x015707	matches	tests/differential (lifted)	
+0x015768	matches	tests/differential (lifted)	
 0x015797	matches	tests/differential	
 0x0157A1	matches	tests/differential	
-0x0157AC	decompiled	ghidra corpus	
-0x0157B5	decompiled	ghidra corpus	
-0x0157CC	decompiled	ghidra corpus	
-0x015853	decompiled	ghidra corpus	
-0x015890	decompiled	ghidra corpus	
-0x015913	decompiled	ghidra corpus	
-0x015980	decompiled	ghidra corpus	
-0x0159B3	decompiled	ghidra corpus	
-0x015B6D	decompiled	ghidra corpus	
-0x015BCB	decompiled	ghidra corpus	
+0x0157AC	matches	tests/differential (lifted)	
+0x0157B5	matches	tests/differential (lifted)	
+0x0157CC	matches	tests/differential (lifted)	
+0x015853	matches	tests/differential (lifted)	
+0x015890	matches	tests/differential (lifted)	
+0x015913	matches	tests/differential (lifted)	
+0x015980	matches	tests/differential (lifted)	
+0x0159B3	matches	tests/differential (lifted)	
+0x015B6D	matches	tests/differential (lifted)	
+0x015BCB	matches	tests/differential (lifted)	
 0x015E7E	compiles		calls 0x0157AC, which waits for an interrupt to clear [0x0008]; the differential interpreter has no interrupts, so this cannot be compared there (the earlier matches had no test behind it)
-0x015E89	decompiled	ghidra corpus	
-0x015EAF	decompiled	ghidra corpus	
-0x015ED5	decompiled	ghidra corpus	
-0x015F4C	decompiled	ghidra corpus	
-0x015FC3	decompiled	ghidra corpus	
-0x01602C	decompiled	ghidra corpus	
+0x015E89	matches	tests/differential (lifted)	
+0x015EAF	matches	tests/differential (lifted)	
+0x015ED5	matches	tests/differential (lifted)	
+0x015F4C	matches	tests/differential (lifted)	
+0x015FC3	matches	tests/differential (lifted)	
+0x01602C	matches	tests/differential (lifted)	
 0x0160B7	matches	tests/differential	
-0x0160EE	decompiled	ghidra corpus	
-0x01610D	decompiled	ghidra corpus	
-0x016182	decompiled	ghidra corpus	
-0x0161B5	decompiled	ghidra corpus	
-0x0161F7	decompiled	ghidra corpus	
-0x016207	decompiled	ghidra corpus	
-0x01622D	decompiled	ghidra corpus	
-0x016256	decompiled	ghidra corpus	
-0x01630E	decompiled	ghidra corpus	
-0x0163F2	decompiled	ghidra corpus	
-0x0165E4	decompiled	ghidra corpus	
+0x0160EE	matches	tests/differential (lifted)	
+0x01610D	matches	tests/differential (lifted)	
+0x016182	matches	tests/differential (lifted)	
+0x0161B5	matches	tests/differential (lifted)	
+0x0161F7	matches	tests/differential (lifted)	
+0x016207	matches	tests/differential (lifted)	
+0x01622D	matches	tests/differential (lifted)	
+0x016256	matches	tests/differential (lifted)	
+0x01630E	matches	tests/differential (lifted)	
+0x0163F2	matches	tests/differential (lifted)	
+0x0165E4	matches	tests/differential (lifted)	
 0x01670C	matches	tests/differential	
-0x016723	decompiled	ghidra corpus	
-0x016895	decompiled	ghidra corpus	
+0x016723	matches	tests/differential (lifted)	
+0x016895	matches	tests/differential (lifted)	
 0x016AA3	matches	tests/differential	
-0x016AB5	decompiled	ghidra corpus	
-0x016BA3	decompiled	ghidra corpus	
+0x016AB5	matches	tests/differential (lifted)	
+0x016BA3	matches	tests/differential (lifted)	
 0x016BD3	matches	tests/differential	
-0x016BE1	decompiled	ghidra corpus	
-0x016BFF	decompiled	ghidra corpus	
+0x016BE1	matches	tests/differential (lifted)	
+0x016BFF	matches	tests/differential (lifted)	
 0x016D2A	matches	tests/differential	
-0x016D46	decompiled	ghidra corpus	
+0x016D46	matches	tests/differential (lifted)	
 0x016E61	matches	tests/differential	
-0x016E6D	decompiled	ghidra corpus	
-0x0170AE	decompiled	ghidra corpus	
-0x0170EC	decompiled	ghidra corpus	
-0x0171B6	decompiled	ghidra corpus	
-0x01721F	decompiled	ghidra corpus	
-0x017244	decompiled	ghidra corpus	
-0x0172CB	decompiled	ghidra corpus	
-0x0173AE	decompiled	ghidra corpus	
-0x0173D8	decompiled	ghidra corpus	
-0x017426	decompiled	ghidra corpus	
+0x016E6D	matches	tests/differential (lifted)	
+0x0170AE	matches	tests/differential (lifted)	
+0x0170EC	matches	tests/differential (lifted)	
+0x0171B6	matches	tests/differential (lifted)	
+0x01721F	matches	tests/differential (lifted)	
+0x017244	matches	tests/differential (lifted)	
+0x0172CB	matches	tests/differential (lifted)	
+0x0173AE	matches	tests/differential (lifted)	
+0x0173D8	matches	tests/differential (lifted)	
+0x017426	matches	tests/differential (lifted)	
 0x017497	matches	tests/differential	
 0x0174AB	matches	tests/differential	
 0x0174B9	matches	tests/differential	
@@ -380,72 +380,72 @@ address	status	evidence	note
 0x017518	matches	tests/differential	
 0x017526	matches	tests/differential	
 0x017566	matches	tests/differential	
-0x017DF8	decompiled	ghidra corpus	
-0x017E7F	decompiled	ghidra corpus	
+0x017DF8	matches	tests/differential (lifted)	
+0x017E7F	matches	tests/differential (lifted)	
 0x017F26	matches	tests/differential	
 0x017F34	matches	tests/differential	
-0x017F5A	decompiled	ghidra corpus	
-0x0181DE	decompiled	ghidra corpus	
-0x01821B	decompiled	ghidra corpus	
-0x018271	decompiled	ghidra corpus	
-0x018367	decompiled	ghidra corpus	
-0x0183A4	decompiled	ghidra corpus	
-0x018406	decompiled	ghidra corpus	
+0x017F5A	matches	tests/differential (lifted)	
+0x0181DE	matches	tests/differential (lifted)	
+0x01821B	matches	tests/differential (lifted)	
+0x018271	matches	tests/differential (lifted)	
+0x018367	matches	tests/differential (lifted)	
+0x0183A4	matches	tests/differential (lifted)	
+0x018406	matches	tests/differential (lifted)	
 0x018438	matches	tests/differential	
-0x018469	decompiled	ghidra corpus	
-0x0184E5	decompiled	ghidra corpus	
-0x018643	decompiled	ghidra corpus	
-0x0186EE	decompiled	ghidra corpus	
-0x018744	decompiled	ghidra corpus	
-0x01877B	decompiled	ghidra corpus	
-0x018941	decompiled	ghidra corpus	
-0x018973	decompiled	ghidra corpus	
+0x018469	matches	tests/differential (lifted)	
+0x0184E5	matches	tests/differential (lifted)	
+0x018643	matches	tests/differential (lifted)	
+0x0186EE	matches	tests/differential (lifted)	
+0x018744	matches	tests/differential (lifted)	
+0x01877B	matches	tests/differential (lifted)	
+0x018941	matches	tests/differential (lifted)	
+0x018973	matches	tests/differential (lifted)	
 0x018B53	matches	tests/differential	
-0x018B5C	decompiled	ghidra corpus	
-0x018DE7	decompiled	ghidra corpus	
-0x018E4E	decompiled	ghidra corpus	
-0x018E8C	decompiled	ghidra corpus	
-0x018EE8	decompiled	ghidra corpus	
-0x018F3A	decompiled	ghidra corpus	
-0x019062	decompiled	ghidra corpus	
-0x0190B7	decompiled	ghidra corpus	
-0x0190E6	decompiled	ghidra corpus	
-0x0190FB	decompiled	ghidra corpus	
-0x01911A	decompiled	ghidra corpus	
-0x01916F	decompiled	ghidra corpus	
-0x019194	decompiled	ghidra corpus	
-0x019443	decompiled	ghidra corpus	
-0x019578	decompiled	ghidra corpus	
-0x019633	decompiled	ghidra corpus	
-0x01967A	decompiled	ghidra corpus	
-0x01971F	decompiled	ghidra corpus	
-0x019FAC	decompiled	ghidra corpus	
+0x018B5C	matches	tests/differential (lifted)	
+0x018DE7	matches	tests/differential (lifted)	
+0x018E4E	matches	tests/differential (lifted)	
+0x018E8C	matches	tests/differential (lifted)	
+0x018EE8	matches	tests/differential (lifted)	
+0x018F3A	matches	tests/differential (lifted)	
+0x019062	matches	tests/differential (lifted)	
+0x0190B7	matches	tests/differential (lifted)	
+0x0190E6	matches	tests/differential (lifted)	
+0x0190FB	matches	tests/differential (lifted)	
+0x01911A	matches	tests/differential (lifted)	
+0x01916F	matches	tests/differential (lifted)	
+0x019194	matches	tests/differential (lifted)	
+0x019443	matches	tests/differential (lifted)	
+0x019578	matches	tests/differential (lifted)	
+0x019633	matches	tests/differential (lifted)	
+0x01967A	matches	tests/differential (lifted)	
+0x01971F	matches	tests/differential (lifted)	
+0x019FAC	matches	tests/differential (lifted)	
 0x019FEE	matches	tests/differential	
-0x01A010	decompiled	ghidra corpus	
-0x01A066	decompiled	ghidra corpus	
-0x01A07A	decompiled	ghidra corpus	
+0x01A010	matches	tests/differential (lifted)	
+0x01A066	matches	tests/differential (lifted)	
+0x01A07A	matches	tests/differential (lifted)	
 0x01A107	matches	tests/differential	
-0x01A10F	decompiled	ghidra corpus	
-0x01A145	decompiled	ghidra corpus	
-0x01A1C7	decompiled	ghidra corpus	
-0x01A1EB	decompiled	ghidra corpus	
-0x01A215	decompiled	ghidra corpus	
-0x01A224	decompiled	ghidra corpus	
-0x01A233	decompiled	ghidra corpus	
-0x01A243	decompiled	ghidra corpus	
-0x01A266	decompiled	ghidra corpus	
+0x01A10F	matches	tests/differential (lifted)	
+0x01A145	matches	tests/differential (lifted)	
+0x01A1C7	matches	tests/differential (lifted)	
+0x01A1EB	matches	tests/differential (lifted)	
+0x01A215	matches	tests/differential (lifted)	
+0x01A224	matches	tests/differential (lifted)	
+0x01A233	matches	tests/differential (lifted)	
+0x01A243	matches	tests/differential (lifted)	
+0x01A266	matches	tests/differential (lifted)	
 0x01A2CB	matches	tests/differential	
-0x01A2E3	decompiled	ghidra corpus	
+0x01A2E3	matches	tests/differential (lifted)	
 0x01A30B	matches	tests/differential	
-0x01A360	decompiled	ghidra corpus	
+0x01A360	matches	tests/differential (lifted)	
 0x01A388	matches	tests/differential	
 0x01A396	matches	tests/differential	
 0x01A3A4	matches	tests/differential	
 0x01A3B5	matches	tests/differential	
 0x01A3C6	matches	tests/differential	
-0x01A546	decompiled	ghidra corpus	
-0x01A565	decompiled	ghidra corpus	
-0x01A5A9	decompiled	ghidra corpus	
+0x01A546	matches	tests/differential (lifted)	
+0x01A565	matches	tests/differential (lifted)	
+0x01A5A9	matches	tests/differential (lifted)	
 0x01A60E	matches	tests/differential	
 0x01A618	matches	tests/differential	
 0x01A62A	matches	tests/differential	
@@ -453,55 +453,55 @@ address	status	evidence	note
 0x01A67B	matches	tests/differential	
 0x01A68C	matches	tests/differential	
 0x01A6B0	matches	tests/differential	
-0x01A6E9	decompiled	ghidra corpus	
+0x01A6E9	matches	tests/differential (lifted)	
 0x01A8EF	matches	tests/differential	
 0x01A900	matches	tests/differential	
-0x01A912	decompiled	ghidra corpus	
+0x01A912	matches	tests/differential (lifted)	
 0x01A94B	matches	tests/differential	
-0x01A954	decompiled	ghidra corpus	
-0x01A96E	decompiled	ghidra corpus	
-0x01ABEE	decompiled	ghidra corpus	
-0x01AC15	decompiled	ghidra corpus	
-0x01AE84	decompiled	ghidra corpus	
-0x01AF19	decompiled	ghidra corpus	
+0x01A954	matches	tests/differential (lifted)	
+0x01A96E	matches	tests/differential (lifted)	
+0x01ABEE	matches	tests/differential (lifted)	
+0x01AC15	matches	tests/differential (lifted)	
+0x01AE84	matches	tests/differential (lifted)	
+0x01AF19	matches	tests/differential (lifted)	
 0x01AF4E	matches	tests/differential	
-0x01AF5C	decompiled	ghidra corpus	
-0x01AFD1	decompiled	ghidra corpus	
-0x01B042	decompiled	ghidra corpus	
-0x01B08D	decompiled	ghidra corpus	
-0x01B104	decompiled	ghidra corpus	
-0x01B15E	decompiled	ghidra corpus	
-0x01B19C	decompiled	ghidra corpus	
-0x01B1D8	decompiled	ghidra corpus	
-0x01B2FD	decompiled	ghidra corpus	
-0x01B336	decompiled	ghidra corpus	
-0x01B35C	decompiled	ghidra corpus	
-0x01B390	decompiled	ghidra corpus	
-0x01B47C	decompiled	ghidra corpus	
-0x01B4B5	decompiled	ghidra corpus	
-0x01B503	decompiled	ghidra corpus	
-0x01B57B	decompiled	ghidra corpus	
-0x01B5F0	decompiled	ghidra corpus	
+0x01AF5C	matches	tests/differential (lifted)	
+0x01AFD1	matches	tests/differential (lifted)	
+0x01B042	matches	tests/differential (lifted)	
+0x01B08D	matches	tests/differential (lifted)	
+0x01B104	matches	tests/differential (lifted)	
+0x01B15E	matches	tests/differential (lifted)	
+0x01B19C	matches	tests/differential (lifted)	
+0x01B1D8	matches	tests/differential (lifted)	
+0x01B2FD	matches	tests/differential (lifted)	
+0x01B336	matches	tests/differential (lifted)	
+0x01B35C	matches	tests/differential (lifted)	
+0x01B390	matches	tests/differential (lifted)	
+0x01B47C	matches	tests/differential (lifted)	
+0x01B4B5	matches	tests/differential (lifted)	
+0x01B503	matches	tests/differential (lifted)	
+0x01B57B	matches	tests/differential (lifted)	
+0x01B5F0	matches	tests/differential (lifted)	
 0x01B6A8	matches	tests/differential	
 0x01B6B1	matches	tests/differential	
-0x01B6BE	decompiled	ghidra corpus	
+0x01B6BE	matches	tests/differential (lifted)	
 0x01B6E2	matches	tests/differential	
-0x01B6EB	decompiled	ghidra corpus	
-0x01B70C	decompiled	ghidra corpus	
-0x01B823	decompiled	ghidra corpus	
-0x01BCF6	decompiled	ghidra corpus	
+0x01B6EB	matches	tests/differential (lifted)	
+0x01B70C	matches	tests/differential (lifted)	
+0x01B823	matches	tests/differential (lifted)	
+0x01BCF6	matches	tests/differential (lifted)	
 0x01BD3D	matches	tests/differential	
 0x01BD54	matches	tests/differential	
-0x01BD5E	decompiled	ghidra corpus	
-0x01BF43	decompiled	ghidra corpus	
+0x01BD5E	matches	tests/differential (lifted)	
+0x01BF43	matches	tests/differential (lifted)	
 0x01C137	matches	tests/differential	
 0x01C1A6	matches	tests/differential	
 0x01C1FE	matches	tests/differential	
 0x01C278	matches	tests/differential	
-0x01C2B0	decompiled	ghidra corpus	
+0x01C2B0	matches	tests/differential (lifted)	
 0x01C42B	matches	tests/differential	
 0x01C442	matches	tests/differential	
-0x01C478	decompiled	ghidra corpus	
+0x01C478	matches	tests/differential (lifted)	
 0x01C496	matches	tests/differential	
 0x01C4A5	matches	tests/differential	
 0x01C4FD	matches	tests/differential	
@@ -512,9 +512,9 @@ address	status	evidence	note
 0x01C709	matches	tests/differential	
 0x01C710	matches	tests/differential	
 0x01C774	matches	tests/differential	
-0x01C7D1	decompiled	ghidra corpus	
-0x01C861	decompiled	ghidra corpus	
-0x01C87C	decompiled	ghidra corpus	
+0x01C7D1	matches	tests/differential (lifted)	
+0x01C861	matches	tests/differential (lifted)	
+0x01C87C	matches	tests/differential (lifted)	
 0x01C8E0	matches	tests/differential	
 0x01C904	matches	tests/differential	
 0x01C91C	matches	tests/differential	
@@ -525,118 +525,118 @@ address	status	evidence	note
 0x01C98E	matches	tests/differential	
 0x01C997	matches	tests/differential	
 0x01C9AF	matches	tests/differential	
-0x01C9B4	decompiled	ghidra corpus	
-0x01CACA	decompiled	ghidra corpus	
+0x01C9B4	matches	tests/differential (lifted)	
+0x01CACA	matches	tests/differential (lifted)	
 0x01CCB6	matches	tests/differential	
-0x01CCBB	decompiled	ghidra corpus	
-0x01CCDC	decompiled	ghidra corpus	
-0x01CD5F	decompiled	ghidra corpus	
-0x01CE11	decompiled	ghidra corpus	
-0x01CE5C	decompiled	ghidra corpus	
-0x01CF63	decompiled	ghidra corpus	
-0x01CFDB	decompiled	ghidra corpus	
-0x01D02D	decompiled	ghidra corpus	
-0x01D0EF	decompiled	ghidra corpus	
-0x01D123	decompiled	ghidra corpus	
-0x01D13A	decompiled	ghidra corpus	
+0x01CCBB	matches	tests/differential (lifted)	
+0x01CCDC	matches	tests/differential (lifted)	
+0x01CD5F	matches	tests/differential (lifted)	
+0x01CE11	matches	tests/differential (lifted)	
+0x01CE5C	matches	tests/differential (lifted)	
+0x01CF63	matches	tests/differential (lifted)	
+0x01CFDB	matches	tests/differential (lifted)	
+0x01D02D	matches	tests/differential (lifted)	
+0x01D0EF	matches	tests/differential (lifted)	
+0x01D123	matches	tests/differential (lifted)	
+0x01D13A	matches	tests/differential (lifted)	
 0x01D216	matches	tests/differential	
 0x01D21B	matches	tests/differential	
-0x01D228	decompiled	ghidra corpus	
+0x01D228	matches	tests/differential (lifted)	
 0x01D238	matches	tests/differential	
-0x01D241	decompiled	ghidra corpus	
-0x01D257	decompiled	ghidra corpus	
-0x01D2F2	decompiled	ghidra corpus	
-0x01D308	decompiled	ghidra corpus	
-0x01D327	decompiled	ghidra corpus	
-0x01D38B	decompiled	ghidra corpus	
-0x01D4D9	decompiled	ghidra corpus	
-0x01D59C	decompiled	ghidra corpus	
-0x01D5C3	decompiled	ghidra corpus	
-0x01D63B	decompiled	ghidra corpus	
+0x01D241	matches	tests/differential (lifted)	
+0x01D257	matches	tests/differential (lifted)	
+0x01D2F2	matches	tests/differential (lifted)	
+0x01D308	matches	tests/differential (lifted)	
+0x01D327	matches	tests/differential (lifted)	
+0x01D38B	matches	tests/differential (lifted)	
+0x01D4D9	matches	tests/differential (lifted)	
+0x01D59C	matches	tests/differential (lifted)	
+0x01D5C3	matches	tests/differential (lifted)	
+0x01D63B	matches	tests/differential (lifted)	
 0x01D77D	matches	tests/differential	
-0x01D785	decompiled	ghidra corpus	
-0x01D79F	decompiled	ghidra corpus	
-0x01D901	decompiled	ghidra corpus	
-0x01DDBD	decompiled	ghidra corpus	
-0x01DFDE	decompiled	ghidra corpus	
-0x01E00E	decompiled	ghidra corpus	
-0x01E036	decompiled	ghidra corpus	
-0x01E0CF	decompiled	ghidra corpus	
-0x01E10B	decompiled	ghidra corpus	
-0x01E117	decompiled	ghidra corpus	
-0x01E24C	decompiled	ghidra corpus	
-0x01E2B5	decompiled	ghidra corpus	
-0x01E30C	decompiled	ghidra corpus	
-0x01E333	decompiled	ghidra corpus	
-0x01E378	decompiled	ghidra corpus	
-0x01E3E9	decompiled	ghidra corpus	
-0x01E422	decompiled	ghidra corpus	
+0x01D785	compiles		lifted, not proven: waits
+0x01D79F	matches	tests/differential (lifted)	
+0x01D901	matches	tests/differential (lifted)	
+0x01DDBD	matches	tests/differential (lifted)	
+0x01DFDE	matches	tests/differential (lifted)	
+0x01E00E	matches	tests/differential (lifted)	
+0x01E036	matches	tests/differential (lifted)	
+0x01E0CF	matches	tests/differential (lifted)	
+0x01E10B	matches	tests/differential (lifted)	
+0x01E117	matches	tests/differential (lifted)	
+0x01E24C	matches	tests/differential (lifted)	
+0x01E2B5	matches	tests/differential (lifted)	
+0x01E30C	matches	tests/differential (lifted)	
+0x01E333	matches	tests/differential (lifted)	
+0x01E378	matches	tests/differential (lifted)	
+0x01E3E9	matches	tests/differential (lifted)	
+0x01E422	matches	tests/differential (lifted)	
 0x01E467	matches	tests/differential	
-0x01E474	decompiled	ghidra corpus	
-0x01E4AD	decompiled	ghidra corpus	
-0x01E5C4	decompiled	ghidra corpus	
-0x01E708	decompiled	ghidra corpus	
-0x01E7B3	decompiled	ghidra corpus	
-0x01E819	decompiled	ghidra corpus	
-0x01E8BC	decompiled	ghidra corpus	
-0x01E90E	decompiled	ghidra corpus	
-0x01E92F	decompiled	ghidra corpus	
-0x01E96D	decompiled	ghidra corpus	
-0x01E98F	decompiled	ghidra corpus	
+0x01E474	matches	tests/differential (lifted)	
+0x01E4AD	matches	tests/differential (lifted)	
+0x01E5C4	matches	tests/differential (lifted)	
+0x01E708	matches	tests/differential (lifted)	
+0x01E7B3	matches	tests/differential (lifted)	
+0x01E819	matches	tests/differential (lifted)	
+0x01E8BC	matches	tests/differential (lifted)	
+0x01E90E	matches	tests/differential (lifted)	
+0x01E92F	matches	tests/differential (lifted)	
+0x01E96D	matches	tests/differential (lifted)	
+0x01E98F	matches	tests/differential (lifted)	
 0x01E9BE	matches	tests/differential	
-0x01E9C9	decompiled	ghidra corpus	
-0x01EBBB	decompiled	ghidra corpus	
-0x01EBEF	decompiled	ghidra corpus	
-0x01EC17	decompiled	ghidra corpus	
-0x01EC9D	decompiled	ghidra corpus	
-0x01ECBF	decompiled	ghidra corpus	
+0x01E9C9	matches	tests/differential (lifted)	
+0x01EBBB	matches	tests/differential (lifted)	
+0x01EBEF	matches	tests/differential (lifted)	
+0x01EC17	matches	tests/differential (lifted)	
+0x01EC9D	matches	tests/differential (lifted)	
+0x01ECBF	matches	tests/differential (lifted)	
 0x01ED63	matches	tests/differential	
-0x01ED86	decompiled	ghidra corpus	
-0x01EE04	decompiled	ghidra corpus	
-0x01EF1E	decompiled	ghidra corpus	
-0x01EF80	decompiled	ghidra corpus	
-0x01EFB4	decompiled	ghidra corpus	
-0x01F03A	decompiled	ghidra corpus	
-0x01F182	decompiled	ghidra corpus	
-0x01F1D0	decompiled	ghidra corpus	
+0x01ED86	matches	tests/differential (lifted)	
+0x01EE04	matches	tests/differential (lifted)	
+0x01EF1E	matches	tests/differential (lifted)	
+0x01EF80	matches	tests/differential (lifted)	
+0x01EFB4	matches	tests/differential (lifted)	
+0x01F03A	matches	tests/differential (lifted)	
+0x01F182	matches	tests/differential (lifted)	
+0x01F1D0	matches	tests/differential (lifted)	
 0x01F204	matches	tests/differential	
-0x01F212	decompiled	ghidra corpus	
-0x01F296	decompiled	ghidra corpus	
-0x01F33A	decompiled	ghidra corpus	
-0x01F405	decompiled	ghidra corpus	
-0x01F4CF	decompiled	ghidra corpus	
-0x01F595	decompiled	ghidra corpus	
+0x01F212	matches	tests/differential (lifted)	
+0x01F296	matches	tests/differential (lifted)	
+0x01F33A	matches	tests/differential (lifted)	
+0x01F405	matches	tests/differential (lifted)	
+0x01F4CF	matches	tests/differential (lifted)	
+0x01F595	matches	tests/differential (lifted)	
 0x01F5C0	matches	tests/differential	
-0x01F5CE	decompiled	ghidra corpus	
-0x01F61A	decompiled	ghidra corpus	
-0x01F712	decompiled	ghidra corpus	
-0x01F738	decompiled	ghidra corpus	
-0x01F783	decompiled	ghidra corpus	
-0x01F896	decompiled	ghidra corpus	
-0x01F937	decompiled	ghidra corpus	
-0x01F961	decompiled	ghidra corpus	
-0x01F9BE	decompiled	ghidra corpus	
+0x01F5CE	matches	tests/differential (lifted)	
+0x01F61A	matches	tests/differential (lifted)	
+0x01F712	matches	tests/differential (lifted)	
+0x01F738	matches	tests/differential (lifted)	
+0x01F783	matches	tests/differential (lifted)	
+0x01F896	matches	tests/differential (lifted)	
+0x01F937	matches	tests/differential (lifted)	
+0x01F961	matches	tests/differential (lifted)	
+0x01F9BE	matches	tests/differential (lifted)	
 0x01F9CA	matches	tests/differential	
-0x01F9D3	decompiled	ghidra corpus	
-0x01FA1C	decompiled	ghidra corpus	
-0x01FACB	decompiled	ghidra corpus	
+0x01F9D3	matches	tests/differential (lifted)	
+0x01FA1C	matches	tests/differential (lifted)	
+0x01FACB	matches	tests/differential (lifted)	
 0x01FAFB	matches	tests/differential	
-0x01FB09	decompiled	ghidra corpus	
-0x01FB3A	decompiled	ghidra corpus	
-0x01FB7D	decompiled	ghidra corpus	
+0x01FB09	matches	tests/differential (lifted)	
+0x01FB3A	matches	tests/differential (lifted)	
+0x01FB7D	matches	tests/differential (lifted)	
 0x01FBEE	matches	tests/differential	
-0x01FBFC	decompiled	ghidra corpus	
-0x01FC5E	decompiled	ghidra corpus	
-0x01FC70	decompiled	ghidra corpus	
-0x01FC86	decompiled	ghidra corpus	
-0x01FD30	decompiled	ghidra corpus	
-0x01FD58	decompiled	ghidra corpus	
+0x01FBFC	matches	tests/differential (lifted)	
+0x01FC5E	matches	tests/differential (lifted)	
+0x01FC70	matches	tests/differential (lifted)	
+0x01FC86	matches	tests/differential (lifted)	
+0x01FD30	matches	tests/differential (lifted)	
+0x01FD58	matches	tests/differential (lifted)	
 0x01FD68	matches	tests/differential	
-0x01FD9B	decompiled	ghidra corpus	
-0x01FDCC	decompiled	ghidra corpus	
-0x01FE1A	decompiled	ghidra corpus	
+0x01FD9B	matches	tests/differential (lifted)	
+0x01FDCC	matches	tests/differential (lifted)	
+0x01FE1A	matches	tests/differential (lifted)	
 0x01FE8D	matches	tests/differential	
-0x01FEA1	decompiled	ghidra corpus	
+0x01FEA1	matches	tests/differential (lifted)	
 0x01FEC0	matches	tests/differential	
 0x01FED6	matches	tests/differential	
 0x01FEF0	decompiled	ghidra corpus	
@@ -644,230 +644,230 @@ address	status	evidence	note
 0x01FEFB	decompiled	ghidra corpus	
 0x01FEFD	matches	tests/differential	
 0x01FF22	matches	tests/differential	
-0x01FF33	decompiled	ghidra corpus	
+0x01FF33	matches	tests/differential (lifted)	
 0x01FF53	matches	tests/differential	
-0x01FF68	decompiled	ghidra corpus	
-0x01FF9F	decompiled	ghidra corpus	
-0x020000	decompiled	ghidra corpus	
-0x0200FD	decompiled	ghidra corpus	
-0x02012B	decompiled	ghidra corpus	
-0x020154	decompiled	ghidra corpus	
-0x02017A	decompiled	ghidra corpus	
-0x020427	decompiled	ghidra corpus	
-0x020481	decompiled	ghidra corpus	
-0x02053C	decompiled	ghidra corpus	
-0x020678	decompiled	ghidra corpus	
-0x0206D2	decompiled	ghidra corpus	
-0x0206F3	decompiled	ghidra corpus	
-0x020704	decompiled	ghidra corpus	
-0x020723	decompiled	ghidra corpus	
-0x020779	decompiled	ghidra corpus	
-0x0207A6	decompiled	ghidra corpus	
-0x0208A1	decompiled	ghidra corpus	
+0x01FF68	matches	tests/differential (lifted)	
+0x01FF9F	matches	tests/differential (lifted)	
+0x020000	matches	tests/differential (lifted)	
+0x0200FD	matches	tests/differential (lifted)	
+0x02012B	matches	tests/differential (lifted)	
+0x020154	matches	tests/differential (lifted)	
+0x02017A	matches	tests/differential (lifted)	
+0x020427	matches	tests/differential (lifted)	
+0x020481	matches	tests/differential (lifted)	
+0x02053C	matches	tests/differential (lifted)	
+0x020678	matches	tests/differential (lifted)	
+0x0206D2	matches	tests/differential (lifted)	
+0x0206F3	matches	tests/differential (lifted)	
+0x020704	matches	tests/differential (lifted)	
+0x020723	matches	tests/differential (lifted)	
+0x020779	matches	tests/differential (lifted)	
+0x0207A6	matches	tests/differential (lifted)	
+0x0208A1	matches	tests/differential (lifted)	
 0x0208E1	matches	tests/differential	
-0x0208EB	decompiled	ghidra corpus	
-0x020974	decompiled	ghidra corpus	
-0x020990	decompiled	ghidra corpus	
-0x0209AB	decompiled	ghidra corpus	
-0x020A35	decompiled	ghidra corpus	
-0x020B5F	decompiled	ghidra corpus	
-0x020B76	decompiled	ghidra corpus	
+0x0208EB	matches	tests/differential (lifted)	
+0x020974	matches	tests/differential (lifted)	
+0x020990	matches	tests/differential (lifted)	
+0x0209AB	matches	tests/differential (lifted)	
+0x020A35	matches	tests/differential (lifted)	
+0x020B5F	matches	tests/differential (lifted)	
+0x020B76	matches	tests/differential (lifted)	
 0x020D74	matches	tests/differential	
-0x020D7D	decompiled	ghidra corpus	
-0x020DC0	decompiled	ghidra corpus	
-0x020DFA	decompiled	ghidra corpus	
-0x020E2A	decompiled	ghidra corpus	
-0x020ED2	decompiled	ghidra corpus	
+0x020D7D	matches	tests/differential (lifted)	
+0x020DC0	matches	tests/differential (lifted)	
+0x020DFA	matches	tests/differential (lifted)	
+0x020E2A	matches	tests/differential (lifted)	
+0x020ED2	matches	tests/differential (lifted)	
 0x020F26	matches	tests/differential	
-0x020F58	decompiled	ghidra corpus	
+0x020F58	matches	tests/differential (lifted)	
 0x02103D	matches	tests/differential	
-0x02109D	decompiled	ghidra corpus	
+0x02109D	matches	tests/differential (lifted)	
 0x02111E	matches	tests/differential	
 0x0211FF	matches	tests/differential	
 0x0212AC	matches	tests/differential	
-0x0212BB	decompiled	ghidra corpus	
-0x0212CC	decompiled	ghidra corpus	
-0x021338	decompiled	ghidra corpus	
-0x0213B4	decompiled	ghidra corpus	
-0x021550	decompiled	ghidra corpus	
-0x0217D5	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
-0x0217F2	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
+0x0212BB	matches	tests/differential (lifted)	
+0x0212CC	matches	tests/differential (lifted)	
+0x021338	matches	tests/differential (lifted)	
+0x0213B4	matches	tests/differential (lifted)	
+0x021550	matches	tests/differential (lifted)	
+0x0217D5	matches	tests/differential (lifted)	
+0x0217F2	matches	tests/differential (lifted)	
 0x021816	matches	tests/differential	
 0x02181C	matches	tests/differential	
-0x021825	decompiled	ghidra corpus	
-0x021886	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
+0x021825	matches	tests/differential (lifted)	
+0x021886	matches	tests/differential (lifted)	
 0x0218B4	matches	tests/differential	
-0x0218C2	decompiled	ghidra corpus	
-0x0218EF	decompiled	ghidra corpus	
-0x0219AF	decompiled	ghidra corpus	
-0x021A90	decompiled	ghidra corpus	
+0x0218C2	matches	tests/differential (lifted)	
+0x0218EF	matches	tests/differential (lifted)	
+0x0219AF	matches	tests/differential (lifted)	
+0x021A90	matches	tests/differential (lifted)	
 0x021B92	matches	tests/differential	
-0x021B9E	decompiled	ghidra corpus	
-0x021BF0	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
-0x021C11	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
-0x021C56	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
-0x021C7C	decompiled	ghidra corpus	
+0x021B9E	matches	tests/differential (lifted)	
+0x021BF0	matches	tests/differential (lifted)	
+0x021C11	matches	tests/differential (lifted)	
+0x021C56	matches	tests/differential (lifted)	
+0x021C7C	matches	tests/differential (lifted)	
 0x021DDF	matches	tests/differential	
-0x021DEF	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
-0x021E06	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
-0x021E27	decompiled	ghidra corpus	
+0x021DEF	matches	tests/differential (lifted)	
+0x021E06	matches	tests/differential (lifted)	
+0x021E27	matches	tests/differential (lifted)	
 0x021EB3	matches	tests/differential	
-0x021EBC	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
-0x021EE8	decompiled	ghidra corpus	activity handler removed: unused, wrong ABI (dropped the callee arguments Ghidra lost); needs a rebuild against the disassembly
-0x021F15	decompiled	ghidra corpus	
-0x021FBD	decompiled	ghidra corpus	
-0x022019	decompiled	ghidra corpus	
-0x022068	decompiled	ghidra corpus	
-0x0220A7	decompiled	ghidra corpus	
-0x02212B	decompiled	ghidra corpus	
+0x021EBC	matches	tests/differential (lifted)	
+0x021EE8	matches	tests/differential (lifted)	
+0x021F15	matches	tests/differential (lifted)	
+0x021FBD	matches	tests/differential (lifted)	
+0x022019	matches	tests/differential (lifted)	
+0x022068	matches	tests/differential (lifted)	
+0x0220A7	matches	tests/differential (lifted)	
+0x02212B	matches	tests/differential (lifted)	
 0x02215B	matches	tests/differential	
-0x022169	decompiled	ghidra corpus	
-0x02229B	decompiled	ghidra corpus	
-0x022309	decompiled	ghidra corpus	
-0x02238D	decompiled	ghidra corpus	
-0x0223C4	decompiled	ghidra corpus	
-0x022408	decompiled	ghidra corpus	
-0x022427	decompiled	ghidra corpus	
-0x02246C	decompiled	ghidra corpus	
-0x0224CC	decompiled	ghidra corpus	
-0x0225AA	decompiled	ghidra corpus	
-0x0225CB	decompiled	ghidra corpus	
+0x022169	matches	tests/differential (lifted)	
+0x02229B	matches	tests/differential (lifted)	
+0x022309	matches	tests/differential (lifted)	
+0x02238D	matches	tests/differential (lifted)	
+0x0223C4	matches	tests/differential (lifted)	
+0x022408	matches	tests/differential (lifted)	
+0x022427	matches	tests/differential (lifted)	
+0x02246C	matches	tests/differential (lifted)	
+0x0224CC	matches	tests/differential (lifted)	
+0x0225AA	matches	tests/differential (lifted)	
+0x0225CB	matches	tests/differential (lifted)	
 0x0225DC	matches	tests/differential	
-0x0225E5	decompiled	ghidra corpus	
-0x022608	decompiled	ghidra corpus	
-0x022673	decompiled	ghidra corpus	
-0x0228EF	decompiled	ghidra corpus	
-0x0229F3	decompiled	ghidra corpus	
-0x022A0D	decompiled	ghidra corpus	
+0x0225E5	matches	tests/differential (lifted)	
+0x022608	matches	tests/differential (lifted)	
+0x022673	matches	tests/differential (lifted)	
+0x0228EF	matches	tests/differential (lifted)	
+0x0229F3	matches	tests/differential (lifted)	
+0x022A0D	matches	tests/differential (lifted)	
 0x022A55	matches	tests/differential	
 0x022A5E	matches	tests/differential	
-0x022A67	decompiled	ghidra corpus	
-0x022A7F	decompiled	ghidra corpus	
-0x022C70	decompiled	ghidra corpus	
+0x022A67	matches	tests/differential (lifted)	
+0x022A7F	matches	tests/differential (lifted)	
+0x022C70	matches	tests/differential (lifted)	
 0x022CF3	matches	tests/differential	
-0x022D0F	decompiled	ghidra corpus	
-0x022EAD	decompiled	ghidra corpus	
-0x022EBF	decompiled	ghidra corpus	
-0x022EE0	decompiled	ghidra corpus	
+0x022D0F	matches	tests/differential (lifted)	
+0x022EAD	matches	tests/differential (lifted)	
+0x022EBF	matches	tests/differential (lifted)	
+0x022EE0	matches	tests/differential (lifted)	
 0x022EF1	matches	tests/differential	
-0x022EFA	decompiled	ghidra corpus	
-0x022F2C	decompiled	ghidra corpus	
-0x022F5F	decompiled	ghidra corpus	
-0x02311C	decompiled	ghidra corpus	
-0x0231CF	decompiled	ghidra corpus	
+0x022EFA	matches	tests/differential (lifted)	
+0x022F2C	matches	tests/differential (lifted)	
+0x022F5F	matches	tests/differential (lifted)	
+0x02311C	matches	tests/differential (lifted)	
+0x0231CF	matches	tests/differential (lifted)	
 0x023207	matches	tests/differential	
-0x023214	decompiled	ghidra corpus	
+0x023214	matches	tests/differential (lifted)	
 0x023238	matches	tests/differential	
 0x023241	matches	tests/differential	
-0x02324A	decompiled	ghidra corpus	
+0x02324A	matches	tests/differential (lifted)	
 0x0232BD	matches	tests/differential	
-0x0232CA	decompiled	ghidra corpus	
-0x02350D	decompiled	ghidra corpus	
-0x023552	decompiled	ghidra corpus	
-0x02357A	decompiled	ghidra corpus	
-0x0235C3	decompiled	ghidra corpus	
+0x0232CA	matches	tests/differential (lifted)	
+0x02350D	matches	tests/differential (lifted)	
+0x023552	matches	tests/differential (lifted)	
+0x02357A	matches	tests/differential (lifted)	
+0x0235C3	matches	tests/differential (lifted)	
 0x023601	matches	tests/differential	
-0x02360A	decompiled	ghidra corpus	
+0x02360A	matches	tests/differential (lifted)	
 0x0236BB	matches	tests/differential	
-0x0236D9	decompiled	ghidra corpus	
-0x023704	decompiled	ghidra corpus	
-0x023748	decompiled	ghidra corpus	
-0x023809	decompiled	ghidra corpus	
+0x0236D9	matches	tests/differential (lifted)	
+0x023704	matches	tests/differential (lifted)	
+0x023748	matches	tests/differential (lifted)	
+0x023809	matches	tests/differential (lifted)	
 0x0238F6	matches	tests/differential	
-0x02391F	decompiled	ghidra corpus	
-0x02395F	decompiled	ghidra corpus	
+0x02391F	matches	tests/differential (lifted)	
+0x02395F	matches	tests/differential (lifted)	
 0x023988	matches	tests/differential	
-0x023991	decompiled	ghidra corpus	
-0x0239B8	decompiled	ghidra corpus	
-0x023A7F	decompiled	ghidra corpus	
-0x023B9C	decompiled	ghidra corpus	
-0x023BE8	decompiled	ghidra corpus	
-0x023C9A	decompiled	ghidra corpus	
+0x023991	matches	tests/differential (lifted)	
+0x0239B8	matches	tests/differential (lifted)	
+0x023A7F	matches	tests/differential (lifted)	
+0x023B9C	matches	tests/differential (lifted)	
+0x023BE8	matches	tests/differential (lifted)	
+0x023C9A	matches	tests/differential (lifted)	
 0x023C9F	matches	tests/differential	
 0x023CAD	matches	tests/differential	
 0x023CC1	matches	tests/differential	
-0x023D14	decompiled	ghidra corpus	
+0x023D14	matches	tests/differential (lifted)	
 0x023D42	matches	tests/differential	
-0x023D5C	decompiled	ghidra corpus	
-0x023D9A	decompiled	ghidra corpus	
-0x023DC4	decompiled	ghidra corpus	
+0x023D5C	matches	tests/differential (lifted)	
+0x023D9A	matches	tests/differential (lifted)	
+0x023DC4	matches	tests/differential (lifted)	
 0x023E46	matches	tests/differential	
-0x023E69	decompiled	ghidra corpus	
+0x023E69	matches	tests/differential (lifted)	
 0x023E9B	matches	tests/differential	
-0x023EC3	decompiled	ghidra corpus	
-0x023EF3	decompiled	ghidra corpus	
+0x023EC3	matches	tests/differential (lifted)	
+0x023EF3	matches	tests/differential (lifted)	
 0x023F69	matches	tests/differential	
 0x023F88	matches	tests/differential	
-0x023FBF	decompiled	ghidra corpus	
-0x023FE6	decompiled	ghidra corpus	
-0x024001	decompiled	ghidra corpus	
-0x024032	decompiled	ghidra corpus	
-0x02405D	decompiled	ghidra corpus	
-0x0240CA	decompiled	ghidra corpus	
-0x024153	decompiled	ghidra corpus	
-0x024202	decompiled	ghidra corpus	
+0x023FBF	matches	tests/differential (lifted)	
+0x023FE6	matches	tests/differential (lifted)	
+0x024001	matches	tests/differential (lifted)	
+0x024032	matches	tests/differential (lifted)	
+0x02405D	matches	tests/differential (lifted)	
+0x0240CA	matches	tests/differential (lifted)	
+0x024153	matches	tests/differential (lifted)	
+0x024202	matches	tests/differential (lifted)	
 0x0242AE	matches	tests/differential	
 0x0242F1	matches	tests/differential	
-0x024334	decompiled	ghidra corpus	
+0x024334	matches	tests/differential (lifted)	
 0x024364	matches	tests/differential	
 0x02436B	matches	tests/differential	
 0x024393	matches	tests/differential	
-0x0243B9	decompiled	ghidra corpus	
-0x024406	decompiled	ghidra corpus	
+0x0243B9	matches	tests/differential (lifted)	
+0x024406	matches	tests/differential (lifted)	
 0x024431	matches	tests/differential	
-0x02443F	decompiled	ghidra corpus	
-0x0244D3	decompiled	ghidra corpus	
-0x02453A	decompiled	ghidra corpus	
-0x024563	decompiled	ghidra corpus	
+0x02443F	matches	tests/differential (lifted)	
+0x0244D3	matches	tests/differential (lifted)	
+0x02453A	matches	tests/differential (lifted)	
+0x024563	matches	tests/differential (lifted)	
 0x02469C	matches	tests/differential	
-0x0246A5	decompiled	ghidra corpus	
-0x0246EC	decompiled	ghidra corpus	
-0x0247C1	decompiled	ghidra corpus	
+0x0246A5	matches	tests/differential (lifted)	
+0x0246EC	matches	tests/differential (lifted)	
+0x0247C1	matches	tests/differential (lifted)	
 0x0247FC	matches	tests/differential	
-0x02480A	decompiled	ghidra corpus	
-0x02483A	decompiled	ghidra corpus	
-0x024895	decompiled	ghidra corpus	
-0x0248A4	decompiled	ghidra corpus	
-0x02490D	decompiled	ghidra corpus	
+0x02480A	matches	tests/differential (lifted)	
+0x02483A	matches	tests/differential (lifted)	
+0x024895	matches	tests/differential (lifted)	
+0x0248A4	matches	tests/differential (lifted)	
+0x02490D	matches	tests/differential (lifted)	
 0x024949	matches	tests/differential	
-0x024987	decompiled	ghidra corpus	
-0x0249CC	decompiled	ghidra corpus	
-0x024A1C	decompiled	ghidra corpus	
-0x024B9F	decompiled	ghidra corpus	
-0x024D22	decompiled	ghidra corpus	
-0x024D27	decompiled	ghidra corpus	
-0x024D54	decompiled	ghidra corpus	
-0x024D59	decompiled	ghidra corpus	
-0x024DC9	decompiled	ghidra corpus	
-0x024DE6	decompiled	ghidra corpus	
-0x024E10	decompiled	ghidra corpus	
-0x024EBD	decompiled	ghidra corpus	
-0x025005	decompiled	ghidra corpus	
-0x025020	decompiled	ghidra corpus	
-0x02506A	decompiled	ghidra corpus	
+0x024987	matches	tests/differential (lifted)	
+0x0249CC	matches	tests/differential (lifted)	
+0x024A1C	matches	tests/differential (lifted)	
+0x024B9F	matches	tests/differential (lifted)	
+0x024D22	matches	tests/differential (lifted)	
+0x024D27	matches	tests/differential (lifted)	
+0x024D54	matches	tests/differential (lifted)	
+0x024D59	matches	tests/differential (lifted)	
+0x024DC9	matches	tests/differential (lifted)	
+0x024DE6	matches	tests/differential (lifted)	
+0x024E10	matches	tests/differential (lifted)	
+0x024EBD	matches	tests/differential (lifted)	
+0x025005	matches	tests/differential (lifted)	
+0x025020	matches	tests/differential (lifted)	
+0x02506A	matches	tests/differential (lifted)	
 0x025081	matches	tests/differential	
-0x02508F	decompiled	ghidra corpus	
-0x025158	decompiled	ghidra corpus	
-0x025279	decompiled	ghidra corpus	
+0x02508F	matches	tests/differential (lifted)	
+0x025158	matches	tests/differential (lifted)	
+0x025279	matches	tests/differential (lifted)	
 0x0252C4	matches	tests/differential	
-0x0252CD	decompiled	ghidra corpus	
-0x025316	decompiled	ghidra corpus	
-0x02536E	decompiled	ghidra corpus	
-0x0254DE	decompiled	ghidra corpus	
+0x0252CD	matches	tests/differential (lifted)	
+0x025316	matches	tests/differential (lifted)	
+0x02536E	matches	tests/differential (lifted)	
+0x0254DE	matches	tests/differential (lifted)	
 0x0255B0	matches	tests/differential	
 0x0255F4	matches	tests/differential	
-0x02562E	decompiled	ghidra corpus	
+0x02562E	matches	tests/differential (lifted)	
 0x025633	matches	tests/differential	
-0x025641	decompiled	ghidra corpus	
+0x025641	matches	tests/differential (lifted)	
 0x025699	matches	tests/differential	
 0x0256C7	matches	tests/differential	
-0x0256DA	decompiled	ghidra corpus	
-0x0257A3	decompiled	ghidra corpus	
+0x0256DA	matches	tests/differential (lifted)	
+0x0257A3	matches	tests/differential (lifted)	
 0x025800	matches	tests/differential	
 0x025816	matches	tests/differential	
-0x025879	decompiled	ghidra corpus	
-0x025896	decompiled	ghidra corpus	
-0x0258B2	decompiled	ghidra corpus	
+0x025879	matches	tests/differential (lifted)	
+0x025896	matches	tests/differential (lifted)	
+0x0258B2	matches	tests/differential (lifted)	
 0x0258C6	matches	tests/differential	
 0x0258EA	matches	tests/differential	
 0x025A33	matches	tests/differential	
@@ -875,8 +875,8 @@ address	status	evidence	note
 0x025B3F	matches	tests/differential	
 0x025B92	matches	tests/differential	
 0x025BD6	matches	tests/differential	
-0x025C33	decompiled	ghidra corpus	
-0x025C91	decompiled	ghidra corpus	
+0x025C33	matches	tests/differential (lifted)	
+0x025C91	matches	tests/differential (lifted)	
 0x025C9F	matches	tests/differential	
 0x025CB9	matches	tests/differential	
 0x025CD2	matches	tests/differential	
@@ -886,354 +886,354 @@ address	status	evidence	note
 0x025E17	matches	tests/differential	
 0x025E20	matches	tests/differential	
 0x025E2B	matches	tests/differential	
-0x025E2F	decompiled	ghidra corpus	
-0x025EB4	decompiled	ghidra corpus	
+0x025E2F	matches	tests/differential (lifted)	
+0x025EB4	matches	tests/differential (lifted)	
 0x025EE4	matches	tests/differential	
-0x025EF2	decompiled	ghidra corpus	
-0x025F1B	decompiled	ghidra corpus	
-0x02600C	decompiled	ghidra corpus	
-0x02603E	decompiled	ghidra corpus	
-0x026083	decompiled	ghidra corpus	
-0x0260CB	decompiled	ghidra corpus	
-0x0261F5	decompiled	ghidra corpus	
+0x025EF2	matches	tests/differential (lifted)	
+0x025F1B	matches	tests/differential (lifted)	
+0x02600C	matches	tests/differential (lifted)	
+0x02603E	matches	tests/differential (lifted)	
+0x026083	matches	tests/differential (lifted)	
+0x0260CB	matches	tests/differential (lifted)	
+0x0261F5	matches	tests/differential (lifted)	
 0x02620C	matches	tests/differential	
-0x02621A	decompiled	ghidra corpus	
-0x026275	decompiled	ghidra corpus	
-0x026292	decompiled	ghidra corpus	
+0x02621A	matches	tests/differential (lifted)	
+0x026275	matches	tests/differential (lifted)	
+0x026292	matches	tests/differential (lifted)	
 0x0262D0	matches	tests/differential	
-0x026361	decompiled	ghidra corpus	
-0x0263F9	decompiled	ghidra corpus	
+0x026361	matches	tests/differential (lifted)	
+0x0263F9	matches	tests/differential (lifted)	
 0x026410	matches	tests/differential	
-0x02641E	decompiled	ghidra corpus	
-0x02644B	decompiled	ghidra corpus	
-0x0264BA	decompiled	ghidra corpus	
-0x0264D8	decompiled	ghidra corpus	
-0x026532	decompiled	ghidra corpus	
-0x026573	decompiled	ghidra corpus	
+0x02641E	matches	tests/differential (lifted)	
+0x02644B	matches	tests/differential (lifted)	
+0x0264BA	matches	tests/differential (lifted)	
+0x0264D8	matches	tests/differential (lifted)	
+0x026532	matches	tests/differential (lifted)	
+0x026573	matches	tests/differential (lifted)	
 0x0265AF	matches	tests/differential	
-0x0265B8	decompiled	ghidra corpus	
-0x0265E9	decompiled	ghidra corpus	
-0x026711	decompiled	ghidra corpus	
+0x0265B8	matches	tests/differential (lifted)	
+0x0265E9	matches	tests/differential (lifted)	
+0x026711	matches	tests/differential (lifted)	
 0x02672E	matches	tests/differential	
-0x02673B	decompiled	ghidra corpus	
-0x02675F	decompiled	ghidra corpus	
-0x026866	decompiled	ghidra corpus	
-0x02687B	decompiled	ghidra corpus	
-0x026892	decompiled	ghidra corpus	
+0x02673B	matches	tests/differential (lifted)	
+0x02675F	matches	tests/differential (lifted)	
+0x026866	matches	tests/differential (lifted)	
+0x02687B	matches	tests/differential (lifted)	
+0x026892	matches	tests/differential (lifted)	
 0x02697D	matches	tests/differential	
-0x0269AE	decompiled	ghidra corpus	
+0x0269AE	matches	tests/differential (lifted)	
 0x0269DF	matches	tests/differential	
-0x026A12	decompiled	ghidra corpus	
-0x026A45	decompiled	ghidra corpus	
+0x026A12	matches	tests/differential (lifted)	
+0x026A45	matches	tests/differential (lifted)	
 0x026A70	matches	tests/differential	
-0x026A97	decompiled	ghidra corpus	
-0x026AB6	decompiled	ghidra corpus	
-0x026AD5	decompiled	ghidra corpus	
-0x026C4D	decompiled	ghidra corpus	
-0x026C78	decompiled	ghidra corpus	
+0x026A97	matches	tests/differential (lifted)	
+0x026AB6	matches	tests/differential (lifted)	
+0x026AD5	matches	tests/differential (lifted)	
+0x026C4D	matches	tests/differential (lifted)	
+0x026C78	matches	tests/differential (lifted)	
 0x026CEF	matches	tests/differential	
-0x026CFC	decompiled	ghidra corpus	
-0x026D0D	decompiled	ghidra corpus	
+0x026CFC	matches	tests/differential (lifted)	
+0x026D0D	matches	tests/differential (lifted)	
 0x026D30	matches	tests/differential	
 0x026D55	matches	tests/differential	
 0x026DF6	matches	tests/differential	
 0x026E30	matches	tests/differential	
 0x026E62	matches	tests/differential	
 0x026E69	matches	tests/differential	
-0x026EE0	decompiled	ghidra corpus	
-0x026F80	decompiled	ghidra corpus	
-0x026FE0	decompiled	ghidra corpus	
-0x027012	decompiled	ghidra corpus	
-0x027026	decompiled	ghidra corpus	
-0x027053	decompiled	ghidra corpus	
-0x0270CA	decompiled	ghidra corpus	
-0x02718F	decompiled	ghidra corpus	
-0x0271C0	decompiled	ghidra corpus	
-0x027204	decompiled	ghidra corpus	
-0x02720A	decompiled	ghidra corpus	
-0x0272F6	decompiled	ghidra corpus	
-0x027370	decompiled	ghidra corpus	
-0x0273E7	decompiled	ghidra corpus	
-0x02741E	decompiled	ghidra corpus	
+0x026EE0	matches	tests/differential (lifted)	
+0x026F80	matches	tests/differential (lifted)	
+0x026FE0	matches	tests/differential (lifted)	
+0x027012	matches	tests/differential (lifted)	
+0x027026	matches	tests/differential (lifted)	
+0x027053	matches	tests/differential (lifted)	
+0x0270CA	matches	tests/differential (lifted)	
+0x02718F	matches	tests/differential (lifted)	
+0x0271C0	matches	tests/differential (lifted)	
+0x027204	matches	tests/differential (lifted)	
+0x02720A	matches	tests/differential (lifted)	
+0x0272F6	matches	tests/differential (lifted)	
+0x027370	matches	tests/differential (lifted)	
+0x0273E7	matches	tests/differential (lifted)	
+0x02741E	matches	tests/differential (lifted)	
 0x027435	matches	tests/differential	
-0x027443	decompiled	ghidra corpus	
-0x027453	decompiled	ghidra corpus	
-0x0275FC	decompiled	ghidra corpus	
-0x027661	decompiled	ghidra corpus	
+0x027443	matches	tests/differential (lifted)	
+0x027453	matches	tests/differential (lifted)	
+0x0275FC	matches	tests/differential (lifted)	
+0x027661	matches	tests/differential (lifted)	
 0x027678	matches	tests/differential	
-0x027686	decompiled	ghidra corpus	
-0x0276B5	decompiled	ghidra corpus	
-0x0276F2	decompiled	ghidra corpus	
-0x0277FF	decompiled	ghidra corpus	
-0x027909	decompiled	ghidra corpus	
+0x027686	matches	tests/differential (lifted)	
+0x0276B5	matches	tests/differential (lifted)	
+0x0276F2	matches	tests/differential (lifted)	
+0x0277FF	matches	tests/differential (lifted)	
+0x027909	matches	tests/differential (lifted)	
 0x02790E	matches	tests/differential	
-0x02791C	decompiled	ghidra corpus	
-0x0279FA	decompiled	ghidra corpus	
-0x027B43	decompiled	ghidra corpus	
+0x02791C	matches	tests/differential (lifted)	
+0x0279FA	matches	tests/differential (lifted)	
+0x027B43	matches	tests/differential (lifted)	
 0x027B72	matches	tests/differential	
-0x027B80	decompiled	ghidra corpus	
-0x027BBD	decompiled	ghidra corpus	
-0x027BCB	decompiled	ghidra corpus	
-0x027BF4	decompiled	ghidra corpus	
-0x027C40	decompiled	ghidra corpus	
+0x027B80	matches	tests/differential (lifted)	
+0x027BBD	matches	tests/differential (lifted)	
+0x027BCB	matches	tests/differential (lifted)	
+0x027BF4	matches	tests/differential (lifted)	
+0x027C40	matches	tests/differential (lifted)	
 0x027C51	matches	tests/differential	
-0x027C5A	decompiled	ghidra corpus	
-0x027C93	decompiled	ghidra corpus	
-0x027CC6	decompiled	ghidra corpus	
-0x027D0A	decompiled	ghidra corpus	
-0x027D99	decompiled	ghidra corpus	
-0x027DE7	decompiled	ghidra corpus	
-0x027E29	decompiled	ghidra corpus	
-0x027E3A	decompiled	ghidra corpus	
+0x027C5A	matches	tests/differential (lifted)	
+0x027C93	matches	tests/differential (lifted)	
+0x027CC6	matches	tests/differential (lifted)	
+0x027D0A	matches	tests/differential (lifted)	
+0x027D99	matches	tests/differential (lifted)	
+0x027DE7	matches	tests/differential (lifted)	
+0x027E29	matches	tests/differential (lifted)	
+0x027E3A	matches	tests/differential (lifted)	
 0x027E63	matches	tests/differential	
-0x027E6C	decompiled	ghidra corpus	
-0x027E98	decompiled	ghidra corpus	
-0x027F77	decompiled	ghidra corpus	
-0x027FC2	decompiled	ghidra corpus	
-0x0280C3	decompiled	ghidra corpus	
-0x0280D4	decompiled	ghidra corpus	
+0x027E6C	matches	tests/differential (lifted)	
+0x027E98	matches	tests/differential (lifted)	
+0x027F77	matches	tests/differential (lifted)	
+0x027FC2	matches	tests/differential (lifted)	
+0x0280C3	matches	tests/differential (lifted)	
+0x0280D4	matches	tests/differential (lifted)	
 0x0280E4	matches	tests/differential	
 0x0280F2	matches	tests/differential	
-0x0280FB	decompiled	ghidra corpus	
-0x02811F	decompiled	ghidra corpus	
+0x0280FB	matches	tests/differential (lifted)	
+0x02811F	matches	tests/differential (lifted)	
 0x02818B	matches	tests/differential	
-0x028194	decompiled	ghidra corpus	
-0x0281E1	decompiled	ghidra corpus	
-0x0281F2	decompiled	ghidra corpus	
-0x028223	decompiled	ghidra corpus	
-0x02827E	decompiled	ghidra corpus	
-0x028291	decompiled	ghidra corpus	
+0x028194	matches	tests/differential (lifted)	
+0x0281E1	matches	tests/differential (lifted)	
+0x0281F2	matches	tests/differential (lifted)	
+0x028223	matches	tests/differential (lifted)	
+0x02827E	matches	tests/differential (lifted)	
+0x028291	matches	tests/differential (lifted)	
 0x0282AE	matches	tests/differential	
-0x0282B7	decompiled	ghidra corpus	
+0x0282B7	matches	tests/differential (lifted)	
 0x028349	matches	tests/differential	
 0x02835B	matches	tests/differential	
 0x028362	matches	tests/differential	refuses the targets for which the original never terminates
-0x028373	decompiled	ghidra corpus	
-0x0283C9	decompiled	ghidra corpus	
+0x028373	matches	tests/differential (lifted)	
+0x0283C9	matches	tests/differential (lifted)	
 0x028411	matches	tests/differential	
-0x0284BB	decompiled	ghidra corpus	
-0x028520	decompiled	ghidra corpus	
-0x02863B	decompiled	ghidra corpus	
+0x0284BB	matches	tests/differential (lifted)	
+0x028520	matches	tests/differential (lifted)	
+0x02863B	matches	tests/differential (lifted)	
 0x02866B	matches	tests/differential	
-0x028679	decompiled	ghidra corpus	
-0x028698	decompiled	ghidra corpus	
+0x028679	matches	tests/differential (lifted)	
+0x028698	matches	tests/differential (lifted)	
 0x0286D5	decompiled	ghidra corpus	
-0x028758	decompiled	ghidra corpus	
-0x02876E	decompiled	ghidra corpus	
-0x0287A9	decompiled	ghidra corpus	
-0x0287C4	decompiled	ghidra corpus	
+0x028758	matches	tests/differential (lifted)	
+0x02876E	matches	tests/differential (lifted)	
+0x0287A9	compiles		lifted, not proven: waits
+0x0287C4	matches	tests/differential (lifted)	
 0x0287DE	matches	tests/differential	
-0x0287E3	decompiled	ghidra corpus	
-0x0287F0	decompiled	ghidra corpus	
-0x028889	decompiled	ghidra corpus	
-0x028960	decompiled	ghidra corpus	
-0x028977	decompiled	ghidra corpus	
-0x02899F	decompiled	ghidra corpus	
-0x0289D9	decompiled	ghidra corpus	
+0x0287E3	matches	tests/differential (lifted)	
+0x0287F0	matches	tests/differential (lifted)	
+0x028889	matches	tests/differential (lifted)	
+0x028960	matches	tests/differential (lifted)	
+0x028977	matches	tests/differential (lifted)	
+0x02899F	matches	tests/differential (lifted)	
+0x0289D9	matches	tests/differential (lifted)	
 0x028A27	matches	tests/differential	
-0x028A45	decompiled	ghidra corpus	
-0x028AE2	decompiled	ghidra corpus	
-0x028AF7	decompiled	ghidra corpus	
-0x028B41	decompiled	ghidra corpus	
-0x028B62	decompiled	ghidra corpus	
-0x028B7F	decompiled	ghidra corpus	
-0x028BB8	decompiled	ghidra corpus	
-0x028C52	decompiled	ghidra corpus	
+0x028A45	matches	tests/differential (lifted)	
+0x028AE2	matches	tests/differential (lifted)	
+0x028AF7	matches	tests/differential (lifted)	
+0x028B41	matches	tests/differential (lifted)	
+0x028B62	matches	tests/differential (lifted)	
+0x028B7F	matches	tests/differential (lifted)	
+0x028BB8	matches	tests/differential (lifted)	
+0x028C52	matches	tests/differential (lifted)	
 0x028C63	matches	tests/differential	
-0x028CA6	decompiled	ghidra corpus	
+0x028CA6	matches	tests/differential (lifted)	
 0x028CD2	matches	tests/differential	
-0x028CDB	decompiled	ghidra corpus	
-0x028D11	decompiled	ghidra corpus	
-0x028D44	decompiled	ghidra corpus	
-0x028DE3	decompiled	ghidra corpus	
-0x028E1B	decompiled	ghidra corpus	
-0x028E30	decompiled	ghidra corpus	
-0x028ECE	decompiled	ghidra corpus	
-0x028F4B	decompiled	ghidra corpus	
+0x028CDB	matches	tests/differential (lifted)	
+0x028D11	matches	tests/differential (lifted)	
+0x028D44	matches	tests/differential (lifted)	
+0x028DE3	matches	tests/differential (lifted)	
+0x028E1B	matches	tests/differential (lifted)	
+0x028E30	matches	tests/differential (lifted)	
+0x028ECE	matches	tests/differential (lifted)	
+0x028F4B	matches	tests/differential (lifted)	
 0x028F62	matches	tests/differential	
-0x028F70	decompiled	ghidra corpus	
-0x028FC7	decompiled	ghidra corpus	
-0x028FDA	decompiled	ghidra corpus	
-0x029031	decompiled	ghidra corpus	
-0x029057	decompiled	ghidra corpus	
-0x029094	decompiled	ghidra corpus	
-0x0290AE	decompiled	ghidra corpus	
-0x0290DC	decompiled	ghidra corpus	
-0x0291D8	decompiled	ghidra corpus	
-0x0292DE	decompiled	ghidra corpus	
-0x0292FF	decompiled	ghidra corpus	
-0x029310	decompiled	ghidra corpus	
-0x029358	decompiled	ghidra corpus	
-0x02939F	decompiled	ghidra corpus	
+0x028F70	matches	tests/differential (lifted)	
+0x028FC7	matches	tests/differential (lifted)	
+0x028FDA	matches	tests/differential (lifted)	
+0x029031	matches	tests/differential (lifted)	
+0x029057	matches	tests/differential (lifted)	
+0x029094	matches	tests/differential (lifted)	
+0x0290AE	matches	tests/differential (lifted)	
+0x0290DC	matches	tests/differential (lifted)	
+0x0291D8	matches	tests/differential (lifted)	
+0x0292DE	matches	tests/differential (lifted)	
+0x0292FF	matches	tests/differential (lifted)	
+0x029310	matches	tests/differential (lifted)	
+0x029358	matches	tests/differential (lifted)	
+0x02939F	matches	tests/differential (lifted)	
 0x0293B6	matches	tests/differential	
-0x0293C4	decompiled	ghidra corpus	
-0x029426	decompiled	ghidra corpus	
-0x029440	decompiled	ghidra corpus	
+0x0293C4	matches	tests/differential (lifted)	
+0x029426	matches	tests/differential (lifted)	
+0x029440	matches	tests/differential (lifted)	
 0x029469	matches	tests/differential	
-0x029472	decompiled	ghidra corpus	
+0x029472	matches	tests/differential (lifted)	
 0x0294D8	matches	tests/differential	
-0x02950A	decompiled	ghidra corpus	
-0x029547	decompiled	ghidra corpus	
-0x029580	decompiled	ghidra corpus	
+0x02950A	matches	tests/differential (lifted)	
+0x029547	matches	tests/differential (lifted)	
+0x029580	matches	tests/differential (lifted)	
 0x0295B9	matches	tests/differential	
 0x0295EC	matches	tests/differential	
-0x029614	decompiled	ghidra corpus	
-0x02964C	decompiled	ghidra corpus	
-0x02974D	decompiled	ghidra corpus	
-0x029768	decompiled	ghidra corpus	
-0x029789	decompiled	ghidra corpus	
-0x02979A	decompiled	ghidra corpus	
-0x0297BD	decompiled	ghidra corpus	
-0x0298FA	decompiled	ghidra corpus	
-0x02991B	decompiled	ghidra corpus	
-0x02992C	decompiled	ghidra corpus	
+0x029614	matches	tests/differential (lifted)	
+0x02964C	matches	tests/differential (lifted)	
+0x02974D	matches	tests/differential (lifted)	
+0x029768	matches	tests/differential (lifted)	
+0x029789	matches	tests/differential (lifted)	
+0x02979A	matches	tests/differential (lifted)	
+0x0297BD	matches	tests/differential (lifted)	
+0x0298FA	matches	tests/differential (lifted)	
+0x02991B	matches	tests/differential (lifted)	
+0x02992C	matches	tests/differential (lifted)	
 0x029A7A	matches	tests/differential	
-0x029A87	decompiled	ghidra corpus	
-0x029A98	decompiled	ghidra corpus	
-0x029ADC	decompiled	ghidra corpus	
+0x029A87	matches	tests/differential (lifted)	
+0x029A98	matches	tests/differential (lifted)	
+0x029ADC	matches	tests/differential (lifted)	
 0x029AF3	matches	tests/differential	
-0x029B01	decompiled	ghidra corpus	
-0x029B33	decompiled	ghidra corpus	
-0x029C01	decompiled	ghidra corpus	
-0x029C96	decompiled	ghidra corpus	
+0x029B01	matches	tests/differential (lifted)	
+0x029B33	matches	tests/differential (lifted)	
+0x029C01	matches	tests/differential (lifted)	
+0x029C96	matches	tests/differential (lifted)	
 0x029CAD	matches	tests/differential	
-0x029CBB	decompiled	ghidra corpus	
-0x029CD6	decompiled	ghidra corpus	
-0x029D26	decompiled	ghidra corpus	
+0x029CBB	matches	tests/differential (lifted)	
+0x029CD6	matches	tests/differential (lifted)	
+0x029D26	matches	tests/differential (lifted)	
 0x029D32	matches	tests/differential	
-0x029D3B	decompiled	ghidra corpus	
-0x029D66	decompiled	ghidra corpus	
-0x029DAA	decompiled	ghidra corpus	
+0x029D3B	matches	tests/differential (lifted)	
+0x029D66	matches	tests/differential (lifted)	
+0x029DAA	matches	tests/differential (lifted)	
 0x029DC1	matches	tests/differential	
 0x029DCF	matches	tests/differential	
-0x029DDD	decompiled	ghidra corpus	
-0x029DFB	decompiled	ghidra corpus	
-0x029ECA	decompiled	ghidra corpus	
-0x029FBE	decompiled	ghidra corpus	
-0x029FD5	decompiled	ghidra corpus	
-0x029FFD	decompiled	ghidra corpus	
-0x02A01A	decompiled	ghidra corpus	
-0x02A122	decompiled	ghidra corpus	
-0x02A143	decompiled	ghidra corpus	
-0x02A154	decompiled	ghidra corpus	
-0x02A160	decompiled	ghidra corpus	
-0x02A263	decompiled	ghidra corpus	
-0x02A284	decompiled	ghidra corpus	
-0x02A295	decompiled	ghidra corpus	
-0x02A313	decompiled	ghidra corpus	
+0x029DDD	matches	tests/differential (lifted)	
+0x029DFB	matches	tests/differential (lifted)	
+0x029ECA	matches	tests/differential (lifted)	
+0x029FBE	matches	tests/differential (lifted)	
+0x029FD5	matches	tests/differential (lifted)	
+0x029FFD	matches	tests/differential (lifted)	
+0x02A01A	matches	tests/differential (lifted)	
+0x02A122	matches	tests/differential (lifted)	
+0x02A143	matches	tests/differential (lifted)	
+0x02A154	matches	tests/differential (lifted)	
+0x02A160	matches	tests/differential (lifted)	
+0x02A263	matches	tests/differential (lifted)	
+0x02A284	matches	tests/differential (lifted)	
+0x02A295	matches	tests/differential (lifted)	
+0x02A313	matches	tests/differential (lifted)	
 0x02A32A	matches	tests/differential	
-0x02A338	decompiled	ghidra corpus	
-0x02A355	decompiled	ghidra corpus	
-0x02A392	decompiled	ghidra corpus	
-0x02A3C0	decompiled	ghidra corpus	
-0x02A414	decompiled	ghidra corpus	
-0x02A42A	decompiled	ghidra corpus	
-0x02A461	decompiled	ghidra corpus	
-0x02A47B	decompiled	ghidra corpus	
-0x02A48E	decompiled	ghidra corpus	
+0x02A338	matches	tests/differential (lifted)	
+0x02A355	matches	tests/differential (lifted)	
+0x02A392	matches	tests/differential (lifted)	
+0x02A3C0	matches	tests/differential (lifted)	
+0x02A414	matches	tests/differential (lifted)	
+0x02A42A	matches	tests/differential (lifted)	
+0x02A461	matches	tests/differential (lifted)	
+0x02A47B	matches	tests/differential (lifted)	
+0x02A48E	matches	tests/differential (lifted)	
 0x02A4EB	matches	tests/differential	
-0x02A4EF	decompiled	ghidra corpus	
+0x02A4EF	matches	tests/differential (lifted)	
 0x02A561	decompiled	ghidra corpus	
 0x02A565	decompiled	ghidra corpus	
 0x02A569	decompiled	ghidra corpus	
 0x02A56D	decompiled	ghidra corpus	
-0x02A575	decompiled	ghidra corpus	
+0x02A575	matches	tests/differential (lifted)	
 0x02A5E2	matches	tests/differential	
-0x02A611	decompiled	ghidra corpus	
-0x02A6AB	decompiled	ghidra corpus	
+0x02A611	matches	tests/differential (lifted)	
+0x02A6AB	matches	tests/differential (lifted)	
 0x02A6C2	matches	tests/differential	
-0x02A6D0	decompiled	ghidra corpus	
-0x02A6ED	decompiled	ghidra corpus	
-0x02A732	decompiled	ghidra corpus	
-0x02A782	decompiled	ghidra corpus	
-0x02A799	decompiled	ghidra corpus	
-0x02A7AD	decompiled	ghidra corpus	
-0x02A7D3	decompiled	ghidra corpus	
-0x02A7F4	decompiled	ghidra corpus	
-0x02A84E	decompiled	ghidra corpus	
-0x02A891	decompiled	ghidra corpus	
+0x02A6D0	matches	tests/differential (lifted)	
+0x02A6ED	matches	tests/differential (lifted)	
+0x02A732	matches	tests/differential (lifted)	
+0x02A782	matches	tests/differential (lifted)	
+0x02A799	matches	tests/differential (lifted)	
+0x02A7AD	matches	tests/differential (lifted)	
+0x02A7D3	matches	tests/differential (lifted)	
+0x02A7F4	matches	tests/differential (lifted)	
+0x02A84E	matches	tests/differential (lifted)	
+0x02A891	matches	tests/differential (lifted)	
 0x02A8A8	matches	tests/differential	
-0x02A8B6	decompiled	ghidra corpus	
-0x02A906	decompiled	ghidra corpus	
-0x02A964	decompiled	ghidra corpus	
-0x02A9A8	decompiled	ghidra corpus	
+0x02A8B6	matches	tests/differential (lifted)	
+0x02A906	matches	tests/differential (lifted)	
+0x02A964	matches	tests/differential (lifted)	
+0x02A9A8	matches	tests/differential (lifted)	
 0x02A9BF	matches	tests/differential	
-0x02A9CD	decompiled	ghidra corpus	
-0x02AA27	decompiled	ghidra corpus	
+0x02A9CD	matches	tests/differential (lifted)	
+0x02AA27	matches	tests/differential (lifted)	
 0x02AA42	matches	tests/differential	
-0x02AA4B	decompiled	ghidra corpus	
-0x02AA6E	decompiled	ghidra corpus	
+0x02AA4B	matches	tests/differential (lifted)	
+0x02AA6E	matches	tests/differential (lifted)	
 0x02AB54	matches	tests/differential	
-0x02AB61	decompiled	ghidra corpus	
-0x02AB72	decompiled	ghidra corpus	
+0x02AB61	matches	tests/differential (lifted)	
+0x02AB72	matches	tests/differential (lifted)	
 0x02AC57	matches	tests/differential	
-0x02AC64	decompiled	ghidra corpus	
-0x02AC75	decompiled	ghidra corpus	
+0x02AC64	matches	tests/differential (lifted)	
+0x02AC75	matches	tests/differential (lifted)	
 0x02AD56	matches	tests/differential	
-0x02AD63	decompiled	ghidra corpus	
+0x02AD63	matches	tests/differential (lifted)	
 0x02AD74	matches	tests/differential	
-0x02ADAC	decompiled	ghidra corpus	
-0x02AE41	decompiled	ghidra corpus	
-0x02AE6F	decompiled	ghidra corpus	
+0x02ADAC	matches	tests/differential (lifted)	
+0x02AE41	matches	tests/differential (lifted)	
+0x02AE6F	matches	tests/differential (lifted)	
 0x02AF3E	matches	tests/differential	
-0x02AF50	decompiled	ghidra corpus	
-0x02AF60	decompiled	ghidra corpus	
-0x02AF91	decompiled	ghidra corpus	
+0x02AF50	matches	tests/differential (lifted)	
+0x02AF60	matches	tests/differential (lifted)	
+0x02AF91	matches	tests/differential (lifted)	
 0x02AFA2	matches	tests/differential	
-0x02AFAB	decompiled	ghidra corpus	
-0x02AFCE	decompiled	ghidra corpus	
-0x02AFEE	decompiled	ghidra corpus	
-0x02B022	decompiled	ghidra corpus	
-0x02B046	decompiled	ghidra corpus	
+0x02AFAB	matches	tests/differential (lifted)	
+0x02AFCE	matches	tests/differential (lifted)	
+0x02AFEE	matches	tests/differential (lifted)	
+0x02B022	matches	tests/differential (lifted)	
+0x02B046	matches	tests/differential (lifted)	
 0x02B105	matches	tests/differential	
-0x02B112	decompiled	ghidra corpus	
-0x02B123	decompiled	ghidra corpus	
-0x02B18F	decompiled	ghidra corpus	
+0x02B112	matches	tests/differential (lifted)	
+0x02B123	matches	tests/differential (lifted)	
+0x02B18F	matches	tests/differential (lifted)	
 0x02B1A6	matches	tests/differential	
-0x02B1B4	decompiled	ghidra corpus	
-0x02B1B9	decompiled	ghidra corpus	
-0x02B1C9	decompiled	ghidra corpus	
+0x02B1B4	matches	tests/differential (lifted)	
+0x02B1B9	matches	tests/differential (lifted)	
+0x02B1C9	matches	tests/differential (lifted)	
 0x02B209	matches	tests/differential	
 0x02B224	matches	tests/differential	
 0x02B24A	matches	tests/differential	
 0x02B261	matches	tests/differential	
-0x02B262	decompiled	ghidra corpus	
-0x02B2A3	decompiled	ghidra corpus	
+0x02B262	matches	tests/differential (lifted)	
+0x02B2A3	matches	tests/differential (lifted)	
 0x02B2AD	matches	tests/differential	
 0x02B2B4	matches	tests/differential	
 0x02B2D8	matches	tests/differential	
-0x02B2F1	decompiled	ghidra corpus	
-0x02B36B	decompiled	ghidra corpus	
-0x02B3A9	decompiled	ghidra corpus	
+0x02B2F1	matches	tests/differential (lifted)	
+0x02B36B	matches	tests/differential (lifted)	
+0x02B3A9	matches	tests/differential (lifted)	
 0x02B3C0	matches	tests/differential	
-0x02B3CE	decompiled	ghidra corpus	
-0x02B411	decompiled	ghidra corpus	
-0x02B420	decompiled	ghidra corpus	
-0x02B4B5	decompiled	ghidra corpus	
-0x02B4C7	decompiled	ghidra corpus	
-0x02B558	decompiled	ghidra corpus	
-0x02B5B8	decompiled	ghidra corpus	
+0x02B3CE	matches	tests/differential (lifted)	
+0x02B411	matches	tests/differential (lifted)	
+0x02B420	matches	tests/differential (lifted)	
+0x02B4B5	matches	tests/differential (lifted)	
+0x02B4C7	matches	tests/differential (lifted)	
+0x02B558	matches	tests/differential (lifted)	
+0x02B5B8	matches	tests/differential (lifted)	
 0x02B5CF	matches	tests/differential	
-0x02B5DD	decompiled	ghidra corpus	
-0x02B5FA	decompiled	ghidra corpus	
-0x02B668	decompiled	ghidra corpus	
+0x02B5DD	matches	tests/differential (lifted)	
+0x02B5FA	matches	tests/differential (lifted)	
+0x02B668	matches	tests/differential (lifted)	
 0x02B673	matches	tests/differential	
-0x02B681	decompiled	ghidra corpus	
-0x02B699	decompiled	ghidra corpus	
-0x02B6DA	decompiled	ghidra corpus	
+0x02B681	matches	tests/differential (lifted)	
+0x02B699	matches	tests/differential (lifted)	
+0x02B6DA	matches	tests/differential (lifted)	
 0x02B6F1	matches	tests/differential	
-0x02B6FF	decompiled	ghidra corpus	
-0x02B732	decompiled	ghidra corpus	
-0x02B76B	decompiled	ghidra corpus	
+0x02B6FF	matches	tests/differential (lifted)	
+0x02B732	matches	tests/differential (lifted)	
+0x02B76B	matches	tests/differential (lifted)	
 0x02B782	matches	tests/differential	
-0x02B790	decompiled	ghidra corpus	
-0x02B7BA	decompiled	ghidra corpus	
-0x02B7FA	decompiled	ghidra corpus	
+0x02B790	matches	tests/differential (lifted)	
+0x02B7BA	matches	tests/differential (lifted)	
+0x02B7FA	matches	tests/differential (lifted)	
 0x02B810	matches	tests/differential	
-0x02B81E	decompiled	ghidra corpus	
-0x02B829	decompiled	ghidra corpus	
+0x02B81E	matches	tests/differential (lifted)	
+0x02B829	matches	tests/differential (lifted)	
 0x02B848	matches	tests/differential	
-0x02B858	decompiled	ghidra corpus	
+0x02B858	matches	tests/differential (lifted)	
 0x02B85E	matches	tests/differential	
 0x02B86B	matches	tests/differential	
 0x02B878	matches	tests/differential	
@@ -1241,26 +1241,26 @@ address	status	evidence	note
 0x02B897	matches	tests/differential	
 0x02B8A3	matches	tests/differential	
 0x02B8AB	matches	tests/differential	
-0x02B8E3	decompiled	ghidra corpus	
-0x02B903	decompiled	ghidra corpus	
-0x02B930	decompiled	ghidra corpus	
-0x02B93D	decompiled	ghidra corpus	
-0x02B96E	decompiled	ghidra corpus	
-0x02B986	decompiled	ghidra corpus	
-0x02B9A5	decompiled	ghidra corpus	
+0x02B8E3	matches	tests/differential (lifted)	
+0x02B903	matches	tests/differential (lifted)	
+0x02B930	matches	tests/differential (lifted)	
+0x02B93D	matches	tests/differential (lifted)	
+0x02B96E	matches	tests/differential (lifted)	
+0x02B986	matches	tests/differential (lifted)	
+0x02B9A5	matches	tests/differential (lifted)	
 0x02B9DA	matches	tests/differential	
-0x02B9E1	decompiled	ghidra corpus	
-0x02BA0E	decompiled	ghidra corpus	
-0x02BA36	decompiled	ghidra corpus	
-0x02BA40	decompiled	ghidra corpus	
+0x02B9E1	matches	tests/differential (lifted)	
+0x02BA0E	matches	tests/differential (lifted)	
+0x02BA36	compiles		lifted, not proven: low-coverage
+0x02BA40	compiles		lifted, not proven: waits
 0x02BA5D	matches	tests/differential	
-0x02BA67	decompiled	ghidra corpus	
+0x02BA67	matches	tests/differential (lifted)	
 0x02BA83	matches	tests/differential	
-0x02BA8D	decompiled	ghidra corpus	
-0x02BAA9	decompiled	ghidra corpus	
+0x02BA8D	matches	tests/differential (lifted)	
+0x02BAA9	matches	tests/differential (lifted)	
 0x02BAB9	matches	tests/differential	
 0x02BACF	matches	tests/differential	
 0x02BAE4	matches	tests/differential	
-0x02BAF9	decompiled	ghidra corpus	
+0x02BAF9	matches	tests/differential (lifted)	
 0x02BB0B	matches	tests/differential	
-0x02BB18	decompiled	ghidra corpus	
+0x02BB18	matches	tests/differential (lifted)	

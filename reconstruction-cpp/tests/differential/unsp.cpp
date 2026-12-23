@@ -127,6 +127,19 @@ bool Unsp::alu(Word op) {
         }
         if (op0 == 0x9) {
             if (op == 0x9A98) return fail("RETI at " + hex(lpc() - 1, 6));
+            // `pop sr, pc <- [rB]` from a pointer other than SP: a far call through
+            // a (SR, PC) slot, the return address having been pushed by hand.
+            if ((op & 0xFFF8) == 0x9A90 && opb != SP && depth_ == 0 && on_slot_call) {
+                const Word sr = bus_.read(static_cast<Word>(r[opb] + 1)), pc = bus_.read(static_cast<Word>(r[opb] + 2));
+                if (r[opb] + 2u > lowest_sp && r[opb] < stack_top_) stack_read_ = true;
+                const Word back_sr = bus_.read(static_cast<Word>(r[SP] + 1)), back_pc = bus_.read(static_cast<Word>(r[SP] + 2));
+                r[SP] = static_cast<Word>(r[SP] + 2);
+                on_slot_call(static_cast<Word>(r[opb] + 1), (static_cast<std::uint32_t>(sr & 0x3F) << 16) | pc, static_cast<Word>(sr >> 10), *this);
+                argument_base_ = r[SP];
+                r[PC] = back_pc;
+                r[SR] = back_sr;
+                return true;
+            }
             if (opa + opn > 7) return fail("pop register range " + hex(op));
             unsigned reg = opa; // POP rA+1..rA+n from [rB]
             for (unsigned i = 0; i < opn; ++i) {
@@ -170,7 +183,14 @@ bool Unsp::alu(Word op) {
         };
         if (mode == 3) bump(+1);
         address = ds ? ds_address(opb) : r[opb];
+        if (address == Bus::DataSegmentRegister && depth_ == 0) bus_.ds_by_pointer = true;
         pointer_derived = derived(opb);
+        if (!store && depth_ == 0 && address > lowest_sp && address <= stack_top_) {
+            // A data pointer that happens to reach the stack, or an index past a local array.
+            const bool own = address >= locals_low && address < locals_high;
+            const bool argument = locals_high && address > locals_high + 2u;
+            if (!pointer_derived || (locals_high && !own && !argument)) stack_read_ = true;
+        }
         if (!store) { b = bus_.read(address); bt = marked(address); }
         if (mode == 1) bump(-1);
         if (mode == 2) bump(+1);
@@ -262,6 +282,9 @@ bool Unsp::alu(Word op) {
     const bool frame_access = op1 == 0 || pointer_derived;
     auto note_stack_store = [&](std::uint32_t to, bool value_derived) {
         if (!frame_access && to > r[SP] && to <= stack_top_) stack_written_ = true;
+        // an index past a local array: into the saved BP, the return address, ...
+        if (op1 == 3 && pointer_derived && opb != SP && locals_high && depth_ == 0 && to > lowest_sp && to <= stack_top_ &&
+            !(to >= locals_low && to < locals_high) && to <= locals_high + 2u + (to < locals_low ? 0x10000u : 0u)) stack_written_ = true;
         mark(to, value_derived);
     };
     if (store) {
@@ -356,6 +379,7 @@ bool Unsp::group_f(Word op) {
         case 0xF149: irq_enabled = true; return true;                       // IRQ ON
         case 0xF14C: fiq_enabled = false; return true;                      // FIQ OFF
         case 0xF14E: fiq_enabled = true; return true;                       // FIQ ON
+        case 0xF144: case 0xF145: return true;                               // FIR_MOV on/off (only affects MULS)
         case 0xF165: case 0xF16D: case 0xF175: case 0xF17D: return true;    // NOP
         default: break;
         }
@@ -405,6 +429,7 @@ Unsp::CallResult Unsp::call(std::uint32_t entry, std::span<const Word> args, Wor
     depth_ = 0;
     stack_top_ = stack_top;
     stack_written_ = false;
+    stack_read_ = false;
     rt_.fill(false);
     std::fill(mt_.begin(), mt_.end(), std::uint8_t{0});
     r[SR] = 0;
@@ -437,6 +462,7 @@ Unsp::CallResult Unsp::call(std::uint32_t entry, std::span<const Word> args, Wor
     }
     out.return_clobbered = bus_.guard_hit;
     out.stack_written = stack_written_;
+    out.stack_read = stack_read_;
     bus_.guard_low = 1;
     bus_.guard_high = 0;
     if (!out.fault.empty()) return out;

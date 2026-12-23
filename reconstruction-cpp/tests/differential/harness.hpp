@@ -159,6 +159,7 @@ struct Coverage {
 struct Input {
     std::vector<Word> ram;
     std::array<Word, 8> args{};
+    std::array<Word, 9> more{}; // lifted functions: arguments 8.. and BP
     std::array<Word, 4> registers{};
     std::vector<std::uint32_t> reads; // RAM words the original read
     std::vector<std::tuple<std::uint32_t, Word, Word>> compares; // its compares: address, value, operand
@@ -175,10 +176,17 @@ public:
         for (const Word v : run.compares)
             for (const Word d : {Word(v - 1), v, Word(v + 1)})
                 if (dictionary_set_.insert(d).second) dictionary_.push_back(d);
-        for (const auto& [a, bits] : run.branches) frontier_.try_emplace(a, corpus_.size());
+        for (const auto& [a, bits] : run.branches) {
+            frontier_.try_emplace(a, corpus_.size());
+            for (unsigned dir = 1; dir <= 2; ++dir)
+                if (bits & dir) {
+                    auto& way = ways_[a * 4 + dir];
+                    if (way.hits++ == 0) way.input = corpus_.size();
+                }
+        }
         if (!explored_.merge(run)) {
             // Not new, but keep it if it reaches a branch no kept input does.
-            if (frontier_.size() > corpus_.size() && std::any_of(frontier_.begin(), frontier_.end(),
+            if (std::any_of(ways_.begin(), ways_.end(), [&](const auto& w) { return w.second.input == corpus_.size() && w.second.hits == 1; }) || std::any_of(frontier_.begin(), frontier_.end(),
                     [&](const auto& f) { return f.second == corpus_.size(); }))
                 corpus_.push_back(input);
             return false;
@@ -191,6 +199,30 @@ public:
     // have targets not yet reached.
     [[nodiscard]] bool open() const {
         return !corpus_.empty() && (explored_.one_way().first > 0 || !explored_.indirect.empty());
+    }
+    // A branch direction compared only a few times proves little about the
+    // code behind it: more trials through it are wanted.
+    static constexpr unsigned WantedHits = 24;
+    [[nodiscard]] bool thin() const {
+        return std::any_of(ways_.begin(), ways_.end(), [](const auto& w) { return w.second.hits < WantedHits; });
+    }
+    // An input that goes a rarely taken way, with a few other words changed.
+    [[nodiscard]] Input revisit(unsigned params) {
+        std::vector<std::size_t> rare;
+        for (const auto& [_, w] : ways_)
+            if (w.hits < WantedHits && w.input < corpus_.size()) rare.push_back(w.input);
+        if (rare.empty()) return mutate(params);
+        Input in = corpus_[rare[rng_() % rare.size()]];
+        for (unsigned n = 1 + rng_() % 3; n-- > 0;) {
+            const bool arg = params && (in.reads.empty() || rng_() % 4 == 0);
+            if (!arg && in.reads.empty()) break;
+            const unsigned k = arg ? rng_() % params : 0;
+            Word& w = !arg ? in.ram[in.reads[rng_() % in.reads.size()]] : k < 8 ? in.args[k] : in.more[k - 8];
+            w = rng_() % 2 ? interesting(rng_) : static_cast<Word>(rng_());
+        }
+        in.reads.clear();
+        in.compares.clear();
+        return in;
     }
     [[nodiscard]] const Coverage& explored() const { return explored_; }
     [[nodiscard]] std::size_t corpus_size() const { return corpus_.size(); }
@@ -228,7 +260,7 @@ public:
                 for (const Word m : masks)
                     if ((value & ~m) == 0 && (*w & m) == value) { sources.emplace_back(w, m); break; }
             };
-            for (unsigned i = 0; i < params; ++i) consider(&in.args[i]);
+            for (unsigned i = 0; i < params; ++i) consider(i < 8 ? &in.args[i] : &in.more[i - 8]);
             for (const auto a : in.reads) consider(&in.ram[a]);
             if (!sources.empty()) {
                 const Word pick[] = {operand, Word(operand + 1), Word(operand - 1)};
@@ -239,12 +271,26 @@ public:
                 return in;
             }
         }
+        // The value may be an input word plus a constant (m[p] - 0x65): move a
+        // word by the distance between the two sides.
+        if (!compares.empty() && (params || !in.reads.empty()) && rng_() % 3 == 0) {
+            auto [at, value, operand] = compares[rng_() % compares.size()];
+            (void)at;
+            const Word by = static_cast<Word>(operand - value + (rng_() % 3) - 1 - (rng_() % 2 ? rng_() % 8 : 0));
+            const bool arg = params && (in.reads.empty() || rng_() % 4 == 0);
+            const unsigned k = arg ? rng_() % params : 0;
+            Word& w = !arg ? in.ram[in.reads[rng_() % in.reads.size()]] : k < 8 ? in.args[k] : in.more[k - 8];
+            w = static_cast<Word>(w + by);
+            in.reads.clear();
+            in.compares.clear();
+            return in;
+        }
         const unsigned changes = 1 + rng_() % 4;
         for (unsigned i = 0; i < changes; ++i) {
             if (!params && in.reads.empty()) break; // nothing it takes can change
             const bool arg = params && (in.reads.empty() || rng_() % 4 == 0);
             Word* w;
-            if (arg) w = &in.args[rng_() % params];
+            if (arg) { const unsigned n = rng_() % params; w = n < 8 ? &in.args[n] : &in.more[n - 8]; }
             else {
                 const auto a = in.reads[rng_() % in.reads.size()];
                 w = &in.ram[a];
@@ -255,7 +301,8 @@ public:
             case 1: --*w; break;
             case 2: *w = static_cast<Word>(rng_() % 64); break;
             case 3: *w = static_cast<Word>(*w ^ (1u << (rng_() % 16))); break;
-            default: *w = interesting(rng_); break;
+            // the last words before the 16-bit wrap: a far pointer there steps DS
+            default: *w = rng_() % 4 ? interesting(rng_) : static_cast<Word>(0xFFFF - rng_() % 16); break;
             }
         }
         in.reads.clear();
@@ -268,6 +315,8 @@ private:
     std::vector<Input> corpus_;
     std::vector<Word> dictionary_;
     std::set<Word> dictionary_set_;
+    struct Way { unsigned hits{}; std::size_t input{}; };
+    std::map<std::uint64_t, Way> ways_; // branch * 4 + direction
     std::map<std::uint32_t, std::size_t> frontier_; // branch -> first corpus input reaching it
 };
 

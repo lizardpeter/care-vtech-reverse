@@ -39,6 +39,7 @@ struct Bus {
     // many buses can share one (it is never written: cartridge writes are
     // ignored).
     const std::vector<Word>* shared_rom{};
+    bool ds_by_pointer{}; // the DS register window was reached through a pointer
     std::vector<Word> ram = std::vector<Word>(0x8000);
     std::optional<std::string> fault;
     std::uint64_t ignored_writes{};        // writes above RAM (no effect on hardware)
@@ -70,12 +71,16 @@ public:
     bool irq_enabled{}, fiq_enabled{};
     std::uint64_t steps{};
     Word lowest_sp{0xFFFF};
+    // The locals an address-taken frame has, [locals_low, locals_high); 0 = not known.
+    std::uint32_t locals_low{}, locals_high{};
 
     // Called for every far CALL the code under test makes, before anything
     // is pushed. Return true to treat the call as already done (the callee
     // is not run; execution continues after the CALL), false to run it.
     // The callee's stack arguments are at [sp+1], [sp+2], ...
     std::function<bool(std::uint32_t target, Unsp& cpu)> on_call;
+    // A far call through a pointer slot (see alu): slot address, target, its DS.
+    std::function<void(Word slot, std::uint32_t target, Word ds, Unsp& cpu)> on_slot_call;
     // Coverage of the function under test's own code (call depth 0): every
     // conditional branch it executes, keyed by address, with bit 0 set once
     // taken and bit 1 once not taken; and every computed PC write (jump
@@ -107,6 +112,7 @@ public:
         std::uint64_t steps{};
         bool return_clobbered{}; // the code overwrote the saved return PC/SR
         bool stack_written{};    // it stored through a pointer into the live stack
+        bool stack_read{};       // it read its live stack through a pointer that is not a stack address
         bool step_limit{};
     };
     // Call the original function at `entry` the way the game's compiler does:
@@ -125,6 +131,7 @@ private:
     std::uint32_t at_{}; // address of the instruction being executed
     std::uint32_t stack_top_{};
     bool stack_written_{};
+    bool stack_read_{};
     // Provenance: whether a register or near word holds a value derived from
     // SP or BP (a stack address), to tell an out-parameter from a data
     // pointer that happens to reach the stack.

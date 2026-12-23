@@ -61,6 +61,10 @@ jobs:
           python tools/test_native_source_registry.py
       - name: Assemble the verified cartridge image from rom/
         run: python tools/build_rom.py "rom/Care Bears - A Lesson in Caring 92180(US) [TWO CHIP] LOW.bin" "rom/Care Bears - A Lesson in Caring 92180(US) [TWO CHIP] HIGH.bin" build/care.bin
+      - name: Lifted code is what tools/lift generates
+        run: |
+          python tools/lift/unsp_lift.py build/care.bin analysis/ghidra_main_rom/signatures.tsv reconstruction-cpp/src/lifted
+          test -z "$(git status --porcelain reconstruction-cpp/src/lifted)"
       - name: Complete native C++26 build and full CTest suite, including cartridge-backed tests
         run: |
           python tools/run_native_pipeline.py \
