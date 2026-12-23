@@ -14,8 +14,17 @@ The hashes match the known-good MAME software-list dump.
 ## Status
 
 The game runs natively from its own reset code: `STATUS.md` has the count of
-functions proven against the cartridge, `docs/VERIFICATION.md` how, and
-`docs/native/windows.md` how to play it (`care_game_windows`).
+functions proven against the cartridge and `docs/VERIFICATION.md` how.
+
+| | what | program |
+|---|---|---|
+| [`src/`](src/) | the original game in C++, its bugs included | `care_game_windows` |
+| [`enhanced/`](enhanced/) | the same with fixes, WASD, gamepads, own keys, full screen | `care_bears_windows` |
+| [`enhanced-rust/`](enhanced-rust/) | the enhanced game in Rust with wgpu, for desktops and the web | `care-bears`, web page |
+
+`records/patches.tsv` lists what the enhanced ones change.
+[`docs/native/windows.md`](docs/native/windows.md) and
+[`enhanced-rust/README.md`](enhanced-rust/README.md) say how to play.
 
 ## Current reverse-engineering status
 
@@ -50,7 +59,7 @@ The first structural pass is already well beyond simple file carving:
 - the **shared runtime event protocol** is now partially named from code: update tick, full mode-load/unload lifecycle, **audio-slot released**, activate/deactivate, mode-enter, OK, Quit, Help, ABC/Learning Zone, directional input, input release, and the hidden-test gesture; `0x2034` is narrowed to a targeted object/resource command bus, and the event analyzer now inventories direct sender sites for unresolved IDs;
 - the **C++26 reconstruction is now compiling and tested**, with typed runtime modes/events, the proven five-event mode-transition lifecycle, persistent settings/progress, rating flow, proven activity rules, and per-activity state models including recovered Learning Zone multiplayer behavior;
 
-The source-level work has now begun with a **compilable C++26 faithful reconstruction** under [`src/`](src/) and [`include/`](include/); a separate **latest-stable-Rust + Vulkan 1.4 modernization** remains the later second implementation. See [`docs/RECONSTRUCTION_TARGETS.md`](docs/RECONSTRUCTION_TARGETS.md).
+The source-level work has now begun with a **compilable C++26 faithful reconstruction** under [`src/`](src/) and [`include/`](include/); the Rust version is in [`enhanced-rust/`](enhanced-rust/). See [`docs/RECONSTRUCTION_TARGETS.md`](docs/RECONSTRUCTION_TARGETS.md).
 
 This is an active whole-cartridge reverse-engineering project. “Mapped” above means the structure and pointers are established; it does not yet mean every gameplay routine, sequence command, graphic asset, or data table has a final semantic name.
 

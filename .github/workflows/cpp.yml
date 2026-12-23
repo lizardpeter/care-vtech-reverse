@@ -9,6 +9,7 @@ on:
       - 'src/**'
       - 'include/**'
       - 'enhanced/**'
+      - 'enhanced-rust/**'
       - 'tests/**'
       - 'CMakeLists.txt'
       - 'tools/**'
@@ -21,6 +22,7 @@ on:
       - 'src/**'
       - 'include/**'
       - 'enhanced/**'
+      - 'enhanced-rust/**'
       - 'tests/**'
       - 'CMakeLists.txt'
       - 'tools/**'
@@ -71,8 +73,8 @@ jobs:
         run: python tools/build_rom.py "rom/Care Bears - A Lesson in Caring 92180(US) [TWO CHIP] LOW.bin" "rom/Care Bears - A Lesson in Caring 92180(US) [TWO CHIP] HIGH.bin" build/care.bin
       - name: Lifted code is what tools/lift generates
         run: |
-          python tools/lift/unsp_lift.py build/care.bin analysis/ghidra_main_rom/signatures.tsv src/lifted
-          test -z "$(git status --porcelain src/lifted)"
+          python tools/lift/unsp_lift.py build/care.bin analysis/ghidra_main_rom/signatures.tsv src/lifted --rust enhanced-rust/crates/lifted/src
+          test -z "$(git status --porcelain src/lifted enhanced-rust/crates/lifted/src)"
       - name: Complete native C++26 build and full CTest suite, including cartridge-backed tests
         run: |
           python tools/run_native_pipeline.py \

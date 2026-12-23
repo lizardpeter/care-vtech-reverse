@@ -1,0 +1,54 @@
+name: Rust version
+
+on:
+  push:
+    branches: [main]
+    paths: ['enhanced-rust/**', '.github/workflows/rust.yml']
+  pull_request:
+    paths: ['enhanced-rust/**', '.github/workflows/rust.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: care-rust-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: enhanced-rust
+
+jobs:
+  linux-and-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add wasm32-unknown-unknown
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libasound2-dev libudev-dev binaryen
+      - run: cargo test --release --locked --workspace
+      - run: |
+          version=$(grep -A1 'name = "wasm-bindgen"' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
+          cargo install wasm-bindgen-cli --locked --version "$version"
+          ./build-web.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: care-bears-web
+          path: enhanced-rust/dist/web
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo test --release --locked --workspace
+      - run: cargo build --release --locked -p care-client
+      - uses: actions/upload-artifact@v4
+        with:
+          name: care-bears-windows
+          path: enhanced-rust/target/release/care-bears.exe

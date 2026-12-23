@@ -186,6 +186,16 @@ called, and in `01B390` a jump was seen to start from a position left on the sta
 those functions get zeroed locals in the original too, so that the rest can be
 compared.
 
+`tools/lift` also writes the functions as Rust (`enhanced-rust/crates/lifted`),
+on a Rust port of the same hardware model. `rust_machine_diff` is `machine_diff`
+with that machine in place of the C++ one, through `enhanced-rust/crates/bridge`,
+and compares the sound too: 56 random sessions of 9,000 frames are identical.
+Its renderer runs on the graphics card; `care_game --ram yes` saves machines with
+the C++ picture of each, and the `pictures` example of `care-client` draws them
+again: 573 pictures from three sessions are the same in every pixel. The fixes
+of the enhanced builds are tested against the original functions over random
+memory: identical except in the case each is for.
+
 `care_game` runs the native machine without a window (pictures, WAV, scripts);
 `care_game_windows` is the game itself.
 

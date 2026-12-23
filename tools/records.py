@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import collections
 import csv
+import re
 import sys
 import tarfile
 from pathlib import Path
@@ -94,6 +95,38 @@ def seed(matches_file: Path, notes: dict[str, str]) -> None:
     print(f"seeded {len(rows)} rows")
 
 
+def table(name: str) -> list[dict]:
+    with (ROOT / "records" / name).open(encoding="utf-8") as f:
+        return list(csv.DictReader((l for l in f if not l.startswith("#")), delimiter="\t"))
+
+
+def patch_problems(functions: set[str]) -> list[str]:
+    """records/patches.tsv lists exactly the functions both enhanced builds
+    replace, and agrees with records/bugs.tsv on what is fixed."""
+    errors = []
+    bugs = {b["id"]: b["enhanced"] for b in table("bugs.tsv")}
+    patches = table("patches.tsv")
+    for p in patches:
+        if p["bug"] != "-" and f"fixed {p['id']}" not in bugs.get(p["bug"], ""):
+            errors.append(f"{p['id']}: {p['bug']} in bugs.tsv does not say it is fixed by it")
+        if p["va"] != "-" and p["va"] not in functions:
+            errors.append(f"{p['id']}: {p['va']} is not a function")
+    ids = {p["id"] for p in patches}
+    for bug, state in bugs.items():
+        for fix in re.findall(r"fixed (P\d+)", state):
+            if fix not in ids:
+                errors.append(f"{bug}: {fix} is not in patches.tsv")
+    for tree, source, entry in [
+        ("cpp", "enhanced/src/machine/Patches.cpp", r"\{(0x[0-9A-F]{6}), \w+\}"),
+        ("rust", "enhanced-rust/crates/game/src/patches.rs", r"Entry \{ address: (0x[0-9A-F]{6})"),
+    ]:
+        code = set(re.findall(entry, (ROOT / source).read_text(encoding="utf-8")))
+        listed = {p["va"] for p in patches if tree in p["in"].split(",") and p["va"] != "-"}
+        for a in sorted(code ^ listed):
+            errors.append(f"{a}: replaced in {source} or listed for {tree} in patches.tsv, not both")
+    return errors
+
+
 def check() -> int:
     rows = read()
     native = native_addresses()
@@ -121,6 +154,7 @@ def check() -> int:
         r = next(x for x in rows if x["address"] == a)
         if LADDER.index(r["status"]) < LADDER.index("compiles"):
             errors.append(f"{a}: has a C++ definition but is recorded as {r['status']}")
+    errors += patch_problems({r["address"] for r in rows})
     for e in errors:
         print("records:", e, file=sys.stderr)
     print(f"records: {len(rows)} rows, {len(errors)} problems")

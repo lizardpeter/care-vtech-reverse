@@ -22,9 +22,10 @@ public:
     static constexpr unsigned Width = Picture::Width, Height = Picture::Height;
 
     // `each_frame` runs on the game's thread after every frame (to feed the
-    // sound device, say).
-    GameThread(std::vector<Word> cartridge, bool two_players, std::function<void(SoundOutput&)> each_frame = {})
-        : each_frame_(std::move(each_frame)),
+    // sound device, say). `replace`: see NativeMachine.
+    GameThread(std::vector<Word> cartridge, bool two_players, std::function<void(SoundOutput&)> each_frame = {},
+               std::span<const HandWritten> replace = {})
+        : each_frame_(std::move(each_frame)), replace_(replace),
           thread_([this, two_players, rom = std::move(cartridge)](std::stop_token stop) { play(stop, rom, two_players); }) {}
 
     void set_pad(unsigned player, const PadInput& in) {
@@ -53,6 +54,7 @@ private:
         std::string why;
         try {
             NativeMachine game(rom);
+            game.replace(replace_);
             game.chip().record_audio = true;
             if (!two_players) game.chip().unplug_pad(1);
             Picture picture(game.memory());
@@ -93,6 +95,7 @@ private:
     std::string stopped_;
     SoundOutput sound_;
     std::function<void(SoundOutput&)> each_frame_;
+    std::span<const HandWritten> replace_;
     std::jthread thread_; // last: it uses the rest
 };
 

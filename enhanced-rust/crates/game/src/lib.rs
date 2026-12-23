@@ -4,6 +4,8 @@ mod cartridge;
 mod hand_written;
 mod patches;
 
+pub use patches::FUNCTIONS as PATCHES;
+
 pub use care_cpu::{Cpu, FRAME_CYCLES, PadInput, Stop, W};
 pub use cartridge::{Cartridge, CartridgeError};
 

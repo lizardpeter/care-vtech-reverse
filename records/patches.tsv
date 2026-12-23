@@ -1,0 +1,9 @@
+# Deliberate changes of the enhanced builds, enhanced/ (cpp) and enhanced-rust/ (rust).
+# kind as in the decomp method: bugfix, security, modernize, feature. `bug`: the row in bugs.tsv it settles.
+id	build	va	kind	bug	in	description	test
+P0001	92180-us	0x02B224	bugfix	B0002	cpp,rust	A full event queue loses the new event instead of all 50 in it.	tests/enhanced/patches_tests.cpp; enhanced-rust/crates/game/tests/patches.rs
+P0002	92180-us	0x0258EA	bugfix	B0004	cpp,rust	A sound sequence with every record taken gives no slot, and no longer writes its record over the track table and other sound variables.	tests/enhanced/patches_tests.cpp; enhanced-rust/crates/game/tests/patches.rs
+P0003	92180-us	0x01B390	bugfix	B0008	cpp,rust	A character that jumps while others still wait to come starts from where it is, not from whatever the stack held.	tests/enhanced/patches_tests.cpp; enhanced-rust/crates/game/tests/patches.rs
+P0004	92180-us	-	feature	-	cpp,rust	WASD as well as the arrows, keys of the player's choice, gamepads, and full screen.	enhanced-rust/crates/client/src/controls.rs
+P0005	92180-us	-	modernize	-	rust	The picture is drawn on the graphics card (WebGPU, Vulkan, DirectX 12, Metal, OpenGL, WebGL2), at any size.	enhanced-rust/crates/client/examples/pictures.rs
+P0006	92180-us	-	feature	-	rust	Runs in a web page, with touch controls.	-

@@ -22,12 +22,17 @@ struct Stopped : std::runtime_error {
     std::uint32_t address;
 };
 
+struct HandWritten;
+
 class NativeMachine {
 public:
     // `cartridge`: the assembled image as words, word address 0 first.
     explicit NativeMachine(std::span<const Word> cartridge);
     NativeMachine(const NativeMachine&) = delete;
     NativeMachine& operator=(const NativeMachine&) = delete;
+
+    // Other code for some of the functions (the enhanced build's changes).
+    void replace(std::span<const HandWritten> functions);
 
     // Runs from reset. Does not return: end it by throwing from a callback.
     [[noreturn]] void run();

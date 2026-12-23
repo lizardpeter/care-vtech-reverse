@@ -22,7 +22,7 @@ NativeMachine::NativeMachine(std::span<const Word> cartridge) : memory_(SpaceWor
                 std::min(cartridge.size(), SpaceWords) - std::min<std::size_t>(cartridge.size(), 0x8000), memory_.begin() + 0x8000);
     static_cast<void>(runtime::startup::GameCompatibleSystemRom::install(memory_)); // the space is large enough
     for (const auto& e : lifted::functions()) functions_[e.address] = e.run;
-    for (const auto& h : hand_written()) functions_[h.address] = h.run;
+    replace(hand_written());
     cpu_.memory = memory_;
     cpu_.sp = StackTop;
     cpu_.user = this;
@@ -34,6 +34,10 @@ NativeMachine::NativeMachine(std::span<const Word> cartridge) : memory_(SpaceWor
     };
     cpu_.io_read = [](void* user, Word a) { return static_cast<NativeMachine*>(user)->chip_.read(a); };
     cpu_.io_write = [](void* user, Word a, Word v) { static_cast<NativeMachine*>(user)->chip_.write(a, v); };
+}
+
+void NativeMachine::replace(std::span<const HandWritten> functions) {
+    for (const auto& f : functions) functions_[f.address] = f.run;
 }
 
 void NativeMachine::run() {

@@ -17,6 +17,19 @@ argument, or chosen when it asks.
 | green, blue, yellow, red | 1 2 3 4 | |
 
 Escape closes it. `--self-test care.bin report.txt` runs it without a window.
+
+## The enhanced game: `care_bears_windows`
+
+The same with the fixes of `records/patches.tsv` and more controls:
+
+- WASD as well as the arrows; joystick 2 also has U (help), M (Learning Zone)
+  and 7 8 9 0 (colours).
+- Any key can be changed in `care-keys.ini`, which it writes beside itself.
+- Gamepads (XInput): stick or D-pad, A = OK, B = back, X = Learning Zone,
+  Y = help, shoulders and triggers = green, blue, yellow, red. The first is
+  joystick 1.
+- F11 or Alt+Enter: full screen.
+
 The rest of this file is about the older `care_native_windows`, which routes
 events through hand-written code and covers only part of the game.
 

@@ -326,8 +326,20 @@ impl ApplicationHandler<Outside> for App {
         let proxy = self.proxy.clone();
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle(Box::new(events.owned_display_handle())).with_env());
-            let _ = proxy.send_event(Outside::Opened(pollster::block_on(open(instance, window))));
+            // What works best here (or WGPU_BACKEND), then each kind of driver by itself.
+            let kinds = [wgpu::Backends::all(), wgpu::Backends::VULKAN, wgpu::Backends::DX12, wgpu::Backends::GL];
+            let mut opened = Err(String::new());
+            for (i, backends) in kinds.into_iter().enumerate() {
+                let mut wanted = wgpu::InstanceDescriptor::new_with_display_handle(Box::new(events.owned_display_handle()));
+                wanted.backends = backends;
+                let wanted = if i == 0 { wanted.with_env() } else { wanted };
+                opened = pollster::block_on(open(wgpu::Instance::new(wanted), window.clone()));
+                match &opened {
+                    Ok(_) => break,
+                    Err(why) => log::warn!("{backends:?}: {why}"),
+                }
+            }
+            let _ = proxy.send_event(Outside::Opened(opened));
         }
         #[cfg(target_arch = "wasm32")]
         wasm_bindgen_futures::spawn_local(async move {
