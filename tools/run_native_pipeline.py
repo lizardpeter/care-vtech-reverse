@@ -40,7 +40,7 @@ def attest_compiled_generated(manifest: Path, source: Path, report_path: Path) -
     """Only call after the *entire* CMake build succeeded.
 
     The generated C++ translation unit is linked into care_runtime by
-    reconstruction-cpp/CMakeLists.txt; an unfinished configure or stale
+    CMakeLists.txt; an unfinished configure or stale
     generator manifest is not sufficient evidence.
     """
     if not manifest.is_file() or not source.is_file():
@@ -108,7 +108,7 @@ def main() -> int:
     for previous in ('generated-compiled.json', 'build-gate.json'):
         (reports / previous).unlink(missing_ok=True)
     corpus = root / 'analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz'
-    cpp = root / 'reconstruction-cpp'
+    cpp = root
     for file in (corpus, cpp / 'CMakeLists.txt',
                  root / 'tools/audit_ghidra_native_coverage.py',
                  root / 'tools/plan_native_batches.py'):

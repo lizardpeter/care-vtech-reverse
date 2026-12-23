@@ -8,10 +8,10 @@ Read `target.toml`, `STATUS.md` and `docs/VERIFICATION.md` first.
 |---|---|---|
 | `rom/` | verified two-chip cartridge dump (private repo) | the user |
 | `analysis/` | tool output only: Ghidra corpus, summaries, `ghidra_main_rom/signatures.tsv` | tools; fix the tool and re-run, never edit |
-| `reconstruction-cpp/` | the C++26 reconstruction, native frontends, tests | authored |
-| `reconstruction-cpp/src/machine/`, `include/care/machine/` | the native machine: hardware model, hand-written reset/interrupt/jump code, timing, window support | authored |
-| `reconstruction-cpp/tests/differential/` | µ'nSP interpreter and the tests that compare reconstructions with the cartridge | authored |
-| `reconstruction-cpp/src/lifted/` | every function as structured C++, written by `tools/lift` from the cartridge | generated; fix `tools/lift` and re-run, never edit |
+| `src/`, `include/`, `tests/`, `CMakeLists.txt` | the faithful C++26 reconstruction, native frontends, tests | authored |
+| `src/machine/`, `include/care/machine/` | the native machine: hardware model, hand-written reset/interrupt/jump code, timing, window support | authored |
+| `tests/differential/` | µ'nSP interpreter and the tests that compare reconstructions with the cartridge | authored |
+| `src/lifted/` | every function as structured C++, written by `tools/lift` from the cartridge | generated; fix `tools/lift` and re-run, never edit |
 | `records/functions.tsv` | one status per original function | authored, checked by CI |
 | `records/bugs.tsv` | everything in the original worth fixing in an enhanced build | authored |
 | `records/signatures.tsv` | corrections, with evidence, to the generated Ghidra signatures (lost stack arguments and register inputs) | authored, used by the differential tests |
@@ -43,7 +43,7 @@ in git. Addresses are word addresses written `0x01670C`.
   has unproven hand-written cases; do not extend it.
 - Regenerate the lifted code with `python3 tools/lift/unsp_lift.py
   build/care.bin analysis/ghidra_main_rom/signatures.tsv
-  reconstruction-cpp/src/lifted`; CI fails if the committed output differs.
+  src/lifted`; CI fails if the committed output differs.
 - Unit tests written against the C++ alone are not evidence: `0x01670C`'s test
   had been written to the wrong values.
 

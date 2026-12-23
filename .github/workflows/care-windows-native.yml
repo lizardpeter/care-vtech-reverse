@@ -3,7 +3,11 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'reconstruction-cpp/**'
+      - 'src/**'
+      - 'include/**'
+      - 'enhanced/**'
+      - 'tests/**'
+      - 'CMakeLists.txt'
       - 'tools/test_native_*'
       - 'tools/test_ghidra_*'
       - 'tools/build_rom.py'
@@ -14,7 +18,11 @@ on:
       - '.github/workflows/care-windows-native.yml'
   pull_request:
     paths:
-      - 'reconstruction-cpp/**'
+      - 'src/**'
+      - 'include/**'
+      - 'enhanced/**'
+      - 'tests/**'
+      - 'CMakeLists.txt'
       - 'tools/test_native_*'
       - 'tools/test_ghidra_*'
       - 'tools/build_rom.py'
@@ -46,7 +54,7 @@ jobs:
       - name: Build C++26 native frontend and diagnostics
         shell: msys2 {0}
         run: |
-          cmake -S reconstruction-cpp -B build/windows -G Ninja -DCARE_DIAGNOSTICS_ONLY=OFF -DCARE_WINDOWS_MENU_WINDOW=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release -DCARE_RETAIL_ROM="$(cygpath -m "$(pwd)")/build/care.bin"
+          cmake -S . -B build/windows -G Ninja -DCARE_DIAGNOSTICS_ONLY=OFF -DCARE_WINDOWS_MENU_WINDOW=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release -DCARE_RETAIL_ROM="$(cygpath -m "$(pwd)")/build/care.bin"
           cmake --build build/windows --parallel 2
       - name: Run synthetic, offscreen GDI and cartridge-backed tests
         shell: msys2 {0}
@@ -64,7 +72,7 @@ jobs:
         shell: msys2 {0}
         run: |
           mkdir -p windows-dist
-          cp build/windows/care_game_windows.exe build/windows/care_native_windows.exe build/windows/care_menu_windows.exe tools/build_rom.py reconstruction-cpp/WINDOWS_NATIVE.md care_*-imports.txt care_*-architecture.txt windows-ctest.xml windows-dist/
+          cp build/windows/care_game_windows.exe build/windows/care_native_windows.exe build/windows/care_menu_windows.exe tools/build_rom.py docs/native/windows.md care_*-imports.txt care_*-architecture.txt windows-ctest.xml windows-dist/
       - name: Publish Windows test evidence even on test failure
         if: always()
         uses: actions/upload-artifact@v4

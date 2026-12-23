@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+care-cpu = { path = "crates/cpu" }
+care-lifted = { path = "crates/lifted" }
+care-game = { path = "crates/game" }
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+strip = true

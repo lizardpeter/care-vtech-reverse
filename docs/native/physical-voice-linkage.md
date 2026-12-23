@@ -14,7 +14,7 @@ contains the original Ghidra pseudocode:
 
 ### Native implementation
 
-`reconstruction-cpp/src/audio/RetailPhysicalVoices.cpp` now reconstructs two
+`src/audio/RetailPhysicalVoices.cpp` now reconstructs two
 **additional original-address function bodies**. `RetailEffectScheduler::dispatch`
 and `RetailNativeRouter` resolve both when the existing effect-audio state is
 connected. They do not require the external fallback callback.

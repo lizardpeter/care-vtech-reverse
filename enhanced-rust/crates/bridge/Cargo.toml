@@ -1,0 +1,12 @@
+[package]
+name = "care-bridge"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# Linked into the C++ comparison with the original (tests/differential).
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+care-game.workspace = true

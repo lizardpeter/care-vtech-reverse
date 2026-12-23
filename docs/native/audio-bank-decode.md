@@ -15,7 +15,7 @@ cartridge function bodies. No forwarding-only placeholders are counted.
 | `0x02697D` | First-stage indirect two-word resource pair lookup through the base returned by `0x026A70(4)` |
 | `0x0269DF` | Second-stage indirect resource lookup via original `0x02697D(2)`, masking the index to 14 bits |
 
-Source is `reconstruction-cpp/src/runtime/RetailResourceDecode.cpp`.
+Source is `src/runtime/RetailResourceDecode.cpp`.
 The five entries use the existing strict 8-word invocation ABI, and
 `RetailNativeRouter` dispatches their original addresses before its
 external fallback. Functions are linked to `care_runtime` in CMake,

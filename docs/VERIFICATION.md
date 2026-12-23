@@ -7,7 +7,7 @@ and its unit test had been written to the wrong values).
 
 ## How a function is verified
 
-`reconstruction-cpp/tests/differential/` contains:
+`tests/differential/` contains:
 
 - `unsp.hpp/.cpp`: a µ'nSP ISA 1.0 interpreter written for this repository
   (behaviour cross-checked against MAME's GPL core, which is not copied). It
@@ -96,7 +96,7 @@ function (with `CARE_DIFF_ONLY`). Before this, a deliberately wrong arm in
 ## Lifted functions
 
 `tools/lift` translates the original machine code into structured C++
-(`reconstruction-cpp/src/lifted`, 1,249 of the 1,264 functions of the Ghidra
+(`src/lifted`, 1,249 of the 1,264 functions of the Ghidra
 corpus and five interrupt handlers it does not list; generated,
 never edited: fix the tool and re-run it). It follows the code itself, not
 Ghidra's output: each block is evaluated symbolically, parameters, register

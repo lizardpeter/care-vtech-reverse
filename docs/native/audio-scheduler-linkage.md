@@ -5,11 +5,11 @@ This increment uses real Ghidra source for LOW-ROM word addresses
 
 ## Source artifacts
 
-- `reconstruction-cpp/include/care/audio/RetailEffectScheduler.hpp`
-- `reconstruction-cpp/src/audio/RetailEffectScheduler.cpp`
-- `reconstruction-cpp/tests/retail_effect_scheduler_tests.cpp`
-- `reconstruction-cpp/src/runtime/RetailNativeRouter.cpp` (integration)
-- `reconstruction-cpp/tests/retail_native_router_tests.cpp` (integration)
+- `include/care/audio/RetailEffectScheduler.hpp`
+- `src/audio/RetailEffectScheduler.cpp`
+- `tests/retail_effect_scheduler_tests.cpp`
+- `src/runtime/RetailNativeRouter.cpp` (integration)
+- `tests/retail_native_router_tests.cpp` (integration)
 
 Original `0x0258C6` reset behavior already existed in the mass batch and is
 **not** a new unique-function count. The other four addresses are new

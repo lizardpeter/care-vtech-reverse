@@ -62,6 +62,6 @@ Check `manifest.json` and `validation.json`. Commit the **derived**
 either original ROM, private transfer URLs, or an entire Ghidra project
 containing the imported proprietary cartridge bytes.
 
-The separate `reconstruction-cpp` tree remains the source for manually
+`src/` and `include/` remain the source for manually
 verified C++26 reconstruction. Its coverage is not increased just because
 Ghidra emitted pseudocode.

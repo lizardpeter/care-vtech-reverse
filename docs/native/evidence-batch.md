@@ -36,7 +36,7 @@ direct, hardware leaf, mass, linked-primitive, and delegation tables.
 
 ## Integration and regression tests
 
-- `reconstruction-cpp/src/runtime/RetailEvidenceBatch.cpp` contains the
+- `src/runtime/RetailEvidenceBatch.cpp` contains the
   original-address dispatch table and bounded C++26 implementations.
 - `RetailNativeRouter` searches this table after the existing native tables
   and before its external fallback; it rejects mismatched argument counts,

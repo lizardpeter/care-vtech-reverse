@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RECORDS = ROOT / "records/functions.tsv"
 STATUS = ROOT / "STATUS.md"
 CORPUS = ROOT / "analysis/ghidra_main_rom/care-ghidra-full-corpus.tar.gz"
-CPP = ROOT / "reconstruction-cpp"
+CPP = ROOT
 LADDER = ["located", "named", "typed", "decompiled", "compiles", "matches", "integrated"]
 FIELDS = ["address", "status", "evidence", "note"]
 HAND, LIFTED, MACHINE = "tests/differential", "tests/differential (lifted)", "tests/differential (machine)"
@@ -213,7 +213,7 @@ def status() -> None:
     lines += ["", "`matches` means proven identical to the cartridge code by the differential tests",
               "(docs/VERIFICATION.md). `compiles` means a C++ reconstruction exists but has not",
               "been compared with the cartridge yet. Lifted functions are generated from the",
-              "cartridge by `tools/lift` (reconstruction-cpp/src/lifted): the behaviour is proven,",
+              "cartridge by `tools/lift` (src/lifted): the behaviour is proven,",
               "names and types still have to be given to them. Every lifted function is tested, also",
               "where a hand-written one exists. The native machine (`care_game`) runs on them.", ""]
     noted = [r for r in rows if r.get("note") and r["status"] != "compiles"]

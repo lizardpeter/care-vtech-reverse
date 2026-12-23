@@ -25,6 +25,16 @@ class Emitter:
         self.frame = f.mem_locals or f.mem_args
         self.sets_ds = False
 
+    # ------------------------------------------- what depends on the language
+    zero = '0'
+    def let(self, type_, n, text): return f'const {type_} {n} = {text};'
+    def set_ds(self, text): return f'm.ds = {text};'
+    def call(self, target, args, rs):
+        args = ''.join(', ' + x for x in args)
+        return f'm.call(0x{target:06X}{args})' if rs is None else f"m.call_with(regs({', '.join(rs)}), 0x{target:06X}{args})"
+    def call_slot(self, slot, args): return f"m.call_slot({slot}{''.join(', ' + x for x in args)})"
+    def ret(self, rs): return f"return regs({', '.join(rs)});" if rs else 'return {};'
+
     # ---------------------------------------------------------- expressions
     def var(self, name):
         if name.startswith('s') and name not in ('sp', 'sb'):
@@ -172,7 +182,7 @@ class Emitter:
                 defined.add(e)
                 for x in ([eff[e[2]][1]] + ([eff[e[2]][2]] if eff[e[2]][2] else [])) if e[0] == 't' else kids(e): define(x)
                 self.ntemp += 1; n = f't{self.ntemp}'
-                lines.append(f'const {"bool" if is_bool(e) else "Word"} {n} = {self.top(e, names)};'); names[e] = n
+                lines.append(self.let('bool' if is_bool(e) else 'Word', n, self.top(e, names))); names[e] = n
                 return
             for x in ([eff[e[2]][1]] + ([eff[e[2]][2]] if eff[e[2]][2] else [])) if e[0] == 't' else kids(e): define(x)
 
@@ -182,7 +192,7 @@ class Emitter:
             nonlocal ds_now
             if want == ds_now: return
             if ds_now is None and not self.f_changes_ds: return
-            define(want); lines.append(f'm.ds = {self.top(want, names)};'); ds_now = want
+            define(want); lines.append(self.set_ds(self.top(want, names))); ds_now = want
         for i, e in enumerate(eff):
             if e[0] == 'load':
                 n = ('t', s, i)
@@ -199,21 +209,22 @@ class Emitter:
                 sync_ds(e[4])
                 for x in e[2]: define(x)
                 for x in e[3].values(): define(x)
-                args = ''.join(', ' + self.top(x, names) for x in e[2])
+                args = [self.top(x, names) for x in e[2]]
                 if e[0] == 'icall':
-                    define(e[1]); text = f'm.call_slot({self.top(e[1], names)}{args})'
-                elif e[3]:
-                    order_ = ('r1', 'r2', 'r3', 'r4', 'bp'); last = max(order_.index(r) for r in e[3])
-                    rs = ', '.join(self.top(e[3][r], names) if r in e[3] else '0' for r in order_[:last + 1])
-                    text = f'm.call_with(regs({rs}), 0x{e[1]:06X}{args})'
-                else: text = f'm.call(0x{e[1]:06X}{args})'
+                    define(e[1]); text = self.call_slot(self.top(e[1], names), args)
+                else:
+                    rs = None
+                    if e[3]:
+                        order_ = ('r1', 'r2', 'r3', 'r4', 'bp'); last = max(order_.index(r) for r in e[3])
+                        rs = [self.top(e[3][r], names) if r in e[3] else self.zero for r in order_[:last + 1]]
+                    text = self.call(e[1], args, rs)
                 u = sorted(used_calls.get(i, ()))
                 if not u: lines.append(text + ';')
                 else:
                     self.ntemp += 1; n = f'c{self.ntemp}'
-                    if len(u) == 1: lines.append(f'const Word {n} = {text}.{u[0]};'); names[('o', s, i, u[0])] = n
+                    if len(u) == 1: lines.append(self.let('Word', n, f'{text}.{u[0]}')); names[('o', s, i, u[0])] = n
                     else:
-                        lines.append(f'const Regs {n} = {text};')
+                        lines.append(self.let('Regs', n, text))
                         for r in u: names[('o', s, i, r)] = f'{n}.{r}'
             elif e[0] == 'irq': lines.append(f'm.interrupts(0x{e[1]:X});')
         # end of block: live variables that changed, assigned in parallel
@@ -248,7 +259,7 @@ class Emitter:
             loads_after = [i for i in ()]
             if any(reads(t2, v, ()) for v in pend):
                 self.ntemp += 1; n = f't{self.ntemp}'
-                lines.append(f'const {"bool" if is_bool(tail) else "Word"} {n} = {self.top(tail, names)};')
+                lines.append(self.let('bool' if is_bool(tail) else 'Word', n, self.top(tail, names)))
                 names[tail] = n
             else: tail = t2
         first = True
@@ -260,7 +271,7 @@ class Emitter:
                     lines.append(self.assign(n, v, e, names))
             else:
                 v = next(iter(pend)); self.ntemp += 1; n = f't{self.ntemp}'
-                self.var(v); lines.append(f'const {"bool" if v in FLAGS else "Word"} {n} = {self.var(v)};')
+                self.var(v); lines.append(self.let('bool' if v in FLAGS else 'Word', n, self.var(v)))
                 pend2 = {}
                 for w, e in pend.items(): pend2[w] = self.replace(e, ('v', v), n, names) if w != v else e
                 pend = pend2
@@ -271,13 +282,12 @@ class Emitter:
         elif term[0] == 'switch':
             term_out = ('switch', '', self.switch_base(tail, names))
         elif term[0] == 'ret':
-            if not rets: term_out = ('ret', 'return {};')
+            if not rets: term_out = ('ret', self.ret([]))
             else:
                 last = max('r1 r2 r3 r4 bp'.split().index(r) for r in rets)
-                a = ', '.join(self.top(rets[r], names) if r in rets else '0' for r in 'r1 r2 r3 r4 bp'.split()[:last + 1])
-                term_out = ('ret', f'return regs({a});')
+                term_out = ('ret', self.ret([self.top(rets[r], names) if r in rets else self.zero for r in 'r1 r2 r3 r4 bp'.split()[:last + 1]]))
         else: term_out = ('jmp',)
-        scoped = any(x.startswith('const ') for x in lines)
+        scoped = self.has_const(lines)
         return lines, term_out, scoped
 
     def replace(self, e, old, new, names):
@@ -481,7 +491,8 @@ class Emitter:
         return out
 
     # -------------------------------------------------------------- function
-    def function(self):
+    def study_ds(self):
+        """how the function uses the data segment"""
         f = self.f
         self.f_reg_ds = any(e[0] == 'store' and e[1] == C(0x3D2F) for o in f.out.values() for e in o[1])
         ds_vals = {o[0]['ds'] for o in f.out.values()} | {e[4] for o in f.out.values() for e in o[1] if e[0] in ('call', 'icall')}
@@ -491,6 +502,16 @@ class Emitter:
         calls = any(e[0] in ('call', 'icall') for o in f.out.values() for e in o[1])
         self.f_changes_ds = self.f_reg_ds or (self.f_sr_ds and calls)
         if not calls and not self.f_reg_ds: self.f_changes_ds = False
+
+    def frame_size(self):
+        """words the frame reserves, and words of locals in it"""
+        f = self.f
+        low = min([0] + [e[5] for o in f.out.values() for e in o[1] if e[0] in ('call', 'icall')] + [(f.local_low or 0) - 1])
+        return -low + 2, -(f.local_low or 0) if f.mem_locals else 0
+
+    def function(self):
+        f = self.f
+        self.study_ds()
         self.flat = False; self.analyse_graph(); self.open = set(); self.pending = []
         self.blocks = {s: self.block(s) for s in f.out if s in self.num}
         body = self.flat_body() if self.flat else self.node(f.entry, (None, None, None, False))
@@ -502,8 +523,8 @@ class Emitter:
         head = []
         if self.f_changes_ds: head.append(IND + 'const DsScope ds_scope(m); const Word ds0 = m.ds;'.replace(' const Word ds0 = m.ds;', '') if not any('ds0' in str(l) for l in text) else IND + 'const DsScope ds_scope(m); const Word ds0 = m.ds;')
         if self.frame:
-            low = min([0] + [e[5] for o in f.out.values() for e in o[1] if e[0] in ('call', 'icall')] + [(f.local_low or 0) - 1])
-            head.append(IND + f'const Frame frame(m, {-low + 2}, {-(f.local_low or 0) if f.mem_locals else 0}); const Word fp = frame.fp;')
+            depth, locals_ = self.frame_size()
+            head.append(IND + f'const Frame frame(m, {depth}, {locals_}); const Word fp = frame.fp;')
             if f.mem_args: head.append(IND + 'frame.arguments(a);')
         decl = {}
         for n, v in sorted(self.vars):

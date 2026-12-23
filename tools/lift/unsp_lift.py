@@ -2,7 +2,7 @@
 """Lift u'nSP (ISA 1.0) functions of the cartridge to structured C++.
 
 Input: the assembled cartridge image and the function entries of the Ghidra
-corpus. Output (generated, never edited by hand): reconstruction-cpp/src/lifted.
+corpus. Output (generated, never edited by hand): src/lifted.
 
 Per function:
   1. trace the control flow graph (jump tables included);
@@ -509,24 +509,35 @@ class Function:
             if r not in info['keeps']: env[r] = ('o', b.start, i, r)
         env['sb'] = ('v', 'sb!')
 
-    def fresh(self, b, a, env, k, popped=0, seen=()):
+    def fresh(self, b, a, env, k):
         """words pushed for the call at a: those stored since the previous call,
         also in the blocks before (the fewest, where several paths meet).
-        `popped`: words a later `sp += n` took off again."""
-        n = 0
+        Words a later `sp += n` took off again do not count."""
+        from heapq import heappop, heappush
 
-        def push(c):
-            nonlocal n, popped
-            gone = min(popped, c); popped -= gone; n += c - gone
-        for x in reversed(b.insns[:b.insns.index(a)] if a is not None else b.insns):
-            op = self.rom[x]
-            if op >> 12 == 15 and (op >> 6) & 7 == 1: return n
-            if op >> 12 == 13 and op & 7 == 0 and (op >> 6) & 7 == 2: push((op >> 3) & 7)
-            elif op & 0xF1FF == 0xD0C8: push(1)
-            elif op & 0xFFC0 == 0x0040: popped += op & 0x3F
-        before = [p for p in self.blocks.values() if b.start in p.succ and p.start not in seen and p is not b]
-        if not before or b.start == self.entry or any(p.kind == 'icall' for p in before): return n
-        return n + min(self.fresh(p, None, env, k, popped, (*seen, b.start)) for p in before)
+        def walk(insns, n, popped):
+            """backwards; (words, words popped later, reached a call)"""
+            for x in reversed(insns):
+                op = self.rom[x]
+                if op >> 12 == 15 and (op >> 6) & 7 == 1: return n, popped, True
+                if op >> 12 == 13 and op & 7 == 0 and (op >> 6) & 7 == 2: c = (op >> 3) & 7
+                elif op & 0xF1FF == 0xD0C8: c = 1
+                else:
+                    if op & 0xFFC0 == 0x0040: popped += op & 0x3F
+                    continue
+                gone = min(popped, c); popped -= gone; n += c - gone
+            return n, popped, False
+        n, popped, done = walk(b.insns[:b.insns.index(a)], 0, 0)
+        heap, seen = [(n, b.start, popped, done)], set()
+        while heap:                                    # fewest words first
+            n, at, popped, done = heappop(heap)
+            before = [] if done or at == self.entry else [p for p in self.blocks.values() if at in p.succ and p.start != at]
+            if not before or any(p.kind == 'icall' for p in before): return n
+            if (at, popped) in seen: continue
+            seen.add((at, popped))
+            for p in before:
+                m, q, done = walk(p.insns, n, popped); heappush(heap, (m, p.start, q, done))
+        return n
 
     def do_icall(self, b, a, ptr, env, eff, get, spk, slot):
         k = spk()                       # [k+1] = SR, [k+2] = return PC
@@ -868,6 +879,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('rom'); ap.add_argument('entries', help='signatures.tsv: entry, returns, params, registers, type')
     ap.add_argument('out', type=Path); ap.add_argument('--report', type=Path)
+    ap.add_argument('--rust', type=Path, help='also write the Rust version (enhanced-rust/crates/lifted/src)')
     o = ap.parse_args()
     sigs = {}
     for l in open(o.entries, encoding='utf-8'):
@@ -879,6 +891,12 @@ def main():
     for e, f in p.fn.items():
         try: text[e] = emit.Emitter(f).function()
         except LiftError as x: p.failed[e] = str(x)
+    if o.rust:
+        import emit_rust
+        rust = {}
+        for e in text:
+            r = emit_rust.RustEmitter(p.fn[e]); code = r.function(); rust[e] = (code, r.is_async)
+        emit_rust.write(o.rust, rust)
     o.out.mkdir(parents=True, exist_ok=True)
     for old in o.out.glob('*.cpp'): old.unlink()
     files = defaultdict(list)

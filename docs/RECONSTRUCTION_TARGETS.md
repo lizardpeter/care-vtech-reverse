@@ -28,7 +28,7 @@ recovered verbatim.
 Suggested eventual layout:
 
 ```text
-reconstruction-cpp/
+./
   CMakeLists.txt
   src/
     runtime/

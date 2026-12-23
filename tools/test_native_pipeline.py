@@ -11,7 +11,7 @@ from run_native_pipeline import attest_compiled_generated, configure_command, ex
 
 class GateExecutionTests(unittest.TestCase):
     def test_full_gate_overrides_cached_diagnostics_and_rom(self):
-        cpp = Path('reconstruction-cpp')
+        cpp = Path('.')
         build = Path('build')
         rom = Path('test cartridge.bin')
         synthetic = configure_command(cpp, build, 'Release')

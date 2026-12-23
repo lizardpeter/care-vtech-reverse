@@ -1,0 +1,8 @@
+[package]
+name = "care-lifted"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+care-cpu.workspace = true
