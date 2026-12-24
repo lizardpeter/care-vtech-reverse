@@ -372,9 +372,6 @@ impl ApplicationHandler<Outside> for App {
             Outside::Files(files) => self.insert(&files),
             Outside::Touch(action, down) => {
                 self.controls.touch(action, down);
-                if let Some(speaker) = &self.speaker {
-                    speaker.wake();
-                }
             }
             Outside::Menu if self.playing.is_some() => self.set_menu(!self.menu.open),
             Outside::Menu => {}
@@ -387,9 +384,6 @@ impl ApplicationHandler<Outside> for App {
             WindowEvent::Resized(size) => self.resize(size.width, size.height),
             WindowEvent::Focused(false) => self.controls.let_go(),
             WindowEvent::KeyboardInput { event, is_synthetic: false, .. } => {
-                if let Some(speaker) = &self.speaker {
-                    speaker.wake();
-                }
                 let PhysicalKey::Code(key) = event.physical_key else { return };
                 match event.state {
                     ElementState::Pressed => self.pressed(key, event.repeat),
@@ -398,9 +392,6 @@ impl ApplicationHandler<Outside> for App {
             }
             WindowEvent::CursorMoved { position, .. } => self.pointer(Some(position), None),
             WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => {
-                if let Some(speaker) = &self.speaker {
-                    speaker.wake();
-                }
                 self.pointer(None, Some(state == ElementState::Pressed));
             }
             WindowEvent::Touch(Touch { phase, location, .. }) => match phase {

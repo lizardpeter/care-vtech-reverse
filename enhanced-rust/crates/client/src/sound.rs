@@ -99,8 +99,6 @@ mod native {
                 queue.drain(..extra);
             }
         }
-        /// Browsers only play after a key or a click.
-        pub fn wake(&self) {}
     }
 
     fn play<T: cpal::SizedSample + cpal::FromSample<f32>>(
@@ -158,7 +156,8 @@ mod web {
 
     impl Speaker {
         pub fn open() -> Result<Speaker, String> {
-            let context = web_sys::AudioContext::new().map_err(|e| format!("{e:?}"))?;
+            // The page made it, and starts it at the first touch or key.
+            let context = crate::web::sound_context().map_err(|e| format!("{e:?}"))?;
             let speaker = Speaker {
                 resampler: Resampler::new(context.sample_rate() as u32),
                 node: Default::default(),
@@ -180,12 +179,6 @@ mod web {
             self.resampler.take(chip, self.waiting.get(), volume, |s| out.extend(s));
             if let Ok(port) = node.port() {
                 let _ = port.post_message(&js_sys::Float32Array::from(&out[..]));
-            }
-        }
-        /// Browsers only play after a key or a click.
-        pub fn wake(&self) {
-            if self.context.state() == web_sys::AudioContextState::Suspended {
-                let _ = self.context.resume();
             }
         }
     }

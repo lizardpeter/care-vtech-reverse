@@ -21,6 +21,9 @@ extern "C" {
     /// The files last given were the cartridge.
     #[wasm_bindgen(js_name = cartridgeAccepted)]
     pub fn accepted();
+    /// Where sound goes.
+    #[wasm_bindgen(js_name = soundContext, catch)]
+    pub fn sound_context() -> Result<web_sys::AudioContext, JsValue>;
     #[wasm_bindgen(js_name = showMessage)]
     pub fn say(text: &str);
 }
