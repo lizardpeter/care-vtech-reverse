@@ -31,6 +31,19 @@ async function offer(files) {
   insertFiles(offered);
 }
 
+// Browsers let sound start only from within the handler of a touch, click or
+// key, and iPhones stop it again when the page was away: so every one of those
+// starts it if it is not running.
+let sound = null;
+const startSound = () => { if (sound && sound.state !== "running") sound.resume().catch(() => {}); };
+for (const kind of ["touchend", "pointerup", "click", "keydown"]) addEventListener(kind, startSound, { capture: true, passive: true });
+
+export function soundContext() {
+  // As a game or video does: also heard with an iPhone's silent switch on.
+  if (navigator.audioSession) navigator.audioSession.type = "playback";
+  return sound ??= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
+}
+
 export function chooseCartridge() { $("file").click(); }
 
 export function cartridgeAccepted() {
